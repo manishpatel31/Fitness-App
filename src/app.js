@@ -280,8 +280,11 @@ function readConfig(t) {
 }
 
 // ---------- celebrate new levels and badges once ----------
+let partyT = 0;
 function celebrate() {
   if (!prof() || !Object.keys(S.days).length) return;
+  // never push away an Undo that is still on screen
+  if ($('#toast').classList.contains('on') && $('#toast button')) { clearTimeout(partyT); partyT = setTimeout(celebrate, 700); return; }
   const st = P.stats(S.days, P.today(), goals(), mine().length), seen = S.main.seen || {}, fresh = st.badges.filter(b => !seen['b_' + b]), lv = st.level.n > (seen.lv || 1);
   if (!fresh.length && !lv) return; const f = {}; fresh.forEach(b => f['seen.b_' + b] = 1); if (lv) f['seen.lv'] = st.level.n; store.main(f);
   if (fresh.length > 3) return; confetti(); buzz([20, 50, 20, 50, 70]); const b = P.BADGES.find(x => x[0] === fresh[0]); toast(lv ? `Level ${st.level.n}: ${st.level.name}` : `Badge: ${b[1]}. ${b[2]}.`, 'See', () => { ui.tab = 'prog'; render(); });
