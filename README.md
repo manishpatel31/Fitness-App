@@ -22,11 +22,16 @@ The app works from here, saving on that device only. Do part 2 to sync phone and
 
 The config is not a password. It only names the project; the rules keep the data yours. To avoid pasting it on each device, put it in `src/config.js` and rebuild.
 
+## 3. Turn on the coach (optional)
+In the app: **Settings**, AI coach. Add at least one free key from Gemini, Groq or OpenRouter, on each device. Keys stay in that browser only. Never put a key in this repository.
+
 ## Safety rules in the code (`src/plan.js`)
 - At most 500 kcal, 20% of what you burn, or 0.75% of body weight a week, whichever is gentlest. Never under 1,500 kcal (men) or 1,200 (women).
 - No goal below BMI 20. At the goal, the target switches to keeping the weight.
 - No calorie cut under 18, in pregnancy, with an eating-disorder history, or for diabetes, heart, kidney, liver or BP conditions until a doctor agrees.
 - Missed or big days never change the next target. Losing too fast raises it.
+- Workouts never include moves that clash with a saved injury, and get harder only after three comfortable sets and your yes.
+- The coach cannot change targets. Danger signs get fixed advice (`src/safety.js`) before any AI is asked.
 - Dish calories carry a 10% safety margin (`MARGIN` in `src/foods.js`).
 
 ## Data layout
@@ -36,4 +41,4 @@ The config is not a password. It only names the project; the rules keep the data
 ```bash
 npm install && npm run build && npm test
 ```
-`node test/browser.test.cjs` needs Playwright and the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).
+Browser tests: `node test/coach.browser.cjs`, `test/progress.browser.cjs` and `test/workouts.browser.cjs` need only Playwright. `node test/browser.test.cjs` also needs the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).
