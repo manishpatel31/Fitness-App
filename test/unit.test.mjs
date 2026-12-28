@@ -31,6 +31,7 @@ test('streak allows two rest days in seven', () => {
   assert.equal(P.streak(mk([0, 3, 4]), now).n, 3, 'two misses'); assert.equal(P.streak(mk([0, 4, 5]), now).n, 1, 'three misses');
   assert.equal(P.streak(mk([5, 6]), now).n, 0); assert.equal(P.streak(mk([0, 2, 10, 11, 12]), now).n, 2, 'a new run starts clean'); assert.equal(P.streak(mk([5, 6]), now).best, 2);
 });
+test('a day with only a measurement counts', () => assert.equal(P.streak(D(0, { meas: { waist: { v: 90, t: 1 } } }), '2026-12-28').n, 1));
 test('steps: walks after the typed total are added, Health Connect wins', () => {
   const d = { steps: { manual: { v: 4000, t: 10 } }, walks: { a: { steps: 1000, t: 5 }, b: { steps: 2000, t: 20 } } };
   assert.equal(P.stepsOf(d).v, 6000); d.steps.healthconnect = { v: 7000, t: 1 }; assert.deepEqual(P.stepsOf(d), { v: 7000, src: 'healthconnect' }); assert.equal(P.stepsOf({ walks: { a: { steps: 900, t: 1 } } }).v, 900);

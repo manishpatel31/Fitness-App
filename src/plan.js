@@ -86,7 +86,7 @@ export const didWorkout = day => vals(day && day.workouts).filter(Boolean).lengt
 export const wonSmall = day => !!(day && day.win && day.win.done);
 export function hasLog(day) {
   if (!day) return false;
-  return foodOf(day).length > 0 || !!(day.weight && day.weight.v) || stepsOf(day).v > 0 || (day.water || 0) > 0 || didWorkout(day) || wonSmall(day);
+  return foodOf(day).length > 0 || !!(day.weight && day.weight.v) || stepsOf(day).v > 0 || (day.water || 0) > 0 || didWorkout(day) || vals(day.meas).some(m => m && m.v > 0) || wonSmall(day);
 }
 
 // ---------- streak: logged days in a row, two rest days in any seven are free ----------

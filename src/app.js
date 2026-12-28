@@ -145,7 +145,7 @@ function tiles(d) {
   const g = goals(), tr = P.trend(P.weights(S.days)), last = tr[tr.length - 1], w = d.weight && d.weight.v, st = P.stepsOf(d), wk = P.vals(d.workouts).filter(Boolean), wmin = wk.reduce((a, x) => a + (x.min || 0), 0), start = prof().startKg;
   const diff = last ? P.r1(start - last.avg) : 0;
   return `<div class="tiles">
-  ${tile('scale', 'Weight', `<button class="num" data-a="weight">${w ? n1(w) : last ? n1(last.v) : n1(start)} <small>kg</small></button>`, last ? `Average ${n1(last.avg)}` + (diff > 0 ? `, down ${n1(diff)}` : '') : 'Starting weight', w ? `<button class="btn tint" data-a="weight">${I('check', 18)}Logged</button>` : `<button class="btn line" data-a="weight">Add today’s</button>`)}
+  ${tile('scale', 'Weight', `<button class="num" data-a="weight">${w ? n1(w) : last ? n1(last.v) : n1(start)} <small>kg</small></button>`, last ? `Average ${n1(last.avg)}` + (diff > 0 && !noK() ? `, down ${n1(diff)}` : '') : 'Starting weight', w ? `<button class="btn tint" data-a="weight">${I('check', 18)}Logged</button>` : `<button class="btn line" data-a="weight">Add today’s</button>`)}
   ${tile('water', 'Water', `<button class="num" data-a="waterset">${d.water || 0} <small>${waterByDoctor() ? 'glasses' : 'of ' + g.water + ' glasses'}</small></button>`, waterByDoctor() ? 'Follow your doctor’s limit' : (d.water || 0) >= g.water ? 'Done for today' : '1 glass is about 250 ml', `<button class="btn line" data-a="water">${I('plus', 18)}One glass</button>`)}
   ${tile('steps', 'Steps', `<button class="num" data-a="steps">${n0(st.v)}</button>`, st.src === 'healthconnect' ? 'From Health Connect' : st.v >= g.steps ? 'Goal reached' : 'Goal ' + n0(g.steps), `<div class="two" style="gap:8px"><button class="btn line" style="padding:0 6px" data-a="steps">Total</button><button class="btn line" style="padding:0 6px" data-a="walk">Walk</button></div>`)}
   ${over('workoutTile', () => tile('work', 'Workout', `<button class="num" data-a="workout">${wmin} <small>min</small></button>`, wk.length ? wk.map(x => esc(x.n)).slice(-1)[0] : 'Even 5 minutes counts', wk.length ? `<button class="btn tint" data-a="workout">${I('check', 18)}Done</button>` : `<button class="btn line" data-a="workout">I did one</button>`), d)}</div>`;
@@ -175,7 +175,7 @@ function planNotes(t) {
   return out.join('');
 }
 function vToday() {
-  const d = day(), t = targetFor(ui.date), st = P.stats(S.days, P.today(), goals(), mine().length), pr = isToday() ? P.proof(S.days, ui.date) : null;
+  const d = day(), t = targetFor(ui.date), st = P.stats(S.days, P.today(), goals(), mine().length), pr0 = isToday() ? P.proof(S.days, ui.date) : null, pr = pr0 && noK() ? (x => x.length ? x : null)(pr0.filter(x => x[0] !== 'Weight')) : pr0;
   return `<div class="stack"><div class="row sp wrap" style="align-items:flex-end"><div class="col" style="gap:4px"><span class="eye">${isToday() ? niceDate(ui.date, true) : 'Editing a past day'}</span><h1>${headline(d)}</h1>${isToday() ? `<div class="soft">${esc(over('checkin', () => P.checkin(S.days, ui.date, t), t))}</div>` : ''}</div>${isToday() ? '' : `<button class="btn tint" data-a="backtoday">Back to today</button>`}</div>
   ${isToday() ? planNotes(t) + part('today', d) : ''}
   <div class="only-ph">${halfCard(d)}</div>
