@@ -1,0 +1,65 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import * as P from '../src/plan.js'; import { FOODS, search, byId, safeK, STARTERS } from '../src/foods.js'; import { buildPrompt, parseAnswer } from '../src/notebook.js';
+import { asFields, applyFields, DEL } from '../src/store.js';
+const me = { age: 30, sex: 'm', cm: 172, goalKg: 67.5, activity: 'desk', cond: [] };
+const D = (n, o) => ({ [P.addDays('2026-12-28', -n)]: o }), log = { water: 1 };
+
+test('target is gentle for every body the app accepts', () => {
+  for (const sex of ['m', 'f']) for (let age = 18; age <= 80; age += 6) for (let cm = 140; cm <= 200; cm += 10) for (let kg = 40; kg <= 180; kg += 7) for (const activity of Object.keys(P.ACTIVITY)) {
+    const p = P.plan({ ...me, sex, age, cm, activity, goalKg: 1 }, kg);
+    assert.ok(p.kcal >= P.LIMITS.minKcal[sex], 'floor'); assert.ok(p.lo >= P.LIMITS.minKcal[sex], 'range floor');
+    assert.ok(p.burn - p.kcal <= 500, 'deficit'); assert.ok(p.perWeek <= kg * 0.0076, 'pace');
+    assert.ok(P.bmi(p.goal, cm) >= 19.99, 'goal never under the healthy range');
+  }
+});
+test('sample person', () => { const p = P.plan(me, 84); assert.equal(p.kcal, 1850); assert.equal(p.mode, 'lose'); assert.equal(p.protein, 80); assert.equal(p.milestone, 79.8); });
+test('no deficit when it would not be safe', () => {
+  for (const c of ['pregnant', 'eating', 'diabetes', 'heart', 'kidney', 'liver', 'bp']) { const p = P.plan({ ...me, cond: [c] }, 84); assert.equal(p.mode, 'keep', c); assert.ok(p.kcal >= p.burn - 1); }
+  assert.equal(P.plan({ ...me, cond: ['diabetes'], doctorOk: true }, 84).mode, 'lose');
+  assert.equal(P.plan({ ...me, cond: ['pregnant'], doctorOk: true }, 84).mode, 'keep');
+  assert.equal(P.plan({ ...me, age: 16 }, 84).mode, 'keep');
+});
+test('stops at the goal, lands softly, eases off when too fast', () => {
+  assert.equal(P.plan(me, 67.5).why, 'goal'); assert.equal(P.plan(me, 66).mode, 'keep'); assert.ok(P.plan(me, 68.5).deficit <= 250);
+  assert.ok(P.plan(me, 84, { tooFast: true }).kcal > P.plan(me, 84).kcal);
+});
+test('missed days never change the target', () => { const a = P.plan(me, P.currentKg({ ...D(1, { weight: { v: 84 } }) })), b = P.plan(me, P.currentKg({ ...D(20, { weight: { v: 84 } }) })); assert.equal(a.kcal, b.kcal); });
+test('day ends at 3 am', () => { assert.equal(P.today(new Date(2026, 11, 29, 0, 40)), '2026-12-28'); assert.equal(P.today(new Date(2026, 11, 29, 3, 5)), '2026-12-29'); assert.equal(P.addDays('2026-12-31', 1), '2027-01-01'); });
+test('streak allows two rest days in seven', () => {
+  const now = '2026-12-28', mk = a => Object.assign({}, ...a.map(n => D(n, log)));
+  assert.equal(P.streak(mk([0, 1, 2]), now).n, 3); assert.equal(P.streak(mk([1, 2, 3]), now).n, 3, 'today not logged yet');
+  assert.equal(P.streak(mk([0, 3, 4]), now).n, 3, 'two misses'); assert.equal(P.streak(mk([0, 4, 5]), now).n, 1, 'three misses');
+  assert.equal(P.streak(mk([5, 6]), now).n, 0); assert.equal(P.streak(mk([0, 2, 10, 11, 12]), now).n, 2, 'a new run starts clean'); assert.equal(P.streak(mk([5, 6]), now).best, 2);
+});
+test('steps: walks after the typed total are added, Health Connect wins', () => {
+  const d = { steps: { manual: { v: 4000, t: 10 } }, walks: { a: { steps: 1000, t: 5 }, b: { steps: 2000, t: 20 } } };
+  assert.equal(P.stepsOf(d).v, 6000); d.steps.healthconnect = { v: 7000, t: 1 }; assert.deepEqual(P.stepsOf(d), { v: 7000, src: 'healthconnect' }); assert.equal(P.stepsOf({ walks: { a: { steps: 900, t: 1 } } }).v, 900);
+});
+test('health records are checked and repeatable', () => {
+  const r = P.healthPatches([{ type: 'steps', date: '2026-12-28', value: 6120, source: 'healthconnect' }, { type: 'steps', date: 'bad', value: 1, source: 'x' }, { type: 'weight', date: '2026-12-28', value: 900, source: 'healthconnect' }, { type: 'workout', date: '2026-12-28', id: 'a.b/c', minutes: 20, source: 'healthconnect' }], 5);
+  assert.equal(r.length, 2); assert.deepEqual(Object.keys(r[1].fields), ['workouts.he_abc']);
+});
+test('trend is the mean of seven days', () => { const t = P.trend(P.weights({ ...D(8, { weight: { v: 90 } }), ...D(1, { weight: { v: 82 } }), ...D(0, { weight: { v: 84 } }) })); assert.equal(t[2].avg, 83); });
+test('too fast needs enough readings', () => { const f = k => Object.assign({}, ...Array.from({ length: 21 }, (_, i) => D(i, { weight: { v: 84 + i * k } }))); assert.equal(P.tooFast(f(0.2), '2026-12-28'), true); assert.equal(P.tooFast(f(0.05), '2026-12-28'), false); });
+test('rewards never depend on calories or weight change', () => { const f = k => ({ food: { a: { m: 'b', k, q: 1 } }, weight: { v: 80 } }); assert.equal(P.pointsOf(f(100), {}), P.pointsOf(f(2000), {})); });
+test('morning line is never scolding', () => { const t = P.plan(me, 84); for (const y of [undefined, { food: { a: { m: 'd', k: 4000, q: 1 } } }, { food: { a: { m: 'b', k: 100, q: 1 }, b: { m: 'l', k: 100, q: 1 }, c: { m: 'd', k: 100, q: 1 } } }]) { const s = P.checkin({ ...D(2, log), ...(y ? D(1, y) : {}) }, '2026-12-28', t); assert.doesNotMatch(s, /fail|bad|must|skip|less|burn|make up for/i); } });
+
+test('dish list is sound and carries the 10% margin', () => {
+  assert.equal(new Set(FOODS.map(f => f.id)).size, FOODS.length); assert.ok(FOODS.length > 220); assert.equal(byId.roti.k, 135); assert.equal(safeK(100), 110);
+  for (const k of [2, 17, 45, 101, 333]) assert.ok(safeK(k) >= k * 1.1 - 1e-6);
+  STARTERS.forEach(s => s.items.forEach(i => assert.ok(byId[i.id], i.id)));
+});
+test('search forgives spelling and respects diet', () => {
+  const top = (q, d = 'n') => search(q, FOODS, d).map(f => f.id);
+  assert.equal(top('chapati')[0], 'roti'); assert.ok(top('choka').includes('aloochokha')); assert.ok(top('machli').includes('fishcurry')); assert.ok(top('parantha').includes('sattuparatha')); assert.equal(top('anda')[0], 'egg'); assert.equal(top('chawal')[0], 'rice'); assert.ok(top('लौकी').includes('lauki'));
+  assert.equal(top('chicken', 'v').length, 0); assert.ok(!top('anda', 'v').includes('egg'));
+});
+test('notebook answer: tolerant, checked, margin added', () => {
+  const r = parseAnswer('Sure!\n```json\n{"halfstep":1,"foods":[{"name":"Litti <b>","kcal":200,"protein":6,"diet":"veg","oily":true,},{"name":"Bad","kcal":"x"},{"name":"Huge","kcal":99999}],"meals":[{"name":"Lunch","when":"lunch","items":[{"name":"Litti","qty":2}]}]}\n```');
+  assert.equal(r.foods.length, 1); assert.equal(r.foods[0].k, 220); assert.ok(!/[<>]/.test(r.foods[0].n)); assert.equal(r.meals[0].m, 'l');
+  assert.throws(() => parseAnswer('hello'), /first \{/); assert.throws(() => parseAnswer('{"foods":[{"name":"a"'), /No data|cut off/); assert.match(buildPrompt(['dal pitha'], 'n'), /1\. dal pitha/);
+});
+test('merging keeps both sides', () => {
+  assert.deepEqual(asFields({ water: 3, food: { a: 1, b: 2 } }, { water: 5, food: { a: 9 } }), { 'food.b': 2 });
+  assert.deepEqual(applyFields({ food: { a: { q: 1 }, b: { q: 1 } } }, { 'food.a': DEL, water: 2 }), { food: { b: { q: 1 } }, water: 2 });
+});

@@ -1,0 +1,122 @@
+// Google sign-in and Firestore sync. Bundled separately and only started once a Firebase config exists.
+import { initializeApp } from 'firebase/app';
+import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, signInWithCredential, signOut, onAuthStateChanged, connectAuthEmulator } from 'firebase/auth';
+import { initializeFirestore, connectFirestoreEmulator, memoryLocalCache, doc, collection, getDoc, getDocs, setDoc, onSnapshot, query, where, serverTimestamp, deleteField, writeBatch, Timestamp } from 'firebase/firestore';
+
+export function connect(config, store, onStatus) {
+  const { emulator, ...cfg } = config;
+  const app = initializeApp(cfg);
+  const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence], popupRedirectResolver: browserPopupRedirectResolver });
+  const fs = initializeFirestore(app, { localCache: memoryLocalCache(), ignoreUndefinedProperties: true });
+  if (emulator) { connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); connectFirestoreEmulator(fs, '127.0.0.1', 8085); }
+
+  let user = null, stops = [], ready = false, flushing = false, again = false, retry = 0, timer = 0;
+  const st = { state: 'out', email: '', err: '' };
+  const status = (state, err = '') => { st.state = state; st.err = err; st.email = user ? user.email : ''; onStatus({ ...st }); };
+  const U = (...p) => doc(fs, 'users', user.uid, ...p);
+  const ref = key => key === 'main' ? U('app', 'main') : U('days', key.slice(5));
+  const strip = d => { const { _u, ...x } = d; return x; };
+  const say = e => {
+    const c = String((e && e.code) || '');
+    if (/permission-denied/.test(c)) return 'Firebase refused this account. Check that the rules have the same Gmail you signed in with.';
+    if (/popup-blocked/.test(c)) return 'The sign-in window was blocked. Allow pop-ups for this site and try again.';
+    if (/popup-closed|cancelled-popup/.test(c)) return 'Sign-in was closed before it finished.';
+    if (/unauthorized-domain/.test(c)) return 'Add this website under Firebase > Authentication > Settings > Authorised domains.';
+    if (/operation-not-allowed|configuration-not-found/.test(c)) return 'Turn on Google under Firebase > Authentication > Sign-in method.';
+    if (/network|unavailable/.test(c)) return 'No internet right now. It will sync later.';
+    return (e && e.message) || 'Something went wrong.';
+  };
+
+  /** Outbox -> Firestore. Entries are removed only after the server has them, so a closed tab loses nothing. */
+  async function push() {
+    if (!user || !ready) return;
+    if (flushing) { again = true; return; }
+    flushing = true; clearTimeout(timer);
+    const me = user.uid;
+    const run = async () => {
+      for (;;) {
+        const all = await store.outbox(); if (!all.length || !user || user.uid !== me) break;
+        status('saving');
+        const part = all.slice(0, 200), byKey = new Map();
+        part.forEach(o => { if (!byKey.has(o.key)) byKey.set(o.key, {}); Object.assign(squash(byKey.get(o.key), o.fields), o.fields); });
+        const b = writeBatch(fs);
+        byKey.forEach((fields, key) => { const o = { _u: serverTimestamp() }; for (const p in fields) nest(o, p, store.isDel(fields[p]) ? deleteField() : fields[p]); b.set(ref(key), o, { merge: true }); });
+        await b.commit(); await store.outboxDrop(part.map(o => o.id));
+      }
+    };
+    try {
+      await (navigator.locks ? navigator.locks.request('halfstep-sync', run) : run());
+      retry = 0; if (user) status('ok');
+    } catch (e) {
+      status(/unavailable|network|deadline/.test(String(e.code)) ? 'offline' : 'error', say(e));
+      timer = setTimeout(push, Math.min(300000, 5000 * 2 ** retry++));
+    }
+    flushing = false; if (again) { again = false; push(); }
+  }
+  // a later write to "food.x" replaces an earlier one to "food.x.q", and the other way round stays nested
+  const squash = (have, next) => { for (const p in next) for (const q in have) if (q.startsWith(p + '.')) delete have[q]; return have; };
+  const nest = (o, path, v) => { const p = path.split('.'); let x = o; for (let i = 0; i < p.length - 1; i++) { if (!x[p[i]] || typeof x[p[i]] !== 'object') x[p[i]] = {}; x = x[p[i]]; } x[p[p.length - 1]] = v; };
+
+  async function begin() {
+    const meta = store.S.meta;
+    if (meta.uid && meta.uid !== user.uid) { const m = 'This device holds data from another Google account. Sign in with that one, or delete the data on this device first.'; await signOut(auth); status('error', m); return; }
+    status('saving');
+    try {
+      const wipe = await getDoc(U('app', 'wipe')), at = wipe.exists() ? wipe.data().at.toMillis() : 0;
+      if (!meta.uid) await link(at);
+      else if (at > (meta.wipeSeen || 0)) await store.wipeLocal({ uid: user.uid, wipeSeen: at });
+      ready = true; listen(); push();
+    } catch (e) {
+      status(/unavailable|network|offline|deadline/.test(String(e.code) + e.message) ? 'offline' : 'error', say(e));
+      if (meta.uid) { ready = true; listen(); }
+      timer = setTimeout(() => { if (user && !ready) begin(); else push(); }, 15000);
+    }
+  }
+  /** First sign-in on this device: bring both sides together. The cloud copy wins where both have the same thing. */
+  async function link(wipeSeen) {
+    const [m, ds] = [await getDoc(U('app', 'main')), await getDocs(collection(fs, 'users', user.uid, 'days'))];
+    const cloud = new Map(); if (m.exists()) cloud.set('main', strip(m.data())); ds.forEach(d => cloud.set('days/' + d.id, strip(d.data())));
+    const local = new Map([['main', structuredClone(store.S.main)], ...Object.entries(store.S.days).map(([d, x]) => ['days/' + d, structuredClone(x)])]);
+    await store.outboxDrop((await store.outbox()).map(o => o.id));
+    await store.fromCloud([...cloud].map(([k, d]) => [k, d]), { uid: user.uid, wipeSeen, last: 0 });
+    for (const [k, d] of local) { const f = store.asFields(d, cloud.get(k)); if (Object.keys(f).length) await store.patch(k, f, true); }
+  }
+  function listen() {
+    stop();
+    const last = store.S.meta.last || 0, fail = e => status('error', say(e));
+    const seen = (snap, d) => { const u = d.data()._u; return u ? u.toMillis() : 0; };
+    const since = Timestamp.fromMillis(Math.max(0, last - 120000));
+    stops.push(onSnapshot(query(collection(fs, 'users', user.uid, 'days'), where('_u', '>', since)), snap => {
+      let top = store.S.meta.last || 0; const list = [];
+      snap.docChanges().forEach(c => { if (c.type === 'removed' || c.doc.metadata.hasPendingWrites) return; list.push(['days/' + c.doc.id, strip(c.doc.data())]); top = Math.max(top, seen(snap, c.doc)); });
+      if (list.length) store.fromCloud(list, { last: top });
+    }, fail));
+    stops.push(onSnapshot(U('app', 'main'), d => { if (d.exists() && !d.metadata.hasPendingWrites) store.fromCloud([['main', strip(d.data())]]); }, fail));
+    stops.push(onSnapshot(U('app', 'wipe'), d => {
+      if (!d.exists() || d.metadata.hasPendingWrites) return; const at = d.data().at.toMillis();
+      if (at > (store.S.meta.wipeSeen || 0)) store.wipeLocal({ uid: user.uid, wipeSeen: at });
+    }, fail));
+  }
+  const stop = () => { stops.forEach(f => f()); stops = []; };
+
+  onAuthStateChanged(auth, u => { stop(); ready = false; user = u; if (u) begin(); else if (st.state !== 'error') status('out'); });
+  addEventListener('online', () => push());
+
+  return {
+    push,
+    async signIn(test) {
+      st.err = '';
+      try { if (emulator && test) await signInWithCredential(auth, GoogleAuthProvider.credential(JSON.stringify({ sub: test, email: test, email_verified: true }))); else await signInWithPopup(auth, new GoogleAuthProvider()); }
+      catch (e) { status(user ? 'ok' : 'error', say(e)); }
+    },
+    async signOut() { await push(); stop(); await signOut(auth); },
+    pending: async () => (await store.outbox()).length,
+    /** Remove every document in the cloud, then leave a marker so your other devices empty themselves too. */
+    async deleteAll() {
+      stop(); const ds = await getDocs(collection(fs, 'users', user.uid, 'days'));
+      for (let i = 0; i < ds.docs.length; i += 400) { const b = writeBatch(fs); ds.docs.slice(i, i + 400).forEach(d => b.delete(d.ref)); await b.commit(); }
+      const b = writeBatch(fs); b.delete(U('app', 'main')); b.set(U('app', 'wipe'), { at: serverTimestamp() }); await b.commit();
+      const w = await getDoc(U('app', 'wipe')); await store.wipeLocal({ uid: user.uid, wipeSeen: w.data().at.toMillis() }); listen();
+    },
+  };
+}
