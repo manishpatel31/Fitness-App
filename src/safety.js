@@ -1,6 +1,6 @@
 // Safety that does not depend on any AI. danger() reads what you type; screen() reads what the AI wants to say.
 const low = s => String(s || '').toLowerCase().replace(/[\u200b-\u200d]/g, '').replace(/[’‘`]/g, "'").replace(/[०-९]/g, d => '०१२३४५६७८९'.indexOf(d)).replace(/(\d),(?=\d{3})/g, '$1').replace(/\s+/g, ' ');
-export const langOf = s => /[\u0900-\u097f]/.test(s) ? 'hi' : /\b(hai|hain|nahi|nhi|mujhe|mera|meri|raha|rahi|kya|kaise|karu|karun|khana|khaya|aaj|kal|bahut|dard|mein|hota|gaya|chakkar|saans)\b/i.test(s) ? 'hg' : 'en';
+export const langOf = s => /[\u0900-\u097f]/.test(s) ? 'hi' : /\b(hai|hain|nahi|nhi|mujhe|mera|meri|raha|rahi|kya|kaise|karu|karun|khana|khaya|aaj|kal|bahut|dard|mein|hota|gaya|chakkar|saans|kitni|kitna|kitne|khau|khaun|khaye|khane|batao|bataiye|chahiye|kaun|kaunsa|aur|nahin|karna|karo|sakta|sakti|sakte|kyu|kyun|kab|abhi|thoda|accha|achha|ki|ke)\b/i.test(s) ? 'hg' : 'en';
 
 const TERM = "(?:chest pain|breathless(?:ness)?|dizz(?:y|iness)|faint(?:ing|ed)?|shortness of breath|severe pain|trouble breathing|light-?headed(?:ness)?|pain)";
 const NOT_EN = new RegExp(`\\b(?:no|not|without|never had|don't have|do not have|didn't have|don't feel|isn't)(?: any| a| feeling| been| felt)* ${TERM}(?:(?:,| or| and| nor)+ (?:any )?${TERM})*`, 'g');

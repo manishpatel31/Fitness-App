@@ -1,6 +1,7 @@
 // Coach tab, weekly review, morning line and typed-meal estimates. Rules live in safety.js, prompts in coach-core.js.
 import { PROVIDERS, IDS, readCfg, cleanKey, ready, listModels, ask } from './ai.js';
-import { danger, advice, calls, gentle, screen, scolds } from './safety.js';
+import { danger, advice, calls, gentle, screen, scolds, langOf } from './safety.js';
+import { mentioned } from './foods.js';
 import { summary, chatPrompt, review, reviewPrompt, parseReview, morningPrompt, estimatePrompt, parseEstimate, format, clip } from './coach-core.js';
 
 export default H => {
@@ -27,7 +28,7 @@ export default H => {
     st.busy = 'chat'; st.jump = true; redraw();
     try {
       const h = all.slice(-9).map(e => ({ role: e[1].r === 'u' ? 'user' : 'assistant', text: e[1].x })); while (h[0].role !== 'user') h.shift();
-      const r = await run(c, { sys: chatPrompt(sum(c), ctx()), msgs: h }), s = screen(r.text.slice(0, 4000), ctx()); st.busy = '';
+      const r = await run(c, { sys: chatPrompt(sum(c), { ...ctx(), lang: langOf(h[h.length - 1].text), foods: noK() ? [] : mentioned(h[h.length - 1].text, H.allFoods()) }), msgs: h }), s = screen(r.text.slice(0, 4000), ctx()); st.busy = '';
       if (prof() && (S.main.chat || {})[last[0]]) await add({ r: 'a', x: s.text, n: s.cut.length ? 'I left out a part of the answer that was not safe. Your target in the app stays the same.' : gentle(text), p: r.provider });
     } catch (e) { st.busy = ''; st.err = e.message; st.jump = true; }
     redraw();

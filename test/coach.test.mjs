@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import * as P from '../src/plan.js'; import { readCfg, cleanKey, rank, ask, listModels, ready } from '../src/ai.js';
-import { danger, advice, screen, gentle, calls, langOf, scolds } from '../src/safety.js';
+import { FOODS, mentioned } from '../src/foods.js'; import { danger, advice, screen, gentle, calls, langOf, scolds } from '../src/safety.js';
 import { summary, chatPrompt, review, parseEstimate, parseReview, format, reviewPrompt } from '../src/coach-core.js';
 const K = 'test-key-0123456789abcdef', NOW = '2026-12-28', me = { age: 30, sex: 'm', cm: 172, goalKg: 67.5, startKg: 84, activity: 'desk', diet: 'n', cond: [], inj: [] }, goals = { water: 8, steps: 5000 };
 const F = (n, k, m, q = 1, p = 5) => ({ n, k, q, m, p, u: '1' });
@@ -67,3 +67,10 @@ test('404 model moves on; refused key is marked and explained; offline is explai
 });
 test('answers that fail the check go to the next service', async () => { const n = net([['pageSize', GM], ['generateContent', gem('not json')], ['groq.com/openai/v1/models', QM], ['groq.com', oai('{"foods":[]}')]]); assert.equal((await ask(C({ gemini: K, groq: K }), { ...q, json: true, check: t => !!parseEstimate(t) }, { f: n.f })).provider, 'groq'); });
 test('stored settings are read defensively', () => { assert.deepEqual(readCfg('{bad').keys, {}); assert.deepEqual(readCfg(JSON.stringify({ keys: { gemini: K, evil: K, groq: 'has space in it 1234' } })).keys, { gemini: K }); assert.equal(cleanKey(' ' + K + '\n'), K); assert.equal(cleanKey('नमस्ते-नमस्ते-नमस्ते'), ''); });
+test('coach uses the app numbers, the higher side and the language of the last message', () => {
+  const m = q => mentioned(q, FOODS).map(f => f.n), t = { floor: 1500, noK: false };
+  assert.deepEqual(m('Hi how name calorie in kinder Joy'), ['Kinder Joy']); assert.ok(m('2 roti aur aloo bhujia mein kitni calorie').includes('Aloo bhujia')); for (const q of ['Thanks', 'My knee hurts after squats', 'I had a bad day', 'aaj dinner mein kya khaun']) assert.deepEqual(m(q), []); assert.deepEqual(m('chicken curry'), ['Chicken curry']);
+  const f = mentioned('kinder joy', FOODS); assert.ok(f[0].k >= 121); const c = chatPrompt('x', { ...t, lang: langOf('Hi how name calorie in kinder Joy'), foods: f }); assert.match(c, /whole reply in simple English/); assert.ok(c.includes(`Kinder Joy: ${f[0].k} kcal`)); assert.match(c, /higher side/);
+  for (const q of ['samosa mein kitni calorie', 'dinner batao', 'pizza khau kya', 'roti ke saath dahi']) assert.equal(langOf(q), 'hg', q); for (const q of ['How many calories in poha', 'Can I eat pizza today', 'dairy milk', 'is sattu paratha ok for dinner']) assert.equal(langOf(q), 'en', q); assert.equal(langOf('समोसा'), 'hi');
+  const n = chatPrompt('x', { noK: true, floor: 1500, lang: 'en', foods: f }); assert.doesNotMatch(n, /\d+ ?kcal|higher side/);
+});

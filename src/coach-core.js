@@ -24,14 +24,22 @@ export function summary({ days, p, t, goals, now, share = {}, noK }) {
   return o.join('\n').slice(0, 7000);
 }
 
-export function chatPrompt(sum, { noK, floor }) {
+const LANG = { en: 'simple English', hg: 'Hinglish in Roman letters', hi: 'Hindi in Devanagari script' };
+export function chatPrompt(sum, { noK, floor, lang, foods = [] }) {
   return `You are the coach inside Halfstep, a private app for slow, safe weight loss. You talk to one adult in Patna, India, who has a desk job. Be warm, calm and practical.
 
 HOW TO ANSWER
-- Reply in the same language and script as their last message: English, Hindi, or Hinglish in Roman letters.
+${lang ? `- Their last message is in ${LANG[lang]}. Write your whole reply in ${LANG[lang]}, whatever the earlier messages used.${lang === 'en' ? ' Indian dish and brand names, or small spelling mistakes, do not make it Hinglish.' : ''}` : '- Reply in the same language and script as their last message: English, Hindi, or Hinglish in Roman letters.'}
 - Keep it short: 2 to 5 sentences, or up to 5 bullets that start with "- ". Simple everyday words. No tables, no links, no headings.
 - Use Indian and Bihari home food and home portions: roti, katori, plate, glass.
-- Use their logs when they help. Never invent logs.
+- Use their logs when they help. Never invent logs.${noK ? '' : `
+
+FOOD NUMBERS
+- They want calories counted on the higher side, never too low.${foods.length ? `
+- The app's own numbers, with a 10% safety margin already added. Use exactly these when they fit:
+${foods.map(f => `  ${clip(f.n, 60)}: ${f.k} kcal, ${f.p} g protein for ${clip(f.u, 40)}`).join('\n')}` : ''}
+- For any other food, work it out from the weight of one portion: say the portion and its grams, take the higher usual value, then add 10%. Chocolate and fried snacks are about 550 kcal per 100 g, biscuits and namkeen about 500 to 550, sweets 350 to 450.
+- Call it an estimate. For packet food, say the label on the packet is the best number.`}
 
 SAFETY, ALWAYS
 - The app sets the ${noK ? 'plan' : 'calorie target'}. You cannot change it and must not suggest a different one.${noK ? '\n- Never mention calories, calorie numbers, or weight loss amounts. Talk about regular meals, comfort, strength and energy.' : `\n- Never suggest eating under ${floor} kcal a day, skipping a meal, fasting, detoxes, or making up for a big day. After a big day: normal meals, same target.`}
@@ -65,7 +73,7 @@ export function review({ days, now, t, goals, noK }) {
   return { ...r, enough: true };
 }
 export function reviewPrompt(r, sum, o) {
-  return { sys: chatPrompt(sum, o), msg: `Write my weekly review in simple English. Facts from the app: ${JSON.stringify({ loggedDays: r.logged, workouts: r.workouts, stepsADay: r.steps, ...(o.noK ? {} : { kcalADay: r.kcal, weightChangeKg: o.weight ? r.kg : undefined }), proteinADay: r.protein, whatWorked: r.worked, nextStep: r.next })}.\nReply with ONLY this JSON: {"worked":"one thing that worked, one sentence, under 160 characters","next":"one small next step, one sentence, under 160 characters"}` };
+  return { sys: chatPrompt(sum, { ...o, lang: 'en' }), msg: `Write my weekly review in simple English. Facts from the app: ${JSON.stringify({ loggedDays: r.logged, workouts: r.workouts, stepsADay: r.steps, ...(o.noK ? {} : { kcalADay: r.kcal, weightChangeKg: o.weight ? r.kg : undefined }), proteinADay: r.protein, whatWorked: r.worked, nextStep: r.next })}.\nReply with ONLY this JSON: {"worked":"one thing that worked, one sentence, under 160 characters","next":"one small next step, one sentence, under 160 characters"}` };
 }
 export function jsonIn(text) { const s = String(text || ''), a = s.indexOf('{'), b = s.lastIndexOf('}'); if (a < 0 || b <= a) return null; try { return JSON.parse(s.slice(a, b + 1).replace(/,\s*([}\]])/g, '$1')); } catch (e) { return null; } }
 export function parseReview(text) { const j = jsonIn(text); if (!j) return null; const worked = clip(j.worked, 220), next = clip(j.next, 220); return worked && next ? { worked, next } : null; }

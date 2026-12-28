@@ -1,7 +1,7 @@
 // Google sign-in and Firestore sync. Bundled separately and only started once a Firebase config exists.
 import { initializeApp } from 'firebase/app';
 import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, signInWithCredential, signOut, onAuthStateChanged, connectAuthEmulator } from 'firebase/auth';
-import { initializeFirestore, connectFirestoreEmulator, memoryLocalCache, disableNetwork, enableNetwork, doc, collection, getDoc, getDocs, setDoc, onSnapshot, query, where, serverTimestamp, deleteField, writeBatch, Timestamp } from 'firebase/firestore';
+import { initializeFirestore, connectFirestoreEmulator, memoryLocalCache, disableNetwork, enableNetwork, doc, collection, getDoc, getDocs, setDoc, onSnapshot, query, where, serverTimestamp, deleteField, writeBatch, runTransaction, Timestamp } from 'firebase/firestore';
 
 export function connect(config, store, onStatus) {
   const { emulator, ...cfg } = config;
@@ -31,6 +31,9 @@ export function connect(config, store, onStatus) {
   const live = () => heard.size === 3;
   const settle = () => { if (user) broken ? status('error', broken) : status(live() ? 'ok' : navigator.onLine === false ? 'offline' : 'saving'); };
 
+  /** When everything was last deleted. The marker always exists, because Firestore can fail to announce a brand-new document. */
+  const marker = async t => { const w = await t.get(U('app', 'wipe')); if (w.exists()) return w.data().at.toMillis(); t.set(U('app', 'wipe'), { at: Timestamp.fromMillis(0) }); return 0; };
+
   /** Outbox -> Firestore. Entries are removed only after the server has them, so a closed tab loses nothing. */
   async function push() {
     if (!user || !ready) return;
@@ -39,13 +42,18 @@ export function connect(config, store, onStatus) {
     const me = user.uid;
     const run = async () => {
       for (;;) {
-        const all = await store.outbox(); if (!all.length || !user || user.uid !== me) break;
+        const seen = store.S.meta.wipeSeen || 0, all = await store.outbox(); if (!all.length || !user || user.uid !== me) break; // seen first: a wipe may arrive while this waits
         status('saving');
         const part = all.slice(0, 200), byKey = new Map();
         part.forEach(o => { if (!byKey.has(o.key)) byKey.set(o.key, {}); Object.assign(squash(byKey.get(o.key), o.fields), o.fields); });
-        const b = writeBatch(fs);
-        byKey.forEach((fields, key) => { const o = { _u: serverTimestamp() }; for (const p in fields) nest(o, p, store.isDel(fields[p]) ? deleteField() : fields[p]); b.set(ref(key), o, { merge: true }); });
-        await b.commit(); await store.outboxDrop(part.map(o => o.id));
+        // the delete marker is checked in the same step: old changes from this device can never land after a "delete everything"
+        const gone = await runTransaction(fs, async b => {
+          const at = await marker(b); if (at > seen) return at;
+          byKey.forEach((fields, key) => { const o = { _u: serverTimestamp() }; for (const p in fields) nest(o, p, store.isDel(fields[p]) ? deleteField() : fields[p]); b.set(ref(key), o, { merge: true }); });
+          return 0;
+        });
+        if (gone) { await store.wipeLocal({ uid: me, wipeSeen: gone }); if (user && user.uid === me) listen(); break; }
+        await store.outboxDrop(part.map(o => o.id));
       }
     };
     try {
@@ -66,7 +74,7 @@ export function connect(config, store, onStatus) {
     if (meta.uid && meta.uid !== user.uid) { const m = turned = 'This device holds data from another Google account. Sign in with that one, or delete the data on this device first.'; await signOut(auth); return; }
     status('saving');
     try {
-      const wipe = await getDoc(U('app', 'wipe')), at = wipe.exists() ? wipe.data().at.toMillis() : 0;
+      const at = await runTransaction(fs, marker);
       if (!meta.uid) await link(at);
       else if (at > (meta.wipeSeen || 0)) await store.wipeLocal({ uid: user.uid, wipeSeen: at });
       ready = true; listen(); push();
@@ -128,9 +136,9 @@ export function connect(config, store, onStatus) {
     },
     async signOut() { await push(); stop(); await signOut(auth); },
     pending: async () => (await store.outbox()).length,
-    /** Remove every document in the cloud, then leave a marker so your other devices empty themselves too. */
+    /** Mark first, so other devices stop uploading; remove every document; mark again, so they empty themselves for good. */
     async deleteAll() {
-      stop(); const ds = await getDocs(collection(fs, 'users', user.uid, 'days'));
+      stop(); await setDoc(U('app', 'wipe'), { at: serverTimestamp() }); const ds = await getDocs(collection(fs, 'users', user.uid, 'days'));
       for (let i = 0; i < ds.docs.length; i += 400) { const b = writeBatch(fs); ds.docs.slice(i, i + 400).forEach(d => b.delete(d.ref)); await b.commit(); }
       const b = writeBatch(fs); b.delete(U('app', 'main')); b.set(U('app', 'wipe'), { at: serverTimestamp() }); await b.commit();
       const w = await getDoc(U('app', 'wipe')); await store.wipeLocal({ uid: user.uid, wipeSeen: w.data().at.toMillis() }); listen();

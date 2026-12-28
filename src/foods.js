@@ -228,7 +228,11 @@ halwa|Suji halwa|हलवा|sweet|1 katori, 120 g|320|3.5|v|o|
 gajarhalwa|Gajar halwa|गाजर हलवा|sweet|1 katori, 120 g|310|5|v||carrot
 sewai|Sewai|सेवई|sweet|1 katori|240|5|v||vermicelli semiya
 icecream|Ice cream|आइसक्रीम|sweet|1 scoop|140|2.5|v||kulfi
-chocolate|Chocolate|चॉकलेट|sweet|1 small bar|130|2|v||dairy milk
+chocolate|Chocolate|चॉकलेट|sweet|1 small bar|130|2|v||
+kinderjoy|Kinder Joy|किंडर जॉय|sweet|1 egg, 20 g|110|1.5|v||kinderjoy
+dairymilk|Dairy Milk, small|डेयरी मिल्क|sweet|1 bar, 13 g|70|1|v||cadbury dairymilk chocolate
+kitkat|KitKat|किटकैट|sweet|2 fingers, 18 g|95|1.3|v||kit kat chocolate
+fivestar|5 Star|फाइव स्टार|sweet|1 bar, 40 g|210|1.5|v||five star chocolate
 cake|Cake|केक|sweet|1 slice|260|3.5|v||pastry
 `;
 export const GROUPS = [['bread', 'Roti, bread'], ['rice', 'Rice'], ['dal', 'Dal'], ['sabzi', 'Sabzi'], ['bihari', 'Bihari'], ['nonveg', 'Egg, non-veg'], ['breakfast', 'Breakfast'], ['snack', 'Snacks'], ['drink', 'Drinks'], ['dairy', 'Milk, dahi'], ['fruit', 'Fruit, nuts'], ['sweet', 'Sweets']];
@@ -247,6 +251,17 @@ export function search(q, list, diet) {
     s -= name.split(' ').length * 0.6;
     return { f, s };
   }).filter(Boolean).sort((a, b) => b.s - a.s || (a.f.al.length ? 0 : 1) - (b.f.al.length ? 0 : 1)).map(x => x.f);
+}
+const SKIP = new Set('how many much name the and are you can what which calorie calories calori kcal cal protein weight khana khaya khaye khaun khau kya kitna kitni kitne hai hain mein aur ka ki ke se for with from have had eat ate eating today aaj kal day food small big one two per hota hoti hello please tell batao about good bad healthy lunch dinner breakfast snack more less plan week'.split(' ').map(NORM));
+/** Dishes named in a sentence, so the coach answers with the same numbers the app logs. */
+export function mentioned(text, list, max = 8) {
+  const w = NORM(text).split(/\s+/).filter(Boolean), used = new Set(), out = [];
+  for (let n = 3; n; n--) for (let i = 0; i + n <= w.length; i++) {
+    const g = w.slice(i, i + n), at = g.map((_, k) => i + k); if (at.some(k => used.has(k)) || g.some(x => x.length < 3 && n === 1) || g.every(x => SKIP.has(x)) || (n > 1 && g.some(x => SKIP.has(x)))) continue;
+    const hit = search(g.join(' '), list, 'n').filter(f => g.every(x => (f._a + ' ').includes(' ' + x + ' '))).slice(0, n > 1 ? 2 : 3);
+    if (hit.length) { at.forEach(k => used.add(k)); hit.forEach(f => { if (!out.includes(f) && out.length < max) out.push(f); }); }
+  }
+  return out;
 }
 export const byId = Object.fromEntries(FOODS.map(f => [f.id, f]));
 
