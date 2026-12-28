@@ -84,9 +84,11 @@ export function stepsOf(day) {
 }
 export const didWorkout = day => vals(day && day.workouts).filter(Boolean).length > 0;
 export const wonSmall = day => !!(day && day.win && day.win.done);
+/** Steps the phone counts by itself are not a log: the streak is about you showing up. */
+const handSteps = day => !!(day.steps && day.steps.manual && day.steps.manual.v > 0) || vals(day.walks).some(Boolean);
 export function hasLog(day) {
   if (!day) return false;
-  return foodOf(day).length > 0 || !!(day.weight && day.weight.v) || stepsOf(day).v > 0 || (day.water || 0) > 0 || didWorkout(day) || vals(day.meas).some(m => m && m.v > 0) || wonSmall(day);
+  return foodOf(day).length > 0 || !!(day.weight && day.weight.v) || handSteps(day) || (day.water || 0) > 0 || didWorkout(day) || vals(day.meas).some(m => m && m.v > 0) || wonSmall(day);
 }
 
 // ---------- streak: logged days in a row, two rest days in any seven are free ----------
@@ -220,9 +222,9 @@ export function proof(days, now) {
   return out;
 }
 
-// ---------- health data from other sources (Health Connect later) ----------
+// ---------- health data from other sources (the Android app) ----------
 /**
- * One shape for every source. The Android app will call window.Halfstep.importHealth(records) with these:
+ * One shape for every source. The Android app calls window.Halfstep.importHealth(records) with these:
  *   { type:'steps',   date:'2026-12-28', value:6120, source:'healthconnect', origin:'com.google.android.apps.fitness' }
  *   { type:'weight',  date, value:82.4, source, id }
  *   { type:'walk'|'workout', date, id, minutes, steps?, name?, source }

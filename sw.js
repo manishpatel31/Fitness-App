@@ -1,7 +1,7 @@
 // Halfstep service worker: opens the app with no internet, and picks up new versions by itself.
 // पाठShala lives on the same address and clears other apps' saved files when it updates, so this one
 // re-saves its files each time the app opens, and looks in every saved copy before giving up.
-const V = '1.0-2b40dfe', CACHE = 'halfstep-files', FILES = ['./', './manifest.json', './icon-192.png', './icon-512.png'];
+const V = '1.0-d5edc57', CACHE = 'halfstep-files', FILES = ['./', './manifest.json', './icon-192.png', './icon-512.png'];
 const fill = async () => { const c = await caches.open(CACHE); await Promise.all(FILES.map(async u => { if (!(await c.match(u))) try { const r = await fetch(u, { cache: 'no-cache' }); if (r.ok) await c.put(u, r); } catch (e) {} })); };
 self.addEventListener('install', e => { e.waitUntil(fill()); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
@@ -10,7 +10,7 @@ self.addEventListener('message', e => { if (e.data === 'keep') e.waitUntil(fill(
 self.addEventListener('notificationclick', e => { e.notification.close(); e.waitUntil(self.clients.matchAll({ type: 'window' }).then(w => w.length ? w[0].focus() : self.clients.openWindow('./'))); });
 const own = async k => (await (await caches.open(CACHE)).match(k)) || caches.match(k);
 self.addEventListener('fetch', e => {
-  const r = e.request, u = new URL(r.url); if (r.method !== 'GET') return;
+  const r = e.request, u = new URL(r.url); if (r.method !== 'GET' || /\.apk$/.test(u.pathname)) return;   // the app download is never cached
   const font = u.hostname === 'fonts.gstatic.com' || u.hostname === 'fonts.googleapis.com', page = r.mode === 'navigate' && u.origin === location.origin;
   if (!font && u.origin !== location.origin) return;                       // Firebase and Google sign-in go straight to the network
   if (u.origin === location.origin && !page && !/\.(png|json)$/.test(u.pathname)) return;

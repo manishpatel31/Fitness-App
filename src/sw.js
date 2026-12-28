@@ -10,7 +10,7 @@ self.addEventListener('message', e => { if (e.data === 'keep') e.waitUntil(fill(
 self.addEventListener('notificationclick', e => { e.notification.close(); e.waitUntil(self.clients.matchAll({ type: 'window' }).then(w => w.length ? w[0].focus() : self.clients.openWindow('./'))); });
 const own = async k => (await (await caches.open(CACHE)).match(k)) || caches.match(k);
 self.addEventListener('fetch', e => {
-  const r = e.request, u = new URL(r.url); if (r.method !== 'GET') return;
+  const r = e.request, u = new URL(r.url); if (r.method !== 'GET' || /\.apk$/.test(u.pathname)) return;   // the app download is never cached
   const font = u.hostname === 'fonts.gstatic.com' || u.hostname === 'fonts.googleapis.com', page = r.mode === 'navigate' && u.origin === location.origin;
   if (!font && u.origin !== location.origin) return;                       // Firebase and Google sign-in go straight to the network
   if (u.origin === location.origin && !page && !/\.(png|json)$/.test(u.pathname)) return;

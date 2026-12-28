@@ -1,0 +1,70 @@
+// The Android app (code in android/). Inside it, window.HalfstepApp talks to the phone: steps, sign-in, reminders.
+// In a browser that object does not exist, and this file only offers the download.
+import * as M from './measure.js';
+/** Change this together with Halfstep.apk. test/unit.test.mjs checks that it matches android/app/build.gradle.kts. */
+export const APK = { v: '1.0.0', date: '28 Dec 2026', file: 'Halfstep.apk' };
+export const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+/** Only days whose number really changed, so an unchanged day never causes a write. */
+export const changed = (records, days) => (records || []).filter(r => r && r.type === 'steps' && +r.value > 0 && Math.round(+r.value) !== (((days[r.date] || {}).steps || {}).healthconnect || {}).v);
+
+export default H => {
+  const { P, S, I, $, esc, n0, ls, ui, prof, toast, sheet, close, head, render, A } = H, app = window.HalfstepApp || null;
+  const st = { state: '', at: 0, busy: false }, url = () => new URL(APK.file, location.href.split(/[?#]/)[0]).href;
+  const quietDraw = () => { if (!ui.ob && !$('#sheet').open && (ui.tab === 'gear' || ui.tab === 'today')) render(true); };
+
+  // ---------- steps ----------
+  async function pull() {
+    if (!app || st.busy || !prof() || document.hidden) return; st.busy = true; const was = st.state;
+    try { const r = await app.steps(14); st.state = r.state || 'off'; if (st.state === 'on') { st.at = Date.now(); st.none = !(r.records || []).some(x => +x.value > 0); const c = changed(r.records, S.days); if (c.length) await window.Halfstep.importHealth(c); } } catch (e) {}
+    st.busy = false; if (st.state !== was) quietDraw();
+  }
+  const WAIT = { ask: 'Let Halfstep read your steps. It asks for steps only, nothing else.', update: 'Your phone needs the Health Connect app first. It is free, from Google.', off: 'This phone does not have Health Connect, so steps must be typed. Everything else works.' };
+  const stepCard = () => st.state === 'on' ? `<div class="row"><span class="ic s">${I('steps', 19)}</span><div class="col grow"><b>Steps come from your phone</b><span class="soft sm">${st.none ? 'Connected, but no steps have arrived yet.' : 'Read each time you open the app.'}</span></div></div>${st.none ? '<div class="soft sm">Walk a little and open Halfstep again. If it stays empty, open your step app, such as Samsung Health, and turn on sharing with Health Connect.</div>' : ''}<button class="txt" data-a="anhealth">Health Connect settings</button>`
+    : `<div class="row"><span class="ic s">${I('steps', 19)}</span><div class="col grow"><b>Count steps by itself</b><span class="soft sm">${WAIT[st.state] || 'Checking your phone…'}</span></div></div>${st.state === 'ask' ? '<button class="btn" data-a="anconnect">Connect my steps</button>' : st.state === 'update' ? '<button class="btn" data-a="anstore">Get Health Connect</button>' : ''}`;
+
+  const has = () => app && app.version(), stale = () => app && has() && newer(APK.v, has());
+  function settings() {
+    return app ? `<section class="card" id="an-card"><h2>Android app</h2>${stepCard()}<hr class="hr"><div class="row sp"><span class="soft">App version</span><b>${esc(has() || '…')}</b></div>${stale() ? `<button class="btn" data-a="anupdate">Update to ${APK.v}</button>` : '<div class="soft sm">New Halfstep features arrive by themselves. You rarely need a new app.</div>'}</section>`
+      : `<section class="card" id="an-card"><h2>Android app</h2><div class="soft sm">All of Halfstep as a phone app. It counts steps by itself and rings your reminders even when it is closed.</div><button class="btn line" data-a="anget">${I('down', 18)}Get the app</button></section>`;
+  }
+  function today() {
+    if (!app || ui.date !== P.today()) return '';
+    if (stale() && ls.get('apkskip') !== APK.v) return `<div class="rm-soft row"><span class="grow">Halfstep ${APK.v} for Android is ready.</span><button class="txt" data-a="anupdate">Update</button><button class="txt" data-a="anskip">Later</button></div>`;
+    return st.state === 'ask' && ls.get('stepskip') !== '1' ? `<div class="rm-soft row"><span class="grow">Your phone can fill in your steps.</span><button class="txt" data-a="anconnect">Connect</button><button class="txt" data-a="anno">Not now</button></div>` : '';
+  }
+
+  // ---------- reminders ring from the phone itself ----------
+  let sent = '';
+  /** Which reminders are on, and which are already done today, so the phone stays quiet when you have logged. */
+  function plan() {
+    if (!app || !prof()) return; const d = P.today(), x = S.days[d], list = Object.keys(M.REMIND).map(id => M.reminder(S.main.reminders, id)).filter(r => r.on).map(r => ({ id: r.id, time: r.time, days: r.days, title: M.REMIND[r.id].title, text: M.REMIND[r.id].text }));
+    const j = JSON.stringify({ list, day: d, done: [P.foodOf(x, 'd').length ? 'dinner' : '', P.didWorkout(x) ? 'work' : ''].filter(Boolean) }); if (j !== sent) { sent = j; app.reminders(j); }
+  }
+
+  /** Android's back button: closes what is open, then goes to Today, then leaves the app. */
+  function back() {
+    const d = [...document.querySelectorAll('dialog[open]')].pop(); if (d) { if (d.dispatchEvent(new Event('cancel', { cancelable: true }))) d.close(); return true; }
+    if (ui.ob) { if (ui.ob.edit && !ui.ob.step) { ui.ob = null; render(); return true; } if (ui.ob.step) { A.obback && A.obback(); return true; } return false; }
+    if (ui.tab !== 'today') { ui.tab = 'today'; render(); return true; } return false;
+  }
+  function open(id) { if (!prof() || ui.ob) return; close(); ui.date = P.today(); if (id === 'dinner') A.food({ dataset: { v: 'd' } }); else if (id === 'work') { ui.tab = 'work'; render(); } }
+
+  if (app) {
+    H.store.onChange(why => { if (why === 'wipe') { sent = ''; app.reminders('{"list":[],"done":[]}'); } setTimeout(() => { plan(); if (!st.state) pull(); }, 300); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { pull(); plan(); } }); setInterval(pull, 120000); setTimeout(() => { pull(); plan(); }, 600);
+    app.on('open', m => open(m.v)); app.on('hello', quietDraw);
+  }
+
+  return {
+    settings, today, back,
+    actions: {
+      async anconnect() { const r = await app.connect(); st.state = r.state || st.state; if (st.state === 'on') { toast('Steps are connected'); await pull(); } else if (r.blocked) sheet(`${head('Allow steps in Health Connect')}<div class="soft">Android will not ask again by itself. Open Health Connect, choose <b>Halfstep</b>, and turn on <b>Steps</b>.</div><button class="btn big" data-a="anhealth">Open Health Connect</button>`); render(true); },
+      anhealth() { close(); app.health(); }, anstore() { app.store(); }, anno() { ls.set('stepskip', '1'); render(true); toast('You can connect later in Settings'); },
+      anskip() { ls.set('apkskip', APK.v); render(true); }, anupdate() { app.open(url()); toast('Open the file when it has downloaded'); },
+      anget() {
+        const phone = /Android/i.test(navigator.userAgent);
+        sheet(`${head('Halfstep for Android', `Version ${APK.v}, ${APK.date}`)}${phone ? '' : '<div class="note">' + I('shield') + '<div>Open this page on your Android phone, then download it there.</div></div>'}<ol class="rm-ol"><li>Tap <b>Download</b>, then open the file.</li><li>Android says it does not know this app. Allow your browser to install it, once.</li><li>Open Halfstep and sign in with the same Google account. Your data appears.</li><li>Tap <b>Connect</b> to count steps.</li></ol><a class="btn big" id="an-dl" href="${esc(url())}" download="${APK.file}">${I('down', 19)}Download</a><div class="soft sm">It is not from the Play Store, so the warning is normal. The app asks for steps and notifications only. Your AI key stays on each device, so add it again there.</div>`);
+      },
+    },
+  };
+};

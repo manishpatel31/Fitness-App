@@ -1,4 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs'; import { APK, newer, changed } from '../src/android.js';
 import * as P from '../src/plan.js'; import { FOODS, search, byId, safeK, STARTERS } from '../src/foods.js'; import { buildPrompt, parseAnswer } from '../src/notebook.js';
 import { asFields, applyFields, DEL } from '../src/store.js';
 const me = { age: 30, sex: 'm', cm: 172, goalKg: 67.5, activity: 'desk', cond: [] };
@@ -63,4 +64,10 @@ test('notebook answer: tolerant, checked, margin added', () => {
 test('merging keeps both sides', () => {
   assert.deepEqual(asFields({ water: 3, food: { a: 1, b: 2 } }, { water: 5, food: { a: 9 } }), { 'food.b': 2 });
   assert.deepEqual(applyFields({ food: { a: { q: 1 }, b: { q: 1 } } }, { 'food.a': DEL, water: 2 }), { food: { b: { q: 1 } }, water: 2 });
+});
+test('Android app: versions match, only changed days are saved, counted steps are not a log', () => {
+  const g = readFileSync(new URL('../android/app/build.gradle.kts', import.meta.url), 'utf8'); assert.equal(/versionName = "([^"]+)"/.exec(g)[1], APK.v); assert.ok(readFileSync(new URL('../' + APK.file, import.meta.url)).length > 5e5);
+  assert.ok(newer('1.0.10', '1.0.9') && newer('1.1.0', '1.0.9') && !newer('1.0.0', '1.0.0') && !newer('1.0.0', '1.2.0'));
+  const D = { a: { steps: { healthconnect: { v: 500 } } } }, r = (date, value) => ({ type: 'steps', date, value }); assert.deepEqual(changed([r('a', 500), r('a', 501), r('b', 0), r('c', 9)], D).map(x => x.value), [501, 9]);
+  assert.equal(P.hasLog(D.a), false); assert.equal(P.hasLog({ steps: { manual: { v: 500, t: 1 } } }), true); assert.equal(P.hasLog({ walks: { a: { min: 10, steps: 900, t: 1 } } }), true); assert.equal(P.streak({ '2026-12-27': D.a, '2026-12-28': D.a }, '2026-12-28').n, 0);
 });

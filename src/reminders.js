@@ -4,15 +4,15 @@ import * as M from './measure.js';
 export default H => {
   const { P, store, S, I, $, esc, ls, ui, day, isToday, prof, toast, sheet, close, head, download, render, A } = H;
   const IDS = ['dinner', 'work'], get = id => M.reminder(S.main.reminders, id), keep = r => store.main({ ['reminders.' + r.id]: { on: r.on, time: r.time, days: r.days, t: r.t, cal: r.cal } });
-  const link = () => /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+  const app = window.HalfstepApp || null, link = () => /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
   const canAsk = () => 'Notification' in window, allowed = () => canAsk() && Notification.permission === 'granted' && ls.get('alerts') === '1';
   const when = r => `${M.clock(r.time)}, ${M.dayText(r.days)}`;
   const DAYS = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']];
 
   function settings() {
     return `<section class="card" id="rm-card"><h2>Reminders</h2>${IDS.map(id => { const r = get(id), n = M.REMIND[id].n; return `<div class="row"><button class="rm-name" data-a="rmedit" data-v="${id}"><span class="ic s">${I(id === 'work' ? 'work' : 'bell', 19)}</span><span class="col"><b>${n}</b><span class="soft sm">${r.on ? when(r) : 'Off'}</span></span></button><button class="rm-sw" role="switch" aria-checked="${r.on}" aria-label="${n} reminder" data-a="rmflip" data-v="${id}"><i></i></button></div>`; }).join('')}
-    <div class="soft sm">Both are optional. Your calendar app does the ringing, so it works when Halfstep is closed.</div>
-    ${IDS.some(id => get(id).on) ? `<hr class="hr"><div class="row"><div class="col grow"><b>Also tell me while Halfstep is open</b><span class="soft sm">${!canAsk() ? 'You will see a small message inside the app.' : Notification.permission === 'denied' ? 'Alerts are blocked for this site on this device. You will still see a small message inside the app. To allow alerts, open the site settings in your browser.' : 'An alert on this device, if the app is open in the background.'}</span></div>${canAsk() && Notification.permission !== 'denied' ? `<button class="rm-sw" role="switch" aria-checked="${allowed()}" aria-label="Alerts on this device" data-a="rmalert"><i></i></button>` : ''}</div>` : ''}</section>`;
+    <div class="soft sm">Both are optional. ${app ? 'Your phone rings them, even when Halfstep is closed, and stays quiet if you have already logged.' : 'Your calendar app does the ringing, so it works when Halfstep is closed.'}</div>
+    ${!app && IDS.some(id => get(id).on) ? `<hr class="hr"><div class="row"><div class="col grow"><b>Also tell me while Halfstep is open</b><span class="soft sm">${!canAsk() ? 'You will see a small message inside the app.' : Notification.permission === 'denied' ? 'Alerts are blocked for this site on this device. You will still see a small message inside the app. To allow alerts, open the site settings in your browser.' : 'An alert on this device, if the app is open in the background.'}</span></div>${canAsk() && Notification.permission !== 'denied' ? `<button class="rm-sw" role="switch" aria-checked="${allowed()}" aria-label="Alerts on this device" data-a="rmalert"><i></i></button>` : ''}</div>` : ''}</section>`;
   }
   function editSheet(id) {
     const r = get(id), n = M.REMIND[id].n;
@@ -26,6 +26,8 @@ export default H => {
     <button class="txt" data-a="close">Skip, only remind me inside the app</button>`);
   }
   const offSheet = r => sheet(`${head(M.REMIND[r.id].n + ' reminder is off')}<div class="soft">Halfstep will not mention it any more.${r.cal ? '' : ' If you added it to a calendar, delete it there too:'}</div>${r.cal ? '<div class="soft">Your calendar still has the event. Halfstep cannot remove it, so please do this once:</div>' : ''}<ol class="rm-ol"><li>Open your calendar app and tap “${esc(M.REMIND[r.id].title)}”.</li><li>Tap delete.</li><li>Choose <b>All events</b>.</li></ol><button class="btn big" data-a="close">Done</button>`);
+
+  const calOff = r => sheet(`${head('One small clean-up')}<div class="soft">You added this to your calendar before. Your phone app rings it now, so delete the calendar event, or it rings twice.</div><ol class="rm-ol"><li>Open your calendar app and tap “${esc(M.REMIND[r.id].title)}”.</li><li>Tap delete, then <b>All events</b>.</li></ol><button class="btn big" data-a="rmcalgone" data-v="${r.id}">Done</button>`);
 
   // ---------- while the app is open ----------
   const said = r => ls.get('said.' + r.id) === P.today();
@@ -48,14 +50,15 @@ export default H => {
     today(d) { return isToday() && M.due(get('dinner'), d) ? `<div class="rm-soft row"><span class="grow">Dinner is not logged yet. A guess is fine.</span><button class="txt" data-a="food" data-v="d">Log dinner</button></div>` : ''; },
     actions: {
       rmedit(b) { editSheet(b.dataset.v); },
-      rmflip(b) { const r = get(b.dataset.v); if (!r.on) return editSheet(r.id); keep({ ...r, on: false, cal: 0, t: Date.now() }); offSheet(r); },
+      rmflip(b) { const r = get(b.dataset.v); if (!r.on) return editSheet(r.id); keep({ ...r, on: false, cal: 0, t: Date.now() }); if (app && !r.cal) toast('Reminder is off'); else offSheet(r); },
       rmday(b) { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); },
-      rmsave(b) {
+      async rmsave(b) {
         const r = get(b.dataset.v), time = $('#rm-time').value.slice(0, 5), days = [...document.querySelectorAll('.rm-days [aria-pressed=true]')].map(x => +x.dataset.v), e = $('#rm-e');
         if (!M.goodTime(time)) { e.textContent = 'Please pick a time from 3:00 am to 11:59 pm.'; return; } if (!days.length) { e.textContent = 'Pick at least one day.'; return; }
         const same = r.on && r.cal && r.time === time && r.days.join() === M.reminder({ [r.id]: { days } }, r.id).days.join(); if (same) return close();
-        const past = r.on && r.cal; keep({ ...r, on: true, time, days, cal: past ? r.cal : 0, t: Date.now() }); calSheet(r.id); if (past) toast('Remember to delete the old event');
+        const past = r.on && r.cal; keep({ ...r, on: true, time, days, cal: past ? r.cal : 0, t: Date.now() }); if (app) { close(); const p = await app.notify(); toast(p === 'granted' ? 'Your phone will remind you' : 'Allow notifications for Halfstep in Android settings', p === 'granted' ? '' : 'Open', () => app.notifySettings()); if (past) calOff(r); return; } calSheet(r.id); if (past) toast('Remember to delete the old event');
       },
+      rmcalgone(b) { keep({ ...get(b.dataset.v), cal: 0 }); close(); },
       rmadded(b) { const r = get(b.dataset.v); keep({ ...r, cal: Date.now() }); },
       rmfile(b) { const r = get(b.dataset.v); download(`halfstep-${r.id === 'work' ? 'workout' : 'dinner'}.ics`, M.ics([r], link()), 'text/calendar'); keep({ ...r, cal: Date.now() }); toast('Open the file to add it'); },
       async rmalert() {

@@ -1,0 +1,89 @@
+package com.halfstep.app
+
+import android.app.AlarmManager
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+
+/**
+ * The dinner and workout reminders. The page sends its settings with every change:
+ *   { list: [{ id, time: "21:00", days: [0..6, 0 = Sunday], title, text }], day: "2026-12-28", done: ["dinner"] }
+ * Each reminder has one alarm for its next time. When it rings, the following one is set.
+ */
+object Reminders {
+    const val CHANNEL = "reminders"
+    private const val KEY = "plan"
+    private fun prefs(c: Context) = c.getSharedPreferences("halfstep", Context.MODE_PRIVATE)
+    private fun plan(c: Context) = try { JSONObject(prefs(c).getString(KEY, "{}") ?: "{}") } catch (e: Exception) { JSONObject() }
+    private fun list(p: JSONObject): List<JSONObject> { val a = p.optJSONArray("list") ?: JSONArray(); return (0 until a.length()).mapNotNull { a.optJSONObject(it) } }
+
+    fun save(c: Context, json: String) {
+        val now = try { JSONObject(json) } catch (e: Exception) { return }
+        val old = list(plan(c)).map { it.optString("id") }
+        prefs(c).edit().putString(KEY, now.toString()).apply()
+        val keep = list(now).map { it.optString("id") }
+        old.filter { it !in keep }.forEach { alarms(c).cancel(pending(c, it)) }
+        now.optJSONArray("done")?.let { d -> (0 until d.length()).forEach { notes(c).cancel(noteId(d.optString(it))) } }   // logged: take the note away
+        schedule(c)
+    }
+
+    fun schedule(c: Context) {
+        val now = LocalDateTime.now()
+        list(plan(c)).forEach { r -> next(r.optString("time"), days(r), now)?.let { set(c, r.optString("id"), it) } }
+    }
+
+    private fun days(r: JSONObject): Set<Int> { val a = r.optJSONArray("days") ?: JSONArray(); return (0 until a.length()).map { a.optInt(it, -1) }.toSet() }
+
+    /** The first chosen day and time that is still ahead. */
+    fun next(time: String, days: Set<Int>, now: LocalDateTime): LocalDateTime? {
+        val t = try { LocalTime.parse(time) } catch (e: Exception) { return null }
+        return (0L..7L).map { now.toLocalDate().plusDays(it).atTime(t) }.firstOrNull { it.isAfter(now) && (it.dayOfWeek.value % 7) in days }
+    }
+
+    private fun set(c: Context, id: String, at: LocalDateTime) {
+        val am = alarms(c); val ms = at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(); val p = pending(c, id)
+        if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, p) else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, p)
+    }
+
+    fun ring(c: Context, id: String) {
+        val p = plan(c); val r = list(p).firstOrNull { it.optString("id") == id }
+        val done = p.optJSONArray("done") ?: JSONArray()
+        val logged = p.optString("day") == LocalDate.now().toString() && (0 until done.length()).any { done.optString(it) == id }
+        if (r != null && !logged) show(c, id, r.optString("title"), r.optString("text"))
+        schedule(c)
+    }
+
+    private fun show(c: Context, id: String, title: String, text: String) {
+        channel(c)
+        val open = PendingIntent.getActivity(c, noteId(id), Intent(c, WebActivity::class.java).setAction("open.$id").putExtra("open", id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val n = Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_note).setColor(c.getColor(R.color.bar)).setContentTitle(title).setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text)).setContentIntent(open).setAutoCancel(true).build()
+        try { notes(c).notify(noteId(id), n) } catch (e: SecurityException) { }
+    }
+
+    fun channel(c: Context) = notes(c).createNotificationChannel(NotificationChannel(CHANNEL, "Reminders", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "The dinner and workout reminders you turned on in Halfstep" })
+    private fun noteId(id: String) = 100 + (id.hashCode() and 0xFFF)
+    private fun notes(c: Context) = c.getSystemService(NotificationManager::class.java)
+    private fun alarms(c: Context) = c.getSystemService(AlarmManager::class.java)
+    private fun pending(c: Context, id: String) = PendingIntent.getBroadcast(c, noteId(id), Intent(c, ReminderReceiver::class.java).setAction("ring.$id").putExtra("id", id), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+}
+
+class ReminderReceiver : BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) { i.getStringExtra("id")?.let { Reminders.ring(c, it) } }
+}
+
+/** Alarms are lost when the phone restarts or its clock changes, so they are set again. */
+class BootReceiver : BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) { Reminders.schedule(c) }
+}

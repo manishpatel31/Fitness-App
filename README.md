@@ -25,6 +25,31 @@ The config is not a password. It only names the project; the rules keep the data
 ## 3. Turn on the coach (optional)
 In the app: **Settings**, AI coach. Add at least one free key from Gemini, Groq or OpenRouter, on each device. Keys stay in that browser only. Never put a key in this repository.
 
+## 4. The Android app
+`Halfstep.apk` is all of Halfstep as a phone app. Download it on the phone from **Settings, Android app**. It adds:
+- **Steps by themselves**, from Health Connect. It asks to read steps, and nothing else.
+- **Reminders that ring with the app closed**, and stay quiet when dinner or the workout is already logged.
+- The phone's own Google sign-in, files saved to Downloads, voice, and the back button.
+
+It shows the live website, so new versions of Halfstep arrive by themselves. A new APK is only needed when something in `android/` changes.
+
+**Google sign-in needs one setup step, once.** Firebase console, **Project settings**, **Your apps**, **Add app**, **Android**:
+
+| Field | Value |
+|---|---|
+| Package name | `com.halfstep.app` |
+| SHA-1 | `F1:06:F9:04:D0:23:0A:AD:37:54:4F:70:BC:BC:5F:3D:78:1D:6E:6A` |
+
+Tap **Register app**, then close the page. Skip the other steps there: `google-services.json` is not used.
+
+**Making a new APK:** raise `versionCode` and `versionName` in `android/app/build.gradle.kts`, and `APK` in `src/android.js`. Run `npm run build`, then in `android/`:
+```bash
+HALFSTEP_KEY=/path/to/key.properties gradle assembleRelease
+```
+Copy `app/build/outputs/apk/release/app-release.apk` to `Halfstep.apk`. It needs JDK 17 or newer, the Android SDK (platform 36) and Gradle 8.14.
+
+**The signing key is not in this repository, because the repository is public.** Keep it private and never lose it: Android only accepts an update signed with the same key, and Google sign-in is tied to it.
+
 ## Safety rules in the code (`src/plan.js`)
 - At most 500 kcal, 20% of what you burn, or 0.75% of body weight a week, whichever is gentlest. Never under 1,500 kcal (men) or 1,200 (women).
 - No goal below BMI 20. At the goal, the target switches to keeping the weight.
@@ -35,10 +60,10 @@ In the app: **Settings**, AI coach. Add at least one free key from Gemini, Groq 
 - Dish calories carry a 10% safety margin (`MARGIN` in `src/foods.js`).
 
 ## Data layout
-`users/{uid}/app/main` holds profile, goals, dishes and usual meals. `users/{uid}/days/{yyyy-mm-dd}` holds one day: food, water, weight, steps, walks, workouts. Steps are stored per source, so a future Android app can add Health Connect data with `window.Halfstep.importHealth([{type:'steps', date, value, source:'healthconnect'}])`. Google Fit is not used.
+`users/{uid}/app/main` holds profile, goals, dishes and usual meals. `users/{uid}/days/{yyyy-mm-dd}` holds one day: food, water, weight, steps, walks, workouts. Steps are stored per source, so the Android app adds Health Connect data with `window.Halfstep.importHealth([{type:'steps', date, value, source:'healthconnect'}])`. Google Fit is not used.
 
 ## For development
 ```bash
 npm install && npm run build && npm test
 ```
-Browser tests: `node test/coach.browser.cjs`, `test/progress.browser.cjs` and `test/workouts.browser.cjs` need only Playwright. `node test/browser.test.cjs` also needs the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).
+Browser tests: `node test/coach.browser.cjs`, `test/progress.browser.cjs`, `test/workouts.browser.cjs` and `test/android.browser.cjs` need only Playwright. `node test/browser.test.cjs` also needs the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).

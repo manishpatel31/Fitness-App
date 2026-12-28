@@ -131,10 +131,10 @@ export function connect(config, store, onStatus) {
     push, fresh, _heard: () => [...heard],
     async signIn(test) {
       st.err = '';
-      try { if (emulator && test) await signInWithCredential(auth, GoogleAuthProvider.credential(JSON.stringify({ sub: test, email: test, email_verified: true }))); else await signInWithPopup(auth, new GoogleAuthProvider()); }
+      try { if (window.HalfstepApp) await signInWithCredential(auth, GoogleAuthProvider.credential(await window.HalfstepApp.signIn())); else if (emulator && test) await signInWithCredential(auth, GoogleAuthProvider.credential(JSON.stringify({ sub: test, email: test, email_verified: true }))); else await signInWithPopup(auth, new GoogleAuthProvider()); }
       catch (e) { status(user ? 'ok' : 'error', say(e)); }
     },
-    async signOut() { await push(); stop(); await signOut(auth); },
+    async signOut() { await push(); stop(); await signOut(auth); if (window.HalfstepApp) window.HalfstepApp.signOut(); },
     pending: async () => (await store.outbox()).length,
     /** Mark first, so other devices stop uploading; remove every document; mark again, so they empty themselves for good. */
     async deleteAll() {

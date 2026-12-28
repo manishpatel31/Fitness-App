@@ -1,0 +1,7 @@
+.gradle/
+build/
+local.properties
+# the signing key is never in this public repository
+*.jks
+key.properties
+app/src/main/assets/site/

@@ -1,0 +1,47 @@
+// The page inside the Android app: the real shim, with a stand-in for the phone. Run: npm run build && node test/android.browser.cjs
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), assert = require('assert'), root = path.join(__dirname, '..'), PORT = 5641, sleep = ms => new Promise(r => setTimeout(r, ms));
+require('http').createServer((q, r) => { const u = q.url.split('?')[0].replace('/Fitness-App/', '/'); try { const b = fs.readFileSync(root + (u === '/' ? '/index.html' : u)); r.writeHead(200, { 'content-type': u === '/' ? 'text/html' : /js$/.test(u) ? 'text/javascript' : /json$/.test(u) ? 'application/json' : 'application/octet-stream' }); r.end(b); } catch (e) { r.writeHead(404); r.end(); } }).listen(PORT);
+const phone = () => { const P = window.__phone = { log: [], state: 'ask', records: [], version: '1.0.0', open: '', note: 'granted', blocked: false }; window.HalfstepNative = { onmessage: null, postMessage(s) { const m = JSON.parse(s); P.log.push(m); const back = o => m.id && setTimeout(() => this.onmessage({ data: JSON.stringify({ ...o, id: m.id }) }), 5);
+  ({ hello: () => back({ version: P.version, open: P.open }), steps: () => back({ state: P.state, records: P.state === 'on' ? P.records : undefined }), connect: () => { if (!P.blocked) P.state = 'on'; back({ state: P.state, blocked: P.blocked }); }, notify: () => back({ value: P.note }), signIn: () => back({ error: 'Sign-in was closed before it finished.' }) }[m.type] || (() => {}))(); } }; };
+const me = { age: 30, sex: 'm', cm: 172, goalKg: 67, startKg: 84, activity: 'desk', diet: 'n', cond: [], inj: [] };
+let ok = 0, bad = 0; const it = async (n, f) => { try { await f(); ok++; console.log('ok   ' + n); } catch (e) { bad++; console.log('FAIL ' + n + '\n     ' + String(e.message).split('\n').slice(0, 5).join('\n     ')); } };
+(async () => {
+  const b = await chromium.launch(), errs = [], shim = fs.readFileSync(root + '/android/app/src/main/assets/halfstep-shim.js', 'utf8');
+  const make = async (app = true, before = () => {}) => { const c = await b.newContext({ viewport: { width: 390, height: 844 } }); c.setDefaultTimeout(5000); await c.route(/googleapis|gstatic/, r => r.abort()); if (app) { await c.addInitScript(phone); await c.addInitScript(before); await c.addInitScript(shim); } const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); await p.goto(`http://localhost:${PORT}/Fitness-App/`); await p.waitForFunction(() => window.Halfstep); await p.evaluate(x => Halfstep._test.store.main({ profile: x }), me); await sleep(500); return p; };
+  const log = (p, t) => p.evaluate(t => __phone.log.filter(m => m.type === t), t), today = p => p.evaluate(() => Halfstep._test.store.S.days[Halfstep._test.ui.date] || {}), nav = (p, v) => p.click(`#nav button[data-v=${v}]:visible, #top .icb[data-v=${v}]:visible`), tab = p => p.evaluate(() => Halfstep._test.ui.tab);
+  const p = await make(), T = await p.evaluate(() => Halfstep._test.ui.date), old = new Date(Date.parse(T) - 864e5).toISOString().slice(0, 10);
+
+  await it('steps: offered, connected in one tap, saved per day, shown on Today', async () => {
+    await p.evaluate(([a, c]) => { __phone.records = [{ type: 'steps', date: a, value: 4321, source: 'healthconnect', origin: 'android' }, { type: 'steps', date: c, value: 7000, source: 'healthconnect' }, { type: 'steps', date: '2026-01-01', value: 0, source: 'healthconnect' }]; }, [T, old]);
+    await p.click('[data-a=anconnect]:visible'); await p.waitForFunction(() => /4,321/.test(document.querySelector('#view').innerText)); assert.equal((await today(p)).steps.healthconnect.v, 4321); assert.equal(await p.evaluate(d => Halfstep._test.store.S.days[d].steps.healthconnect.v, old), 7000); assert.equal(await p.evaluate(() => !!Halfstep._test.store.S.days['2026-01-01']), false);
+  });
+  await it('counted steps alone do not make a streak, and an unchanged number is not saved again', async () => {
+    const t = (await today(p)).steps.healthconnect.t; await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await sleep(200); assert.equal((await today(p)).steps.healthconnect.t, t); await nav(p, 'prog'); assert.doesNotMatch(await p.innerText('#view'), /2 days logged/); await nav(p, 'today');
+  });
+  await it('a reminder goes to the phone, not to the calendar, and logging dinner silences it', async () => {
+    await nav(p, 'gear'); await p.click('[data-a=rmflip][data-v=dinner]'); await p.fill('#rm-time', '20:30'); await p.click('[data-a=rmsave]'); await sleep(500); let r = JSON.parse((await log(p, 'reminders')).pop().json); assert.equal(r.list.length, 1); assert.deepEqual([r.list[0].id, r.list[0].time, r.list[0].days.length, r.done.length], ['dinner', '20:30', 7, 0]); assert.equal((await log(p, 'notify')).length, 1); assert.equal(await p.locator('#rm-g').count(), 0);
+    await p.evaluate(() => Halfstep._test.store.day(Halfstep._test.ui.date, { 'food.x': { n: 'Roti', k: 135, q: 2, m: 'd', p: 3, t: 1 } })); await sleep(500); r = JSON.parse((await log(p, 'reminders')).pop().json); assert.deepEqual([r.day, r.done], [T, ['dinner']]);
+    await p.click('[data-a=rmflip][data-v=dinner]'); await sleep(500); assert.equal(JSON.parse((await log(p, 'reminders')).pop().json).list.length, 0);
+  });
+  await it('back: closes a box, then goes to Today, then leaves; the workout asks first', async () => {
+    const back = () => p.evaluate(() => Halfstep.back()); await p.click('[data-a=editgoals]'); assert.equal(await back(), true); assert.equal(await p.locator('dialog[open]').count(), 0); assert.equal(await tab(p), 'gear'); assert.equal(await back(), true); assert.equal(await tab(p), 'today'); assert.equal(await back(), false);
+    await nav(p, 'work'); await p.click('[data-a=wkGo]:visible >> nth=0'); await sleep(300); if (await p.locator('dialog[open]').count()) { assert.equal(await back(), true); assert.match(await p.innerText('dialog[open]'), /Stop here/); await p.click('[data-a=wkQuit]'); }
+  });
+  await it('files are saved by the phone, voice and screen go to the phone, colours follow the look', async () => {
+    await nav(p, 'gear'); await p.click('[data-a=csv]'); await sleep(300); const f = (await log(p, 'save')).pop(); assert.match(f.name, /halfstep-.*csv/); assert.equal(f.mime, 'text/csv'); assert.match(Buffer.from(f.data, 'base64').toString(), /date/i);
+    await p.evaluate(async () => { speechSynthesis.speak(new SpeechSynthesisUtterance('hi')); const l = await navigator.wakeLock.request('screen'); await l.release(); await navigator.clipboard.writeText('copied'); }); assert.equal((await log(p, 'say')).pop().text, 'hi'); assert.equal((await log(p, 'awake')).pop().on, false); assert.equal((await log(p, 'copy')).pop().text, 'copied');
+    await p.click('[data-a=theme][data-v=indigo]'); await sleep(200); assert.match((await log(p, 'bar')).pop().color, /^#0B/i);
+  });
+  await it('sign-in uses the phone and shows its message', async () => { await p.click('[data-a=signin]'); await p.waitForFunction(() => /closed before it finished/.test(document.querySelector('#view').innerText)); });
+  await it('refused twice: it explains where to allow steps; an older app offers the update', async () => {
+    const q = await make(true, () => { __phone.blocked = true; __phone.version = '0.9.0'; }); assert.match(await q.innerText('#view'), /for Android is ready/); await q.click('[data-a=anskip]'); await q.click('[data-a=anconnect]:visible'); await q.waitForSelector('#sheet [data-a=anhealth]'); assert.match(await q.innerText('#sheet'), /Allow steps in Health Connect/); await q.click('#sheet [data-a=anhealth]'); assert.equal((await log(q, 'health')).length, 1);
+    await nav(q, 'gear'); await q.click('[data-a=anupdate]'); assert.match((await log(q, 'open')).pop().url, /\/Fitness-App\/Halfstep\.apk$/); await q.context().close();
+  });
+  await it('tapping a reminder opens the right place', async () => { const q = await make(true, () => { __phone.open = 'dinner'; }); await q.waitForFunction(() => Halfstep._test.ui.tab === 'food' && Halfstep._test.ui.slot === 'd'); await q.evaluate(() => HalfstepNative.onmessage({ data: '{"type":"open","v":"work"}' })); assert.equal(await tab(q), 'work'); await q.context().close(); });
+  await it('in a normal browser: only the download is offered, and the file is never cached', async () => {
+    const q = await make(false); assert.equal(await q.locator('[data-a=anconnect]').count(), 0); await nav(q, 'gear'); await q.click('[data-a=anget]'); assert.match(await q.getAttribute('#an-dl', 'href'), /Halfstep\.apk$/); await q.evaluate(() => navigator.serviceWorker.ready); await sleep(300); await q.reload(); await sleep(500);
+    const n = await q.evaluate(async () => { const b = await (await fetch('Halfstep.apk')).blob(); let c = 0; for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) if (/apk/.test(r.url)) c++; return [b.size, c]; }); assert.ok(n[0] > 5e5, 'size ' + n[0]); assert.equal(n[1], 0); const [d] = await Promise.all([q.waitForEvent('download'), (async () => { await nav(q, 'gear'); await q.click('[data-a=anget]'); await q.click('#an-dl'); })()]); assert.equal(d.suggestedFilename(), 'Halfstep.apk');
+  });
+  await it('no errors on the page', async () => assert.deepEqual(errs, []));
+  console.log(`\n${ok} passed, ${bad} failed`); process.exit(bad ? 1 : 0);
+})().catch(e => { console.log('CRASH', e.message); process.exit(1); });

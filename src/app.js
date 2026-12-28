@@ -8,6 +8,7 @@ import workouts from './workouts.js';
 import coach from './coach.js';
 import progress from './progress.js';
 import reminders from './reminders.js';
+import android from './android.js';
 const { S, DEL } = store;
 
 // ---------- helpers ----------
@@ -147,7 +148,7 @@ function tiles(d) {
   return `<div class="tiles">
   ${tile('scale', 'Weight', `<button class="num" data-a="weight">${w ? n1(w) : last ? n1(last.v) : n1(start)} <small>kg</small></button>`, last ? `Average ${n1(last.avg)}` + (diff > 0 && !noK() ? `, down ${n1(diff)}` : '') : 'Starting weight', w ? `<button class="btn tint" data-a="weight">${I('check', 18)}Logged</button>` : `<button class="btn line" data-a="weight">Add today’s</button>`)}
   ${tile('water', 'Water', `<button class="num" data-a="waterset">${d.water || 0} <small>${waterByDoctor() ? 'glasses' : 'of ' + g.water + ' glasses'}</small></button>`, waterByDoctor() ? 'Follow your doctor’s limit' : (d.water || 0) >= g.water ? 'Done for today' : '1 glass is about 250 ml', `<button class="btn line" data-a="water">${I('plus', 18)}One glass</button>`)}
-  ${tile('steps', 'Steps', `<button class="num" data-a="steps">${n0(st.v)}</button>`, st.src === 'healthconnect' ? 'From Health Connect' : st.v >= g.steps ? 'Goal reached' : 'Goal ' + n0(g.steps), `<div class="two" style="gap:8px"><button class="btn line" style="padding:0 6px" data-a="steps">Total</button><button class="btn line" style="padding:0 6px" data-a="walk">Walk</button></div>`)}
+  ${tile('steps', 'Steps', `<button class="num" data-a="steps">${n0(st.v)}</button>`, st.src === 'healthconnect' ? 'From your phone' : st.v >= g.steps ? 'Goal reached' : 'Goal ' + n0(g.steps), `<div class="two" style="gap:8px"><button class="btn line" style="padding:0 6px" data-a="steps">Total</button><button class="btn line" style="padding:0 6px" data-a="walk">Walk</button></div>`)}
   ${over('workoutTile', () => tile('work', 'Workout', `<button class="num" data-a="workout">${wmin} <small>min</small></button>`, wk.length ? wk.map(x => esc(x.n)).slice(-1)[0] : 'Even 5 minutes counts', wk.length ? `<button class="btn tint" data-a="workout">${I('check', 18)}Done</button>` : `<button class="btn line" data-a="workout">I did one</button>`), d)}</div>`;
 }
 function halfCard(d) {
@@ -359,7 +360,7 @@ const A = {
   weightrm() { const old = day().weight, d = ui.date; save({ weight: DEL }); close(); toast('Removed', 'Undo', () => save({ weight: old }, d)); },
   water() { const n = (day().water || 0) + 1, d = ui.date; buzz(12); save({ water: n }); toast(n + (n === 1 ? ' glass' : ' glasses'), 'Undo', () => save({ water: n - 1 }, d)); },
   waterset() { sheet(`${head('Water', 'Glasses of about 250 ml')}${numIn('wa', day().water || 0, 'glasses', 1)}<button class="btn big" data-a="waterok">Save</button>`); }, waterok() { const v = Math.round(val('wa')); if (!(v >= 0 && v <= 40)) return; save({ water: v }); close(); },
-  steps() { const s = P.stepsOf(day()); if (s.src === 'healthconnect') return toast('These come from Health Connect.'); sheet(`${head('Total steps today', 'Copy the number from your phone or band.')}${numIn('sv', s.v || '', 'steps', 500)}<button class="btn big" data-a="stepsok">Save</button>${walkList()}`); },
+  steps() { const s = P.stepsOf(day()); if (s.src === 'healthconnect') return toast('Your phone counts these by itself.'); sheet(`${head('Total steps today', 'Copy the number from your phone or band.')}${numIn('sv', s.v || '', 'steps', 500)}<button class="btn big" data-a="stepsok">Save</button>${walkList()}`); },
   stepsok() { const v = Math.round(val('sv')); if (!(v >= 0 && v < 200000)) return; save({ 'steps.manual': { v, t: Date.now() } }); close(); buzz(12); },
   walk() { sheet(`${head('Add a walk', 'About 100 steps a minute at an easy pace.')}<div class="chips">${[5, 10, 15, 20, 30, 45, 60].map(m => `<button class="chip" style="flex:1 0 28%" data-a="walkok" data-v="${m}">${m} min</button>`).join('')}</div><div class="row"><input class="in" id="wm" inputmode="numeric" placeholder="Other minutes" aria-label="Minutes"><button class="btn" data-a="walkok">Add</button></div>${walkList()}`); },
   walkok(b) { const m = Math.round(b.dataset.v ? +b.dataset.v : val('wm')), d = ui.date; if (!(m > 0 && m <= 600)) return; const id = uid('w'); save({ ['walks.' + id]: { min: m, steps: m * 100, src: 'manual', t: Date.now() } }); close(); buzz(12); toast(`${m} min walk added`, 'Undo', () => save({ ['walks.' + id]: DEL }, d)); },
@@ -393,7 +394,7 @@ const A = {
   },
 };
 const H = { P, store, S, DEL, FOODS, byId, search, safeK, I, $, $$, esc, n0, n1, uid, qty, ls, buzz, ui, SLOT, niceDate, isToday, day, prof, goals, noK, waterByDoctor, target, targetFor, slot, nowSlot, save, look, toast, sheet, close, head, confetti, ring, tile, numIn, val, download, mine, allFoods, foodById, diet, entry, plateText, usuals, sumK, badgesHtml, proofCard, render, A };
-F = [workouts, coach, progress, reminders].map(f => f(H)); F.forEach(f => Object.assign(A, f.actions));
+F = [workouts, coach, progress, reminders, android].map(f => f(H)); F.forEach(f => Object.assign(A, f.actions));
 const walkList = () => { const w = Object.entries(day().walks || {}).filter(e => e[1]); return w.length ? `<div>${w.map(([id, x]) => `<div class="item"><span class="grow">${x.min} min walk</span><button class="icb soft" data-a="walkrm" data-k="walks" data-id="${id}" aria-label="Remove">${I('trash', 18)}</button></div>`).join('')}</div>` : ''; };
 
 document.addEventListener('click', async e => {
@@ -410,8 +411,8 @@ let lastDay = P.today(); const roll = () => { const t = P.today(); if (t !== las
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { roll(); cloud && cloud.fresh(); } }); setInterval(roll, 60000); setInterval(() => { if (!document.hidden && cloud) cloud.fresh(); }, 300000);
 addEventListener('online', shell); addEventListener('offline', shell);
 
-/** For the Android app later: hands Health Connect records to the same day documents. See healthPatches in plan.js. */
-window.Halfstep = { importHealth: async r => { const p = P.healthPatches(r); for (const x of p) await store.day(x.date, x.fields); return p.length; }, _test: { store, csv, get cloud() { return cloud; }, ui, render } };
+/** For the Android app: hands Health Connect records to the same day documents. See healthPatches in plan.js. */
+window.Halfstep = { importHealth: async r => { const p = P.healthPatches(r); for (const x of p) await store.day(x.date, x.fields); return p.length; }, back: () => F.some(f => f.back && f.back()), _test: { store, csv, get cloud() { return cloud; }, ui, render } };
 
 (async () => {
   paintLook(); await store.start(); render(); startCloud(); render(true);
