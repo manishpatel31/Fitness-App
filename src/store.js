@@ -61,20 +61,24 @@ export const main = fields => patch('main', fields);
 export const outbox = () => mem ? Promise.resolve([]) : req(db.transaction('outbox').objectStore('outbox').getAll());
 export const outboxDrop = ids => mem ? Promise.resolve() : tx(['outbox'], 'readwrite', t => ids.forEach(i => t.objectStore('outbox').delete(i)));
 export async function setMeta(fields) { S.meta = Object.assign({}, S.meta, fields); if (!mem) await tx(['docs'], 'readwrite', t => { t.objectStore('docs').put(S.meta, 'meta'); }); }
+// Cloud updates and wipes run strictly one after another, so an older update can never land on top of a wipe.
+let line = Promise.resolve();
+const inLine = f => { const r = line.then(f); line = r.catch(() => {}); return r; };
 /** Documents that arrived from the cloud: they replace the local copy, then changes still waiting here go back on top. */
-export async function fromCloud(list, meta) {
+export const fromCloud = (list, meta, still) => inLine(async () => {
+  if (still && !still()) return;
   const wait = await outbox(), put = [];
   list.forEach(([key, doc]) => { wait.filter(o => o.key === key).forEach(o => applyFields(doc, o.fields)); putLocal(key, doc); put.push([key, doc]); });
   if (meta) S.meta = Object.assign({}, S.meta, meta);
   if (!mem) await tx(['docs'], 'readwrite', t => { const s = t.objectStore('docs'); put.forEach(([k, d]) => s.put(d, k)); if (meta) s.put(S.meta, 'meta'); });
   if (list.length) { shout(); tell('cloud'); }
-}
+});
 /** Empty this device. The theme and the Firebase connection stay unless all = true. */
-export async function wipeLocal(keepMeta = {}) {
+export const wipeLocal = (keepMeta = {}) => inLine(async () => {
   S.main = {}; S.days = {}; S.meta = keepMeta;
   if (!mem) await tx(['docs', 'outbox'], 'readwrite', t => { t.objectStore('docs').clear(); t.objectStore('outbox').clear(); t.objectStore('docs').put(keepMeta, 'meta'); });
   shout(); tell('wipe');
-}
+});
 
 // ---------- backup ----------
 const MAPS = ['food', 'walks', 'workouts', 'steps', 'foods', 'usuals', 'notes', 'seen', 'oil'];

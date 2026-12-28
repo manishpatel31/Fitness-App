@@ -1,0 +1,11 @@
+# Feature files
+`src/app.js` owns the shell, Today, Food and Settings. Each other feature is one file, `export default H => ({...})`:
+
+- `tab: { id, label, view() }`: a tab. Ids `work`, `coach`, `prog` have a place in the tab order (and an icon of the same name).
+- `actions: { name(button) }`: run by `data-a="name"` on any button. Names are shared, so start them with the feature name.
+- `today(day)`: HTML added on Today under the plan notes. `settings()`: a Settings card. `after(tab)`: runs after every render.
+- overrides: `workoutTile(day)`, `checkin(target)` (plain text), `searchFoot(query)`.
+
+`H` holds the helpers (see the `const H` line). Save with `H.save({ 'path.to.field': value })` for the open day or `H.store.main({...})`; the page redraws by itself.
+Escape everything typed or fetched with `H.esc`. Hide calorie numbers when `H.noK()` is true (class `kc` does it).
+New maps saved on a day or on main must also be listed in `MAPS` in `src/store.js`, so two devices merge entry by entry.

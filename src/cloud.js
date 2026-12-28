@@ -10,7 +10,7 @@ export function connect(config, store, onStatus) {
   const fs = initializeFirestore(app, { localCache: memoryLocalCache(), ignoreUndefinedProperties: true });
   if (emulator) { connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); connectFirestoreEmulator(fs, '127.0.0.1', 8085); }
 
-  let user = null, stops = [], ready = false, flushing = false, again = false, retry = 0, timer = 0;
+  let user = null, stops = [], ready = false, era = 0, heal = 0, healT = 0, broken = '', turned = '', flushing = false, again = false, retry = 0, timer = 0;
   const st = { state: 'out', email: '', err: '' };
   const status = (state, err = '') => { st.state = state; st.err = err; st.email = user ? user.email : ''; onStatus({ ...st }); };
   const U = (...p) => doc(fs, 'users', user.uid, ...p);
@@ -46,7 +46,7 @@ export function connect(config, store, onStatus) {
     };
     try {
       await (navigator.locks ? navigator.locks.request('halfstep-sync', run) : run());
-      retry = 0; if (user) status('ok');
+      retry = 0; if (user) broken ? status('error', broken) : status('ok');
     } catch (e) {
       status(/unavailable|network|deadline/.test(String(e.code)) ? 'offline' : 'error', say(e));
       timer = setTimeout(push, Math.min(300000, 5000 * 2 ** retry++));
@@ -59,7 +59,7 @@ export function connect(config, store, onStatus) {
 
   async function begin() {
     const meta = store.S.meta;
-    if (meta.uid && meta.uid !== user.uid) { const m = 'This device holds data from another Google account. Sign in with that one, or delete the data on this device first.'; await signOut(auth); status('error', m); return; }
+    if (meta.uid && meta.uid !== user.uid) { const m = turned = 'This device holds data from another Google account. Sign in with that one, or delete the data on this device first.'; await signOut(auth); return; }
     status('saving');
     try {
       const wipe = await getDoc(U('app', 'wipe')), at = wipe.exists() ? wipe.data().at.toMillis() : 0;
@@ -83,23 +83,26 @@ export function connect(config, store, onStatus) {
   }
   function listen() {
     stop();
-    const last = store.S.meta.last || 0, fail = e => status('error', say(e));
+    const last = store.S.meta.last || 0, my = era, still = () => my === era;
+    // a refused or dropped listener is dead for good, so open new ones until it works again
+    const fail = e => { if (!still()) return; stop(); const mine = era; broken = say(e); status('error', broken); healT = setTimeout(() => { if (user && mine === era) listen(); }, Math.min(60000, 2000 * 2 ** heal++)); };
+    const alive = () => { if (!still()) return; heal = 0; if (broken) { broken = ''; push(); } };
     const seen = (snap, d) => { const u = d.data()._u; return u ? u.toMillis() : 0; };
     const since = Timestamp.fromMillis(Math.max(0, last - 120000));
     stops.push(onSnapshot(query(collection(fs, 'users', user.uid, 'days'), where('_u', '>', since)), snap => {
-      let top = store.S.meta.last || 0; const list = [];
+      if (snap.metadata.fromCache) return; alive(); let top = store.S.meta.last || 0; const list = [];
       snap.docChanges().forEach(c => { if (c.type === 'removed' || c.doc.metadata.hasPendingWrites) return; list.push(['days/' + c.doc.id, strip(c.doc.data())]); top = Math.max(top, seen(snap, c.doc)); });
-      if (list.length) store.fromCloud(list, { last: top });
+      if (list.length) store.fromCloud(list, { last: top }, still);
     }, fail));
-    stops.push(onSnapshot(U('app', 'main'), d => { if (d.exists() && !d.metadata.hasPendingWrites) store.fromCloud([['main', strip(d.data())]]); }, fail));
+    stops.push(onSnapshot(U('app', 'main'), d => { if (d.exists() && !d.metadata.hasPendingWrites) store.fromCloud([['main', strip(d.data())]], null, still); }, fail));
     stops.push(onSnapshot(U('app', 'wipe'), d => {
       if (!d.exists() || d.metadata.hasPendingWrites) return; const at = d.data().at.toMillis();
-      if (at > (store.S.meta.wipeSeen || 0)) store.wipeLocal({ uid: user.uid, wipeSeen: at });
+      if (at > (store.S.meta.wipeSeen || 0)) { store.wipeLocal({ uid: user.uid, wipeSeen: at }); listen(); }
     }, fail));
   }
-  const stop = () => { stops.forEach(f => f()); stops = []; };
+  const stop = () => { era++; clearTimeout(healT); stops.forEach(f => f()); stops = []; };
 
-  onAuthStateChanged(auth, u => { stop(); ready = false; user = u; if (u) begin(); else if (st.state !== 'error') status('out'); });
+  onAuthStateChanged(auth, u => { stop(); ready = false; broken = ''; heal = 0; user = u; if (u) begin(); else { clearTimeout(timer); status(turned ? 'error' : 'out', turned); turned = ''; } });
   addEventListener('online', () => push());
 
   return {
