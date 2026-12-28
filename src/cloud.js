@@ -1,7 +1,7 @@
 // Google sign-in and Firestore sync. Bundled separately and only started once a Firebase config exists.
 import { initializeApp } from 'firebase/app';
 import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, signInWithCredential, signOut, onAuthStateChanged, connectAuthEmulator } from 'firebase/auth';
-import { initializeFirestore, connectFirestoreEmulator, memoryLocalCache, doc, collection, getDoc, getDocs, setDoc, onSnapshot, query, where, serverTimestamp, deleteField, writeBatch, Timestamp } from 'firebase/firestore';
+import { initializeFirestore, connectFirestoreEmulator, memoryLocalCache, disableNetwork, enableNetwork, doc, collection, getDoc, getDocs, setDoc, onSnapshot, query, where, serverTimestamp, deleteField, writeBatch, Timestamp } from 'firebase/firestore';
 
 export function connect(config, store, onStatus) {
   const { emulator, ...cfg } = config;
@@ -10,7 +10,7 @@ export function connect(config, store, onStatus) {
   const fs = initializeFirestore(app, { localCache: memoryLocalCache(), ignoreUndefinedProperties: true });
   if (emulator) { connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); connectFirestoreEmulator(fs, '127.0.0.1', 8085); }
 
-  let user = null, stops = [], ready = false, era = 0, heal = 0, healT = 0, broken = '', turned = '', flushing = false, again = false, retry = 0, timer = 0;
+  let user = null, stops = [], ready = false, era = 0, heal = 0, healT = 0, heard = new Set(), dogT = 0, freshAt = 0, tries = 0, broken = '', turned = '', flushing = false, again = false, retry = 0, timer = 0;
   const st = { state: 'out', email: '', err: '' };
   const status = (state, err = '') => { st.state = state; st.err = err; st.email = user ? user.email : ''; onStatus({ ...st }); };
   const U = (...p) => doc(fs, 'users', user.uid, ...p);
@@ -26,6 +26,10 @@ export function connect(config, store, onStatus) {
     if (/network|unavailable/.test(c)) return 'No internet right now. It will sync later.';
     return (e && e.message) || 'Something went wrong.';
   };
+
+  /** "Saved" is only true when the outbox is empty and all three live connections have really answered. */
+  const live = () => heard.size === 3;
+  const settle = () => { if (user) broken ? status('error', broken) : status(live() ? 'ok' : navigator.onLine === false ? 'offline' : 'saving'); };
 
   /** Outbox -> Firestore. Entries are removed only after the server has them, so a closed tab loses nothing. */
   async function push() {
@@ -46,7 +50,7 @@ export function connect(config, store, onStatus) {
     };
     try {
       await (navigator.locks ? navigator.locks.request('halfstep-sync', run) : run());
-      retry = 0; if (user) broken ? status('error', broken) : status('ok');
+      retry = 0; settle();
     } catch (e) {
       status(/unavailable|network|deadline/.test(String(e.code)) ? 'offline' : 'error', say(e));
       timer = setTimeout(push, Math.min(300000, 5000 * 2 ** retry++));
@@ -83,30 +87,40 @@ export function connect(config, store, onStatus) {
   }
   function listen() {
     stop();
-    const last = store.S.meta.last || 0, my = era, still = () => my === era;
+    const last = store.S.meta.last || 0, META = { includeMetadataChanges: true }, my = era, still = () => my === era; let had = false;
     // a refused or dropped listener is dead for good, so open new ones until it works again
     const fail = e => { if (!still()) return; stop(); const mine = era; broken = say(e); status('error', broken); healT = setTimeout(() => { if (user && mine === era) listen(); }, Math.min(60000, 2000 * 2 ** heal++)); };
-    const alive = () => { if (!still()) return; heal = 0; if (broken) { broken = ''; push(); } };
+    const alive = (who, snap) => { if (!still() || snap.metadata.fromCache || heard.has(who)) return; heard.add(who); if (!live()) return; clearTimeout(dogT); heal = tries = 0; broken = ''; push(); };
+    // a connection can also stay open and say nothing: if any of the three is silent, reset the network and ask again
+    clearTimeout(dogT); dogT = setTimeout(async () => { if (!still() || !user || live() || navigator.onLine === false) return; tries++; try { await disableNetwork(fs); await enableNetwork(fs); } catch (e) {} if (still()) listen(); }, Math.min(60000, 5000 * 2 ** tries));
     const seen = (snap, d) => { const u = d.data()._u; return u ? u.toMillis() : 0; };
     const since = Timestamp.fromMillis(Math.max(0, last - 120000));
-    stops.push(onSnapshot(query(collection(fs, 'users', user.uid, 'days'), where('_u', '>', since)), snap => {
-      if (snap.metadata.fromCache) return; alive(); let top = store.S.meta.last || 0; const list = [];
-      snap.docChanges().forEach(c => { if (c.type === 'removed' || c.doc.metadata.hasPendingWrites) return; list.push(['days/' + c.doc.id, strip(c.doc.data())]); top = Math.max(top, seen(snap, c.doc)); });
+    stops.push(onSnapshot(query(collection(fs, 'users', user.uid, 'days'), where('_u', '>', since)), META, snap => {
+      if (snap.metadata.fromCache) return; alive('days', snap); let top = store.S.meta.last || 0; const list = [];
+      snap.docChanges(META).forEach(c => { if (c.type === 'removed' || c.doc.metadata.hasPendingWrites) return; list.push(['days/' + c.doc.id, strip(c.doc.data())]); top = Math.max(top, seen(snap, c.doc)); });
       if (list.length) store.fromCloud(list, { last: top }, still);
     }, fail));
-    stops.push(onSnapshot(U('app', 'main'), d => { if (d.exists() && !d.metadata.hasPendingWrites) store.fromCloud([['main', strip(d.data())]], null, still); }, fail));
-    stops.push(onSnapshot(U('app', 'wipe'), d => {
+    stops.push(onSnapshot(U('app', 'main'), META, d => {
+      alive('main', d);
+      // the profile only disappears when everything was deleted elsewhere. Firestore can drop the wipe note that came
+      // with it (it was a missing document until then), so ask again with a clean connection
+      if (d.exists()) had = true; else if (had && !d.metadata.fromCache) { had = false; setTimeout(() => { if (still() && user) listen(); }, 400); }
+      if (!d.metadata.fromCache && d.exists() && !d.metadata.hasPendingWrites) store.fromCloud([['main', strip(d.data())]], null, still); }, fail));
+    stops.push(onSnapshot(U('app', 'wipe'), META, d => { alive('wipe', d);
       if (!d.exists() || d.metadata.hasPendingWrites) return; const at = d.data().at.toMillis();
       if (at > (store.S.meta.wipeSeen || 0)) { store.wipeLocal({ uid: user.uid, wipeSeen: at }); listen(); }
     }, fail));
   }
-  const stop = () => { era++; clearTimeout(healT); stops.forEach(f => f()); stops = []; };
+  const stop = () => { era++; heard = new Set(); clearTimeout(healT); clearTimeout(dogT); stops.forEach(f => f()); stops = []; };
 
   onAuthStateChanged(auth, u => { stop(); ready = false; broken = ''; heal = 0; user = u; if (u) begin(); else { clearTimeout(timer); status(turned ? 'error' : 'out', turned); turned = ''; } });
-  addEventListener('online', () => push());
+  /** Coming back to the app or the internet: open fresh connections, so nothing from another device is missed. */
+  const fresh = () => { if (!user || !ready || Date.now() - freshAt < 20000) return push(); freshAt = Date.now(); listen(); push(); };
+  addEventListener('online', () => { freshAt = 0; fresh(); });
+  addEventListener('offline', () => { if (user) status('offline'); });
 
   return {
-    push,
+    push, fresh, _heard: () => [...heard],
     async signIn(test) {
       st.err = '';
       try { if (emulator && test) await signInWithCredential(auth, GoogleAuthProvider.credential(JSON.stringify({ sub: test, email: test, email_verified: true }))); else await signInWithPopup(auth, new GoogleAuthProvider()); }

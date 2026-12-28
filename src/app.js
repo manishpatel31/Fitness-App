@@ -264,7 +264,7 @@ function readSetup() {
 
 // ---------- sync ----------
 let cloud = null;
-const cfg = () => { if (FIREBASE_CONFIG) return FIREBASE_CONFIG; try { return JSON.parse(ls.get('firebase') || 'null'); } catch (e) { return null; } };
+const cfg = () => { let own = null; try { own = JSON.parse(ls.get('firebase') || 'null'); } catch (e) {} return own && own.emulator && location.hostname === 'localhost' ? own : FIREBASE_CONFIG || own; };
 function startCloud() {
   const c = cfg(); if (!c || cloud) return; if (c.emulator && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
   try {
@@ -406,7 +406,7 @@ document.addEventListener('input', e => {
 document.addEventListener('keydown', e => { if (e.key !== 'Enter' || e.target.tagName !== 'INPUT' || e.isComposing || (e.target.id === 'q' || e.target.type === 'checkbox')) return; e.preventDefault(); if (e.target.id === 'note') A.noteadd(); else if (ui.ob && e.target.closest('#view')) A.obnext(); else { const s = e.target.closest('.sheet'), b = s && s.querySelector('.btn.big'); if (b && !b.classList.contains('red')) b.click(); } });
 // a new day while the app stays open in the background
 let lastDay = P.today(); const roll = () => { const t = P.today(); if (t !== lastDay) { if (ui.date === lastDay) ui.date = t; lastDay = t; ui.slot = null; if (!ui.ob && !$('#sheet').open) render(); } };
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { roll(); cloud && cloud.push(); } }); setInterval(roll, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { roll(); cloud && cloud.fresh(); } }); setInterval(roll, 60000); setInterval(() => { if (!document.hidden && cloud) cloud.fresh(); }, 300000);
 addEventListener('online', shell); addEventListener('offline', shell);
 
 /** For the Android app later: hands Health Connect records to the same day documents. See healthPatches in plan.js. */

@@ -20,7 +20,7 @@ The app works from here, saving on that device only. Do part 2 to sync phone and
 6. **Project settings > General > Your apps > Web (`</>`)** > register `halfstep` (no hosting) > copy the `firebaseConfig` block.
 7. In the app: **Settings > Connect Firebase**, paste, then **Sign in with Google**. Repeat this step on your other device.
 
-The config is not a password. It only names the project; the rules keep the data yours. To avoid pasting it on each device, put it in `src/config.js` and rebuild.
+The config is not a password. It only names the project; the rules keep the data yours. This copy already has its config in `src/config.js`, so step 7 is only **Sign in with Google**.
 
 ## 3. Turn on the coach (optional)
 In the app: **Settings**, AI coach. Add at least one free key from Gemini, Groq or OpenRouter, on each device. Keys stay in that browser only. Never put a key in this repository.
