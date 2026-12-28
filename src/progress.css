@@ -1,1 +1,7 @@
 /* progress */
+.pg-chart{width:100%;border-radius:10px;overflow:visible}.pg-chart svg{overflow:visible}.pg-chart text{font-size:12px;fill:var(--faint);font-variant-numeric:tabular-nums}.pg-chart text.pg-ink{fill:var(--ink);font-weight:600}.pg-chart .tip{z-index:2;max-width:100%}
+.legend i.pg-bar{width:12px;height:12px;border-radius:3px}.legend i.pg-band{width:16px;height:12px;border-radius:2px;background:var(--gold);opacity:.5}.legend i.pg-goal{height:0;border-top:2px dashed var(--ink);border-radius:0;background:none}
+.pg-chips .chip{padding:0 13px}
+.pg-t{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.pg-t th,.pg-t td{padding:10px 0 10px 8px;text-align:right;white-space:nowrap}.pg-t th:first-child{text-align:left;padding-left:0;white-space:normal;font-weight:600}.pg-t thead th{font-size:12.5px;color:var(--faint);font-weight:500;padding-top:2px;padding-bottom:6px}.pg-t tbody tr{border-top:1px solid var(--rule)}.pg-t tbody td:nth-child(2){color:var(--soft)}
+.pg-mrow{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:8px;align-items:center;width:100%;min-height:46px;border:0;border-top:1px solid var(--rule);background:none;text-align:right;font-size:14.5px;padding:4px 0;font-variant-numeric:tabular-nums}.pg-mrow>:first-child{text-align:left}.pg-mrow.pg-h{min-height:28px;border-top:0;font-size:12.5px;color:var(--faint)}
+.pg-read{width:100%;min-height:50px;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left}

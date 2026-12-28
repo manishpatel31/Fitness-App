@@ -6,6 +6,8 @@ const fill = async () => { const c = await caches.open(CACHE); await Promise.all
 self.addEventListener('install', e => { e.waitUntil(fill()); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('message', e => { if (e.data === 'keep') e.waitUntil(fill()); });
+// Tapping a reminder brings the open app forward.
+self.addEventListener('notificationclick', e => { e.notification.close(); e.waitUntil(self.clients.matchAll({ type: 'window' }).then(w => w.length ? w[0].focus() : self.clients.openWindow('./'))); });
 const own = async k => (await (await caches.open(CACHE)).match(k)) || caches.match(k);
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url); if (r.method !== 'GET') return;

@@ -1,1 +1,6 @@
 /* reminders */
+.rm-name{flex:1;min-width:0;min-height:48px;display:flex;align-items:center;gap:12px;border:0;background:none;padding:0;text-align:left}
+.rm-sw{width:58px;height:44px;flex:none;border:0;background:none;padding:6px 1px}.rm-sw i{display:block;height:32px;border-radius:99px;background:var(--faint);position:relative;transition:background .2s}.rm-sw i::after{content:'';position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:var(--card);transition:transform .2s}.rm-sw[aria-checked=true] i{background:var(--go)}.rm-sw[aria-checked=true] i::after{transform:translateX(24px)}
+.rm-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:8px}.rm-days .chip{padding:0}
+.rm-ol{margin:0;padding-left:22px;color:var(--soft)}.rm-ol li{padding:3px 0}
+.rm-soft{padding:4px 6px 4px 14px;border:1px solid var(--rule);border-radius:14px;background:var(--card);font-size:14.5px}.rm-soft .txt{flex:none;padding:0 10px}

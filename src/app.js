@@ -293,7 +293,7 @@ const cell = v => { let s = v == null ? '' : String(v); if (/^[=+\-@\t\r]/.test(
 export function csv() {
   const rows = [['Date', 'Type', 'Meal', 'Item', 'Portion', 'Quantity', 'kcal', 'Protein g', 'Value', 'Unit']];
   Object.keys(S.days).sort().forEach(d => { const x = S.days[d]; P.foodOf(x).sort((a, b) => a.t - b.t).forEach(f => rows.push([d, 'Food', SLOT[f.m], f.n, f.u, f.q, Math.round(P.kcalOf(f)), P.r1((f.p || 0) * f.q), '', '']));
-    const one = (t, v, u, i = '') => rows.push([d, t, '', i, '', '', '', '', v, u]); if (x.weight && x.weight.v) one('Weight', x.weight.v, 'kg'); if (x.water) one('Water', x.water, 'glasses'); if (P.stepsOf(x).v) one('Steps', P.stepsOf(x).v, 'steps'); P.vals(x.walks).filter(Boolean).forEach(w => one('Walk', w.min, 'min')); P.vals(x.workouts).filter(Boolean).forEach(w => one('Workout', w.min, 'min', w.n)); if (P.wonSmall(x)) one('Half step', 1, '', (P.SMALL[x.win.id] || [''])[0]); });
+    const one = (t, v, u, i = '') => rows.push([d, t, '', i, '', '', '', '', v, u]); if (x.weight && x.weight.v) one('Weight', x.weight.v, 'kg'); if (x.water) one('Water', x.water, 'glasses'); if (P.stepsOf(x).v) one('Steps', P.stepsOf(x).v, 'steps'); Object.entries(x.meas || {}).forEach(([k, m]) => m && one('Measurement', m.v, 'cm', k)); P.vals(x.walks).filter(Boolean).forEach(w => one('Walk', w.min, 'min')); P.vals(x.workouts).filter(Boolean).forEach(w => one('Workout', w.min, 'min', w.n)); if (P.wonSmall(x)) one('Half step', 1, '', (P.SMALL[x.win.id] || [''])[0]); });
   return '\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n');
 }
 
