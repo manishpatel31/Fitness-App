@@ -158,7 +158,8 @@ burger|Veg burger|बर्गर|snack|1 piece|330|8|v||
 pizza|Pizza|पिज़्ज़ा|snack|1 slice|250|10|v||
 fries|French fries|फ्रेंच फ्राइज़|snack|1 plate|320|4|v||chips finger
 namkeen|Namkeen|नमकीन|snack|1 handful, 30 g|170|4|v||bhujia sev mixture
-chips|Potato chips|चिप्स|snack|1 small pack|160|2|v||lays kurkure
+chips|Potato chips|चिप्स|snack|1 small pack|160|2|v||lays
+kurkure|Kurkure|कुरकुरे|snack|1 pack of ₹10, 40 g|225|2.5|v||
 biscuit|Biscuit|बिस्कुट|snack|2 pieces|70|1|v||marie parle cookie
 creambiscuit|Cream biscuit|क्रीम बिस्कुट|snack|2 pieces|105|1|v||
 rusk|Rusk|रस्क|snack|1 piece|45|1|v||toast
