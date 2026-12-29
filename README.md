@@ -61,7 +61,13 @@ The colours are at the top of `src/style.css`: two colourways, **Fresh** and **V
 ### Pictures and movement
 - `src/pics.js` draws the Indian dishes as small SVGs and finds the right picture for a dish from its id, name or group. `src/pics-data.js` holds fruit, snacks and medals from [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (© Microsoft Corporation, MIT licence). `tools/pics.mjs` makes that file again.
 - `src/scene.js` draws the sky and walker, the thali, the mountain, the water, the coach and the tape body. `src/motion.js` animates from the old values to the new ones after each drawing. `src/alive.css` has the loops.
+- `src/glass.css` has the glass and the spring. Real blur is used only on the menu, the top bar, sheets, messages and the panel that laps over each picture. Settings, Glass look turns it off.
 - Loops use only `transform` and `opacity`, pause off screen, and are all off when the phone asks for less motion.
+
+### Touch, sound, fidgets and surprises
+- `src/feel.js` makes every tone with Web Audio (no sound files) and asks the phone to buzz. `VOICE` in `src/app.js` says which button sounds like what. In the Android app the tones stop when the phone is on silent or vibrate.
+- `src/play.js` holds the fidget box, the plate that spins and ten hidden surprises (`EGGS`). What was found is kept on the device only.
+- `feast()` in `src/scene.js` lists the special days: fireworks at New Year and Diwali (add the next Diwali dates there), the tricolour on 26 January and 15 August.
 
 ## Safety rules in the code (`src/plan.js`)
 - At most 500 kcal, 20% of what you burn, or 0.75% of body weight a week, whichever is gentlest. Never under 1,500 kcal (men) or 1,200 (women).
@@ -79,4 +85,4 @@ The colours are at the top of `src/style.css`: two colourways, **Fresh** and **V
 ```bash
 npm install && npm run build && npm test
 ```
-Browser tests: `node test/look.browser.cjs`, `test/coach.browser.cjs`, `test/progress.browser.cjs`, `test/workouts.browser.cjs` and `test/android.browser.cjs` need only Playwright. `node test/browser.test.cjs` also needs the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).
+Browser tests: `node test/look.browser.cjs`, `test/play.browser.cjs`, `test/coach.browser.cjs`, `test/progress.browser.cjs`, `test/workouts.browser.cjs` and `test/android.browser.cjs` need only Playwright. `node test/browser.test.cjs` also needs the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).

@@ -2,14 +2,18 @@ package com.halfstep.app
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.ContentValues
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -34,6 +38,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -93,6 +98,7 @@ class WebActivity : ComponentActivity() {
     private var toSay: Triple<String, String, Float>? = null
     private var healthReply: ((Set<String>) -> Unit)? = null
     private var noteReply: (() -> Unit)? = null
+    private val ringer = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) = quiet() }
     private val prefs by lazy { getSharedPreferences("halfstep", MODE_PRIVATE) }
 
     private val askHealth = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { ok -> healthReply?.invoke(ok); healthReply = null }
@@ -110,6 +116,7 @@ class WebActivity : ComponentActivity() {
         root = FrameLayout(this).apply { setBackgroundColor(getColor(R.color.bg)) }
         setContentView(root)
         build()
+        ContextCompat.registerReceiver(this, ringer, IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION), ContextCompat.RECEIVER_NOT_EXPORTED)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (offline != null) { moveTaskToBack(true); return }
@@ -144,16 +151,18 @@ class WebActivity : ComponentActivity() {
         super.onNewIntent(i); setIntent(i); val id = i.getStringExtra("open") ?: return
         val p = page; if (p != null && here()) p.postMessage(JSONObject().put("type", "open").put("v", id).toString()) else opening = id
     }
-    override fun onResume() { super.onResume(); web.onResume() }
+    override fun onResume() { super.onResume(); web.onResume(); quiet() }
+    private fun quiet() { try { page?.postMessage(JSONObject().put("type", "quiet").put("v", Feel.quiet(this)).toString()) } catch (e: Exception) { } }
     override fun onPause() { web.onPause(); super.onPause() }
-    override fun onDestroy() { tts?.shutdown(); root.removeAllViews(); web.destroy(); super.onDestroy() }
+    override fun onDestroy() { try { unregisterReceiver(ringer) } catch (e: Exception) { }; tts?.shutdown(); root.removeAllViews(); web.destroy(); super.onDestroy() }
 
     // ---------- the page asks, the phone answers ----------
     private fun hear(m: JSONObject, reply: JavaScriptReplyProxy) {
         val id = m.optString("id")
         fun back(o: JSONObject = JSONObject()) { if (id.isNotEmpty()) runOnUiThread { try { reply.postMessage(o.put("id", id).toString()) } catch (e: Exception) { } } }
         when (m.optString("type")) {
-            "hello" -> { page = reply; back(JSONObject().put("version", version()).put("open", opening ?: "")); opening = null }
+            "hello" -> { page = reply; back(JSONObject().put("version", version()).put("open", opening ?: "")); opening = null; quiet() }
+            "haptic" -> Feel.play(this, m.optString("kind"))
             "steps" -> lifecycleScope.launch { back(try { val s = steps.state(); JSONObject().put("state", s).also { if (s == "on") it.put("records", steps.read(m.optInt("days", 7))) } } catch (e: Exception) { JSONObject().put("error", e.javaClass.simpleName) }) }
             "connect" -> connect(::back)
             "health" -> start(steps.settings())

@@ -3,7 +3,7 @@
 (function () {
   var N = window.HalfstepNative;
   if (window.HalfstepApp || !N || window.top !== window || location.pathname.indexOf('/Fitness-App/') !== 0) return;
-  var calls = {}, seq = 0, on = {}, version = '';
+  var calls = {}, seq = 0, on = {}, version = '', silent = false;
   function send(type, data, cb) {
     var m = { type: type }; for (var k in data || {}) m[k] = data[k];
     if (cb) { m.id = 'c' + (++seq); calls[m.id] = cb; }
@@ -13,7 +13,7 @@
   function tell(type, m) { (on[type] || []).forEach(function (f) { try { f(m); } catch (e) {} }); }
   N.onmessage = function (e) {
     var m; try { m = JSON.parse(e.data); } catch (x) { return; }
-    var f = m.id && calls[m.id]; if (f) { if (!m.keep) delete calls[m.id]; f(m); } else tell(m.type, m);
+    var f = m.id && calls[m.id]; if (f) { if (!m.keep) delete calls[m.id]; f(m); } else { if (m.type === 'quiet') silent = !!m.v; tell(m.type, m); }
   };
   window.HalfstepApp = {
     version: function () { return version; },
@@ -24,6 +24,7 @@
     reminders: function (json) { send('reminders', { json: json }); },
     notify: function () { return ask('notify').then(function (m) { return m.value; }); }, notifySettings: function () { send('notifySettings'); },
     scan: function () { return ask('scan'); }, widget: function (json) { send('widget', { json: json }); }, glasses: function () { return ask('glasses').then(function (m) { return m.glasses || {}; }); },
+    haptic: function (kind) { send('haptic', { kind: kind }); }, quiet: function () { return silent; },   // quiet: the phone is on silent or vibrate
     place: function () { return ask('place'); }, background: function () { return ask('background'); },
     check: function () { return ask('check'); }, testRing: function () { return ask('testRing'); }, battery: function () { send('battery'); }, autostart: function () { send('autostart'); },
     signIn: function () { return ask('signIn').then(function (m) { if (m.idToken) return m.idToken; throw new Error(m.error || 'Sign-in did not finish.'); }); },

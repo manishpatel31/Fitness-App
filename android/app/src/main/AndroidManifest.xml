@@ -3,6 +3,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- steps only, read only -->
     <uses-permission android:name="android.permission.health.READ_STEPS" />
     <!-- optional, asked separately: lets the widget count steps while the app is closed -->

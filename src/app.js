@@ -7,7 +7,7 @@ import { FIREBASE_CONFIG } from './config.js';
 import workouts from './workouts.js';
 import coach from './coach.js';
 import progress from './progress.js';
-import reminders from './reminders.js'; import barcode from './barcode.js'; import * as Sc from './scene.js'; import { pic, foodPic, picOf } from './pics.js'; import { settle, fly, start as startMotion } from './motion.js';
+import reminders from './reminders.js'; import barcode from './barcode.js'; import * as Sc from './scene.js'; import { pic, foodPic, picOf } from './pics.js'; import { settle, fly, again, start as startMotion } from './motion.js'; import { feel, buzz } from './feel.js'; import play from './play.js'; import { picUrl } from './pics.js';
 import android from './android.js';
 const { S, DEL } = store;
 
@@ -18,7 +18,6 @@ const n0 = n => Math.round(n).toLocaleString('en-IN'), n1 = n => (Math.round(n *
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const qty = q => { const w = Math.floor(q), f = q - w; return f === 0.5 ? (w || '') + '½' : String(Math.round(q * 100) / 100); };
 const ls = { get: k => { try { return localStorage.getItem('halfstep.' + k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem('halfstep.' + k) : localStorage.setItem('halfstep.' + k, v); } catch (e) {} } };
-const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 const SLOT = { b: 'Breakfast', l: 'Lunch', s: 'Snack', d: 'Dinner' };
 const niceDate = (d, long) => P.toDate(d).toLocaleDateString('en-IN', long ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'short', day: 'numeric', month: 'short' });
 
@@ -201,7 +200,7 @@ function vToday() {
   return `<div class="stack">${stage(Sc.landscape(h, dark(), P.stepsOf(d).v / goals().steps), Sc.sky(h, dark()), `<span class="eye">${isToday() ? niceDate(ui.date, true) : 'Editing a past day'}</span><h1>${headline(d)}</h1>${isToday() ? `<div class="soft">${esc(over('checkin', () => P.checkin(S.days, ui.date, t), t))}</div>` : `<button class="btn" data-a="backtoday">Back to today</button>`}`, 'day')}${weekStrip()}
   ${isToday() ? planNotes(t) + part('today', d) : ''}
   <div class="g3 stack">${kcalCard(d)}<div class="stack only-pc" style="flex-direction:column">${eatenCard(d)}${pr ? proofCard(pr) : ''}</div><div class="stack only-pc" style="flex-direction:column">${halfCard(d)}${streakCard(st)}</div></div>
-  ${tiles(d)}<div class="stack only-ph">${streakCard(st)}${pr ? proofCard(pr) : ''}</div></div>`;
+  ${tiles(d)}<div class="stack only-ph">${streakCard(st)}${pr ? proofCard(pr) : ''}</div>${over('fidgetRow', () => '')}</div>`;
 }
 const proofCard = pr => `<section class="card"><span class="eye">Proof it is working</span>${pr.slice(0, 2).map(([a, b]) => `<div class="col"><b>${a}</b><div class="soft">${b}</div></div>`).join('')}</section>`;
 
@@ -319,7 +318,7 @@ function celebrate() {
   if ($('#toast').classList.contains('on') && $('#toast button')) { clearTimeout(partyT); partyT = setTimeout(celebrate, 700); return; }
   const st = P.stats(S.days, P.today(), goals(), mine().length), seen = S.main.seen || {}, fresh = st.badges.filter(b => !seen['b_' + b]), lv = st.level.n > (seen.lv || 1);
   if (!fresh.length && !lv) return; const f = {}; fresh.forEach(b => f['seen.b_' + b] = 1); if (lv) f['seen.lv'] = st.level.n; store.main(f);
-  if (fresh.length > 3) return; confetti(); buzz([20, 50, 20, 50, 70]); const b = P.BADGES.find(x => x[0] === fresh[0]); toast(lv ? `Level ${st.level.n}: ${st.level.name}` : `Badge: ${b[1]}. ${b[2]}.`, 'See', () => { ui.tab = 'prog'; render(); });
+  if (fresh.length > 3) return; confetti(); feel('win'); const b = P.BADGES.find(x => x[0] === fresh[0]); toast(lv ? `Level ${st.level.n}: ${st.level.name}` : `Badge: ${b[1]}. ${b[2]}.`, 'See', () => { ui.tab = 'prog'; render(); });
 }
 
 // ---------- files ----------
@@ -350,14 +349,14 @@ const A = {
     if (b.querySelector) fly(b.querySelector('.pic'), ui.tab === 'food' ? '.float' : '.thali');
     const m = b.dataset.m, u = findUsual(b.dataset.id, m); if (!u) return; const d = ui.date, f = {}, ids = [];
     u.items.forEach((i, n) => { const id = uid('f'); ids.push(id); f['food.' + id] = { ...entry({ id: i.id || '', n: i.n, u: i.u, k: i.k, p: i.p, oil: i.oil }, i.q, m), t: Date.now() + n }; });
-    buzz(12); save(f, d); if (u.id.startsWith('u:')) store.main({ ['usuals.' + u.id.slice(2) + '.uses']: ((S.main.usuals[u.id.slice(2)] || {}).uses || 0) + 1 });
+     save(f, d); if (u.id.startsWith('u:')) store.main({ ['usuals.' + u.id.slice(2) + '.uses']: ((S.main.usuals[u.id.slice(2)] || {}).uses || 0) + 1 });
     toast(`${SLOT[m]} logged`, 'Undo', () => save(Object.fromEntries(ids.map(i => ['food.' + i, DEL])), d));
   },
   allusual() { ui.allUsual = slot(); render(true); },
   unusual(b) { const id = b.dataset.id; if (id.startsWith('u:')) { const k = 'usuals.' + id.slice(2), old = S.main.usuals[id.slice(2)]; store.main({ [k]: DEL }); toast('Removed from usuals', 'Undo', () => store.main({ [k]: old })); } else { const k = 'seen.' + id.slice(2); store.main({ [k]: 1 }); toast('Hidden', 'Undo', () => store.main({ [k]: DEL })); } },
   add(b) {
     if (b.closest) fly(b.closest('.item') && b.closest('.item').querySelector('.pic'), '.float');
-    const f = foodById(b.dataset.id); if (!f) return; const m = slot(), d = ui.date, same = Object.entries(day().food || {}).find(([, x]) => x && x.m === m && x.fid === f.id); buzz(12);
+    const f = foodById(b.dataset.id); if (!f) return; const m = slot(), d = ui.date, same = Object.entries(day().food || {}).find(([, x]) => x && x.m === m && x.fid === f.id); 
     if (same) { save({ ['food.' + same[0]]: { ...same[1], q: same[1].q + stepBy(f.u) } }, d); toast(`${f.n}: ${qty(same[1].q + stepBy(f.u))}`, 'Undo', () => save({ ['food.' + same[0]]: same[1] }, d)); }
     else { const id = uid('f'); save({ ['food.' + id]: entry(f, 1, m) }, d); toast(`${f.n} added to ${SLOT[m].toLowerCase()}`, 'Undo', () => save({ ['food.' + id]: DEL }, d)); }
   },
@@ -389,18 +388,18 @@ const A = {
   // numbers
   bump(b) { const e = $('#' + b.dataset.id), s = +b.dataset.v, v = (val(b.dataset.id) || 0) + s; e.value = Math.max(0, Math.round(v * 10) / 10); }, setv(b) { $('#' + b.dataset.id).value = b.dataset.v; },
   weight() { const ws = P.weights(S.days), v = (day().weight && day().weight.v) || (ws.length ? ws[ws.length - 1].v : prof().startKg); sheet(`${head('Weight', isToday() ? 'Once a day is plenty. Skip it any time.' : niceDate(ui.date, true))}${numIn('wv', n1(v), 'kg', 0.1)}<div class="err" id="we" role="alert" style="text-align:center"></div><button class="btn big" data-a="weightok">Save</button>${day().weight && day().weight.v ? '<button class="btn red" data-a="weightrm">Remove this weigh-in</button>' : ''}`); },
-  weightok(b) { const v = val('wv'), ws = P.weights(S.days).filter(w => w.d !== ui.date), near = ws.length ? ws[ws.length - 1].v : prof().startKg; if (!(v >= 30 && v <= 250)) { $('#we').textContent = 'Please enter kg, from 30 to 250.'; return; } if (Math.abs(v - near) > 4 && b.dataset.sure !== String(v)) { $('#we').textContent = `That is ${n1(Math.abs(v - near))} kg from your last one. Tap Save again if it is right.`; b.dataset.sure = String(v); return; } save({ weight: { v: P.r1(v), t: Date.now(), src: 'manual' } }); close(); buzz(12); toast('Weight saved'); },
+  weightok(b) { const v = val('wv'), ws = P.weights(S.days).filter(w => w.d !== ui.date), near = ws.length ? ws[ws.length - 1].v : prof().startKg; if (!(v >= 30 && v <= 250)) { $('#we').textContent = 'Please enter kg, from 30 to 250.'; return; } if (Math.abs(v - near) > 4 && b.dataset.sure !== String(v)) { $('#we').textContent = `That is ${n1(Math.abs(v - near))} kg from your last one. Tap Save again if it is right.`; b.dataset.sure = String(v); return; } save({ weight: { v: P.r1(v), t: Date.now(), src: 'manual' } }); close(); feel('done'); toast('Weight saved'); },
   weightrm() { const old = day().weight, d = ui.date; save({ weight: DEL }); close(); toast('Removed', 'Undo', () => save({ weight: old }, d)); },
-  water() { const n = (day().water || 0) + 1, d = ui.date; buzz(12); save({ water: n }); toast(n + (n === 1 ? ' glass' : ' glasses'), 'Undo', () => save({ water: n - 1 }, d)); },
+  water() { const n = (day().water || 0) + 1, d = ui.date;  save({ water: n }); toast(n + (n === 1 ? ' glass' : ' glasses'), 'Undo', () => save({ water: n - 1 }, d)); },
   waterset() { sheet(`${head('Water', 'Glasses of about 250 ml')}${numIn('wa', day().water || 0, 'glasses', 1)}<button class="btn big" data-a="waterok">Save</button>`); }, waterok() { const v = Math.round(val('wa')); if (!(v >= 0 && v <= 40)) return; save({ water: v }); close(); },
   steps() { const s = P.stepsOf(day()); if (s.src === 'healthconnect') return toast('Your phone counts these by itself.'); sheet(`${head('Total steps today', 'Copy the number from your phone or band.')}${numIn('sv', s.v || '', 'steps', 500)}<button class="btn big" data-a="stepsok">Save</button>${walkList()}`); },
-  stepsok() { const v = Math.round(val('sv')); if (!(v >= 0 && v < 200000)) return; save({ 'steps.manual': { v, t: Date.now() } }); close(); buzz(12); },
+  stepsok() { const v = Math.round(val('sv')); if (!(v >= 0 && v < 200000)) return; save({ 'steps.manual': { v, t: Date.now() } }); close(); feel('done'); },
   walk() { sheet(`${head('Add a walk', 'About 100 steps a minute at an easy pace.')}<div class="chips">${[5, 10, 15, 20, 30, 45, 60].map(m => `<button class="chip" style="flex:1 0 28%" data-a="walkok" data-v="${m}">${m} min</button>`).join('')}</div><div class="row"><input class="in" id="wm" inputmode="numeric" placeholder="Other minutes" aria-label="Minutes"><button class="btn" data-a="walkok">Add</button></div>${walkList()}`); },
-  walkok(b) { const m = Math.round(b.dataset.v ? +b.dataset.v : val('wm')), d = ui.date; if (!(m > 0 && m <= 600)) return; const id = uid('w'); save({ ['walks.' + id]: { min: m, steps: m * 100, src: 'manual', t: Date.now() } }); close(); buzz(12); toast(`${m} min walk added`, 'Undo', () => save({ ['walks.' + id]: DEL }, d)); },
+  walkok(b) { const m = Math.round(b.dataset.v ? +b.dataset.v : val('wm')), d = ui.date; if (!(m > 0 && m <= 600)) return; const id = uid('w'); save({ ['walks.' + id]: { min: m, steps: m * 100, src: 'manual', t: Date.now() } }); close(); feel('done'); toast(`${m} min walk added`, 'Undo', () => save({ ['walks.' + id]: DEL }, d)); },
   walkrm(b) { save({ [b.dataset.k + '.' + b.dataset.id]: DEL }); close(); },
   workout() { const w = Object.entries(day().workouts || {}).filter(e => e[1]); sheet(`${head('Log a workout', 'Yoga, stretching, a game. It all counts.')}<div class="chips">${[5, 10, 20, 30, 45].map(m => `<button class="chip" style="flex:1 0 28%" data-a="workok" data-v="${m}">${m} min</button>`).join('')}</div><label class="f">What was it?<input class="in" id="wn" maxlength="60" placeholder="Stretching, yoga, badminton"></label>${w.length ? `<div>${w.map(([id, x]) => `<div class="item"><span class="grow">${esc(x.n)}, ${x.min} min</span><button class="icb soft" data-a="walkrm" data-k="workouts" data-id="${id}" aria-label="Remove">${I('trash', 18)}</button></div>`).join('')}</div>` : ''}<div class="soft sm">Pain, dizziness or chest tightness means stop. If it stays, see a doctor.</div>`); },
-  workok(b) { const id = uid('k'), d = ui.date, n = $('#wn').value.trim() || 'Workout'; save({ ['workouts.' + id]: { min: +b.dataset.v, n, src: 'manual', t: Date.now() } }); close(); buzz(12); toast('Workout logged', 'Undo', () => save({ ['workouts.' + id]: DEL }, d)); },
-  win(b) { const d = ui.date; save({ win: { id: b.dataset.v, done: true, t: Date.now() } }); buzz([15, 40, 15, 40, 30]); confetti(); toast('Half step taken', 'Undo', () => save({ win: DEL }, d)); },
+  workok(b) { const id = uid('k'), d = ui.date, n = $('#wn').value.trim() || 'Workout'; save({ ['workouts.' + id]: { min: +b.dataset.v, n, src: 'manual', t: Date.now() } }); close(); feel('done'); toast('Workout logged', 'Undo', () => save({ ['workouts.' + id]: DEL }, d)); },
+  win(b) { const d = ui.date; save({ win: { id: b.dataset.v, done: true, t: Date.now() } });  confetti(); toast('Half step taken', 'Undo', () => save({ win: DEL }, d)); },
   badges() { const st = P.stats(S.days, P.today(), goals(), mine().length); sheet(`${head('Level ' + st.level.n + ': ' + st.level.name, st.points + ' points. You earn them for logging, water, walks and workouts, never for eating less.')}${badgesHtml(st)}`); },
   doctorok() { sheet(`${head('Your doctor agreed?')}<div class="soft">Then the target allows a slow loss of up to about half a kilo a week. If you take medicine for sugar or BP, ask how it should change as your weight drops. Shaking, sweating or dizziness can mean low sugar: eat something sweet and call your doctor.</div><button class="btn big" data-a="doctoryes">Yes, my doctor agreed</button><button class="btn line" data-a="close">Not yet</button>`); }, doctoryes() { store.main({ 'profile.doctorOk': true }); close(); },
   stepup() { const s = goals().steps; store.main({ 'goals.steps': s + 500 }); toast('New goal: ' + n0(s + 500)); }, stepno() { store.main({ ['seen.st' + goals().steps]: 1 }); },
@@ -429,12 +428,15 @@ const A = {
 /** Notes that went into the last copied prompt. A packet note can also hold the day and meal it was eaten. */
 function askedNotes() { let a = []; try { a = JSON.parse(ls.get('asked') || '[]'); } catch (e) {} const n = S.main.notes || {}; return (a.length ? a.map(i => n[i]) : Object.values(n)).filter(Boolean); }
 const waits = bc => Object.values(S.main.notes || {}).find(n => n && n.bc === bc && n.d && SLOT[n.m]);
-const H = { P, store, S, DEL, FOODS, byId, search, safeK, I, $, $$, esc, n0, n1, uid, qty, ls, buzz, ui, SLOT, niceDate, isToday, day, prof, goals, noK, waterByDoctor, target, targetFor, slot, nowSlot, save, look, toast, sheet, close, head, confetti, ring, tile, numIn, val, download, mine, allFoods, foodById, diet, entry, plateText, usuals, sumK, badgesHtml, proofCard, render, foodForm, readFood, stage, dark, A };
-F = [workouts, coach, progress, barcode, reminders, android].map(f => f(H)); F.forEach(f => Object.assign(A, f.actions));
+const H = { P, store, S, DEL, FOODS, byId, search, safeK, I, $, $$, esc, n0, n1, uid, qty, ls, buzz, feel, picUrl, ui, SLOT, niceDate, isToday, day, prof, goals, noK, waterByDoctor, target, targetFor, slot, nowSlot, save, look, toast, sheet, close, head, confetti, ring, tile, numIn, val, download, mine, allFoods, foodById, diet, entry, plateText, usuals, sumK, badgesHtml, proofCard, render, foodForm, readFood, stage, dark, A };
+F = [play, workouts, coach, progress, barcode, reminders, android].map(f => f(H)); F.forEach(f => Object.assign(A, f.actions));
 const walkList = () => { const w = Object.entries(day().walks || {}).filter(e => e[1]); return w.length ? `<div>${w.map(([id, x]) => `<div class="item"><span class="grow">${x.min} min walk</span><button class="icb soft" data-a="walkrm" data-k="walks" data-id="${id}" aria-label="Remove">${I('trash', 18)}</button></div>`).join('')}</div>` : ''; };
 
+// what each button sounds like. null: the action decides, for example only after the number is right.
+const VOICE = { add: 'add', usual: 'add', more: 'more', less: 'less', water: 'water', win: 'win', close: 'close', theme: 'flip', mode: 'flip', wkLow: 'flip', bump: 'tick', setv: 'tick', weightok: null, stepsok: null, walkok: null, workok: null, feelsw: null, fidrock: null, fidsquish: null, fidflick: null, wipe: 'no', unusual: 'gone', foodrm: 'gone' };
+function touch(b) { const a = b.dataset.a, k = a in VOICE ? VOICE[a] : a === 'tab' ? 'tab' : 'tap'; if (k) feel(k, a === 'tab' ? [...ORDER, 'gear'].indexOf(b.dataset.v) : a === 'more' ? +(b.parentNode.querySelector('.q') || {}).textContent || 0 : 0); again(b); }
 document.addEventListener('click', async e => {
-  if (e.target === $('#sheet')) return close(); const b = e.target.closest('[data-a]'); if (!b || busy) return; const f = A[b.dataset.a]; if (!f) return;
+  if (e.target === $('#sheet')) return close(); const b = e.target.closest('[data-a]'); if (!b || busy) return; const f = A[b.dataset.a]; if (!f) return; touch(b);
   busy = true; try { await f(b); } finally { busy = false; }
 });
 document.addEventListener('input', e => {
@@ -451,7 +453,7 @@ addEventListener('online', shell); addEventListener('offline', shell);
 window.Halfstep = { importHealth: async r => { const p = P.healthPatches(r); for (const x of p) await store.day(x.date, x.fields); return p.length; }, back: () => F.some(f => f.back && f.back()), _test: { store, csv, get cloud() { return cloud; }, ui, render } };
 
 (async () => {
-  startMotion(tint); paintLook(); await store.start(); startCloud(); render();
+  startMotion(tint, () => feel('boing', .2)); paintLook(); await store.start(); startCloud(); render();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').then(r => { const go = () => (r.active || navigator.serviceWorker.controller) && (navigator.serviceWorker.controller || r.active).postMessage('keep'); go(); setTimeout(go, 4000); }).catch(() => {});
     navigator.serviceWorker.addEventListener('message', e => { if (e.data === 'new') toast('A new version is ready', 'Reload', () => location.reload()); });

@@ -47,9 +47,9 @@ export default H => {
 
   // ---------- while the app is open ----------
   const said = r => ls.get('said.' + r.id) === P.today();
-  let shown = '';
+  let shown = P.today();   // a redraw waits while the plate is spinning
   async function tick() {
-    if (!prof() || ui.ob) return; const now = new Date(), d = S.days[P.today()], due = IDS.map(get).filter(r => M.due(r, d, now)), key = P.today() + due.map(r => r.id);
+    if (!prof() || ui.ob || document.querySelector('.turning')) return; const now = new Date(), d = S.days[P.today()], due = IDS.map(get).filter(r => M.due(r, d, now)), key = P.today() + due.map(r => r.id);
     if (key !== shown) { shown = key; if (ui.tab === 'today' && !$('#sheet').open) render(true); }
     for (const r of due) {
       if (said(r)) continue; const x = M.REMIND[r.id];

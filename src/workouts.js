@@ -80,7 +80,7 @@ export default H => {
     if (now - run.keep > 4000) { run.keep = now; ls.set('wk.live', JSON.stringify({ id: run.id, d: run.d, active: Math.round(run.active), lvl: run.lvl, easy: run.easy })); }
   }
   const count = ms => { run.active += Math.max(0, ms); if (cur().k === 'work') run.work += Math.max(0, ms); };
-  function enter() { run.cue = ''; const m = moveById[step().id]; if (cur().k === 'work') { beep(880, .3); buzz(40); say('Go'); } else { beep(520, .2); buzz(20); say((run.at ? 'Rest. Next, ' : '') + m.name); } paint(); }
+  function enter() { run.cue = ''; const m = moveById[step().id]; if (cur().k === 'work') { beep(880, .3); buzz('thud'); say('Go'); } else { beep(520, .2); buzz('flip'); say((run.at ? 'Rest. Next, ' : '') + m.name); } paint(); }
   const jump = to => { run.at = to; const s = cur().s * 1000; run.left = s; run.ends = Date.now() + s; run.seen = Date.now(); enter(); };
 
   const clock = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -100,7 +100,7 @@ export default H => {
   function update() {
     const c = cur(), ms = leftMs(), sec = Math.ceil(ms / 1000), r = $('#wkRing'); if (!r) return; const m = moveById[step().id];
     r.innerHTML = ring(92, 8, ms / (c.s * 1000), `<span class="num" role="timer">${sec}</span>`); $('#wkLeft').textContent = clock(totalLeft()) + ' left';
-    if (c.k === 'work' && m.sides && ms <= c.s * 500) { $('#wkState').textContent = 'Other side'; if (run.cue !== 'side') { run.cue = 'side'; beep(740, .2); buzz(30); say('Other side'); } }
+    if (c.k === 'work' && m.sides && ms <= c.s * 500) { $('#wkState').textContent = 'Other side'; if (run.cue !== 'side') { run.cue = 'side'; beep(740, .2); buzz('add'); say('Other side'); } }
     if (sec <= 3 && sec > 0 && run.cue !== 't' + sec && !run.paused) { run.cue = c.k === 'work' && m.sides ? run.cue : 't' + sec; if (run.beat !== run.at + '.' + sec) { run.beat = run.at + '.' + sec; beep(600, .08); } }
   }
   const pause = () => { if (!run.paused) { tick(); if (!run || run.screen !== 'go' || run.paused) return; run.left = leftMs(); run.paused = true; awake(false); } };
@@ -119,7 +119,7 @@ export default H => {
   const stopAll = () => { clearInterval(timer); awake(false); try { speechSynthesis.cancel(); } catch (e) {} };
   const shut = () => { stopAll(); cancelAnimationFrame(raf); run = null; if (dlg && dlg.open) dlg.close(); if (dlg) dlg.innerHTML = ''; render(true); };
   function finish() {
-    stopAll(); run.screen = 'end'; credit('full'); beep(990, .5); buzz([20, 50, 20, 50, 70]); say('Well done');
+    stopAll(); run.screen = 'end'; credit('full'); beep(990, .5); H.feel('win'); say('Well done');
     panel('Finished', `<div class="col" style="gap:8px;text-align:center;align-items:center"><span class="ic gold" style="width:64px;height:64px;border-radius:50%">${I('check', 32, 2.6)}</span><h1>${run.min ? run.min + (run.min === 1 ? ' minute done' : ' minutes done') : 'That is the end'}</h1><div class="soft">${run.full || !run.min ? 'You showed up. That is the hard part.' : 'You skipped a few, and it still counts.'}</div></div><section class="card"><h2>How did it feel?</h2><div class="wk-feel">${[['easy', 'Easy', 'I could do more'], ['okay', 'Okay', 'Just right'], ['hard', 'Hard', 'Too much today']].map(([v, a, b]) => `<button class="opt" data-a="wkFeel" data-v="${v}"><span class="col"><b>${a}</b><span class="soft sm">${b}</span></span></button>`).join('')}</div><button class="txt" data-a="wkHurt">Something hurt</button></section><button class="btn line" data-a="wkClose">Close without answering</button>`);
     if (run.min) { confetti(); const c = document.getElementById('confetti'); if (c) dlg.appendChild(c); }   // inside the dialog, or it would be hidden behind it
   }
