@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs'; import { APK, newer, changed } from '../src/android.js';
-import * as P from '../src/plan.js'; import { FOODS, search, byId, safeK, STARTERS } from '../src/foods.js'; import { buildPrompt, parseAnswer } from '../src/notebook.js';
+import * as P from '../src/plan.js'; import { FOODS, search, byId, safeK, STARTERS } from '../src/foods.js'; import { buildPrompt, parseAnswer, giveCodes } from '../src/notebook.js'; import { cleanCode, readProduct, firstAmount, portion } from '../src/packet.js';
 import { asFields, applyFields, DEL } from '../src/store.js';
 const me = { age: 30, sex: 'm', cm: 172, goalKg: 67.5, activity: 'desk', cond: [] };
 const D = (n, o) => ({ [P.addDays('2026-12-28', -n)]: o }), log = { water: 1 };
@@ -70,4 +70,24 @@ test('Android app: versions match, only changed days are saved, counted steps ar
   assert.ok(newer('1.0.10', '1.0.9') && newer('1.1.0', '1.0.9') && !newer('1.0.0', '1.0.0') && !newer('1.0.0', '1.2.0'));
   const D = { a: { steps: { healthconnect: { v: 500 } } } }, r = (date, value) => ({ type: 'steps', date, value }); assert.deepEqual(changed([r('a', 500), r('a', 501), r('b', 0), r('c', 9)], D).map(x => x.value), [501, 9]);
   assert.equal(P.hasLog(D.a), false); assert.equal(P.hasLog({ steps: { manual: { v: 500, t: 1 } } }), true); assert.equal(P.hasLog({ walks: { a: { min: 10, steps: 900, t: 1 } } }), true); assert.equal(P.streak({ '2026-12-27': D.a, '2026-12-28': D.a }, '2026-12-28').n, 0);
+});
+
+test('barcodes: check digit, short and long forms', () => {
+  assert.equal(cleanCode('8901491101837'), '8901491101837'); assert.equal(cleanCode(' 5449000 000996 '), '5449000000996'); assert.equal(cleanCode('96385074'), '96385074'); assert.equal(cleanCode('036000291452'), '0036000291452'); assert.equal(cleanCode('00036000291452'), '0036000291452');
+  for (const x of ['8901491101838', '123', '', null, '0000000000000', 'abcdefgh', '890149110183<']) assert.equal(cleanCode(x), '');
+});
+test('product list: calories, kJ, wrong and missing numbers, margin, amounts', () => {
+  const r = (nutriments, o = {}) => readProduct({ status: 1, product: { product_name: 'Masala <b>Munch', brands: 'Kurkure, PepsiCo', product_quantity: '40', product_quantity_unit: 'g', serving_quantity: 20, nutriments, ...o } });
+  const a = r({ 'energy-kcal_100g': 558, proteins_100g: 6, carbohydrates_100g: 55, fat_100g: 35 }); assert.equal(a.n, 'Kurkure Masala b Munch'); assert.deepEqual(a.per, { k: 558, p: 6, ml: 0, one: 20, all: 40 }); assert.equal(a.odd, false);
+  assert.equal(firstAmount(a.per), 40); assert.deepEqual(portion(a.per, 40), { u: '1 pack, 40 g', k: 250, p: 2.4 }); assert.equal(portion(a.per, 25).u, '25 g');   // 223 with 10% is 245.5, rounded up
+  assert.equal(r({ energy_100g: 2255 }).per.k, 539); const kj = r({ 'energy-kcal_100g': 2255 }); assert.equal(kj.per.k, 539); assert.ok(kj.odd);
+  const low = r({ 'energy-kcal_100g': 100, proteins_100g: 6, carbohydrates_100g: 55, fat_100g: 35 }); assert.equal(low.per.k, 559); assert.ok(low.odd); assert.equal(r({ proteins_100g: 6, carbohydrates_100g: 55, fat_100g: 35 }).per.k, 559);
+  assert.equal(r({}).per, null); assert.equal(r({ 'energy-kcal_100g': 0 }).per.k, 0); assert.equal(readProduct({ status: 0 }), null); assert.equal(readProduct({ status: 1, product: {} }).n, ''); assert.equal(readProduct(null), null);
+  assert.equal(r({ 'energy-kcal_100g': 44 }, { product_quantity: 750, product_quantity_unit: 'ml', serving_quantity: undefined }).per.ml, 1); assert.equal(firstAmount({ ml: 1, one: 0, all: 750 }), 200); assert.equal(r({ 'energy-kcal_100g': 44 }, { product_quantity: undefined, product_quantity_unit: undefined, serving_quantity: 330, serving_quantity_unit: 'ml' }).per.ml, 1); assert.equal(r({ 'energy-kcal_100g': 554 }, { product_name: 'Lays Classic', brands: 'Lay\'s' }).n, 'Lays Classic'); assert.equal(firstAmount({ one: 30, all: 400 }), 30);
+});
+test('packets in the notebook: prompt asks for the barcode, answer keeps or regains it', () => {
+  const notes = [{ x: 'dal pitha' }, { x: 'Haldiram Aloo Bhujia 40 g, I had 1 pack', bc: '8901491101837' }], t = buildPrompt(notes, 'n'); assert.match(t, /2\. Haldiram.*\[packet, barcode 8901491101837\]/); assert.match(t, /"barcode":"8901491101837"/); assert.doesNotMatch(buildPrompt([{ x: 'dal' }], 'n'), /barcode/);
+  const f = o => parseAnswer(JSON.stringify({ foods: o })).foods; assert.equal(f([{ name: 'A', kcal: 100, barcode: '8901491101837' }])[0].bc, '8901491101837'); assert.equal(f([{ name: 'A', kcal: 100, barcode: 'x' }])[0].bc, undefined);
+  assert.equal(giveCodes(f([{ name: 'Aloo Bhujia', kcal: 250 }]), notes)[0].bc, '8901491101837'); assert.deepEqual(giveCodes(f([{ name: 'दाल', kcal: 90 }, { name: 'भुजिया', kcal: 250 }]), notes).map(x => x.bc), [undefined, '8901491101837']);
+  assert.deepEqual(giveCodes(f([{ name: 'दाल', kcal: 90 }]), notes).map(x => x.bc), [undefined]); assert.equal(giveCodes(f([{ name: 'Other', kcal: 9, barcode: '5449000000996' }]), [notes[0]])[0].bc, undefined);
 });

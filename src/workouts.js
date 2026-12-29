@@ -151,7 +151,7 @@ export default H => {
   function workoutTile(d) {
     const l = P.vals(d.workouts).filter(Boolean), m = mins(l), f = fit();
     if (!isToday() || l.length) return tile('work', 'Workout', `<button class="num" data-a="workout">${m} <small>min</small></button>`, l.length ? esc(l[l.length - 1].n) : 'Nothing logged', l.length ? `<button class="btn tint" data-a="workout">${I('check', 18)}Done</button>` : '<button class="btn line" data-a="workout">I did one</button>');
-    return tile('work', 'Workout', `<button class="num" data-a="tab" data-v="work">${f.min} <small>min</small></button>`, `Level ${lvl()}${lowOn() ? ', low impact' : ''}`, `<div class="two" style="gap:8px"><button class="btn" style="padding:0 6px" data-a="wkGo" data-v="${f.min}">Start</button><button class="btn line" style="padding:0 6px" data-a="workout">Log</button></div>`);
+    return tile('work', 'Workout', `<button class="num" data-a="tab" data-v="work">${f.min} <small>min</small></button>`, `Level ${lvl()}${lowOn() ? ', low impact' : ''}`, `<div class="two" style="gap:8px"><button class="btn main" style="padding:0 16px" data-a="wkGo" data-v="${f.min}">Start</button><button class="btn" style="padding:0 16px" data-a="workout">Log</button></div>`);
   }
   /** If the app was closed in the middle of a set, the minutes done are saved the next time it opens. */
   let looked = false;

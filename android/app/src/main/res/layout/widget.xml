@@ -1,0 +1,32 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent">
+    <!-- white shapes, coloured from the page so the widget has the same look as the app -->
+    <ImageView android:id="@+id/w_card" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/widget_card" android:tint="@color/card" android:importantForAccessibility="no" />
+<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:padding="14dp" android:gravity="center_vertical">
+
+    <LinearLayout android:id="@+id/w_food" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+        android:orientation="vertical" android:gravity="center_vertical" android:paddingEnd="12dp">
+        <TextView android:id="@+id/w_big" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1"
+            android:autoSizeTextType="uniform" android:autoSizeMinTextSize="20sp" android:autoSizeMaxTextSize="34sp"
+            android:textSize="34sp" android:textStyle="bold" android:textColor="@color/on_card" android:text="1,240" />
+        <TextView android:id="@+id/w_small" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="2"
+            android:textSize="13sp" android:textColor="@color/soft" android:text="kcal left" />
+        <ProgressBar android:id="@+id/w_bar" style="@android:style/Widget.DeviceDefault.ProgressBar.Horizontal" android:layout_width="match_parent"
+            android:layout_height="7dp" android:layout_marginTop="8dp" android:progressDrawable="@drawable/widget_bar" android:max="100" android:progress="30" />
+    </LinearLayout>
+
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:orientation="horizontal" android:gravity="center_vertical">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                <TextView android:id="@+id/w_l1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="12sp" android:textColor="@color/soft" android:text="Water" />
+                <TextView android:id="@+id/w_water" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:textSize="17sp" android:textStyle="bold" android:textColor="@color/on_card" android:text="3 of 8" />
+            </LinearLayout>
+            <FrameLayout android:id="@+id/w_add" android:layout_width="48dp" android:layout_height="48dp">
+                <ImageView android:id="@+id/w_dot" android:layout_width="40dp" android:layout_height="40dp" android:layout_gravity="center" android:src="@drawable/widget_dot" android:tint="@color/go" android:importantForAccessibility="no" />
+                <ImageView android:id="@+id/w_plus" android:layout_width="20dp" android:layout_height="20dp" android:layout_gravity="center" android:src="@drawable/widget_plus" android:tint="@color/go_ink" android:importantForAccessibility="no" />
+            </FrameLayout>
+        </LinearLayout>
+        <TextView android:id="@+id/w_l2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textSize="12sp" android:textColor="@color/soft" android:text="Steps" />
+        <TextView android:id="@+id/w_steps" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:textSize="17sp" android:textStyle="bold" android:textColor="@color/on_card" android:text="4,321" />
+    </LinearLayout>
+</LinearLayout>
+</FrameLayout>

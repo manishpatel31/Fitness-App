@@ -9,6 +9,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.PowerManager
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
@@ -22,7 +23,8 @@ import java.time.ZoneId
  * Each reminder has one alarm for its next time. When it rings, the following one is set.
  */
 object Reminders {
-    const val CHANNEL = "reminders"
+    const val CHANNEL = "reminders2"   // a channel keeps its first loudness for ever, so a louder one needs a new name
+    const val TEST = "test"
     private const val KEY = "plan"
     private fun prefs(c: Context) = c.getSharedPreferences("halfstep", Context.MODE_PRIVATE)
     private fun plan(c: Context) = try { JSONObject(prefs(c).getString(KEY, "{}") ?: "{}") } catch (e: Exception) { JSONObject() }
@@ -57,12 +59,26 @@ object Reminders {
     }
 
     fun ring(c: Context, id: String) {
+        if (id == TEST) { show(c, id, "Reminders work", "Halfstep can ring on this phone, even when it is closed."); prefs(c).edit().putLong("testRang", System.currentTimeMillis()).apply(); return }
         val p = plan(c); val r = list(p).firstOrNull { it.optString("id") == id }
         val done = p.optJSONArray("done") ?: JSONArray()
         val logged = p.optString("day") == LocalDate.now().toString() && (0 until done.length()).any { done.optString(it) == id }
         if (r != null && !logged) show(c, id, r.optString("title"), r.optString("text"))
         schedule(c)
     }
+
+    /** Rings once, a minute from now, whatever has been logged. The page then says whether it really rang. */
+    fun test(c: Context) {
+        val at = LocalDateTime.now().plusSeconds(60)
+        prefs(c).edit().putLong("testDue", at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()).putLong("testRang", 0).commit(); set(c, TEST, at)
+    }
+
+    /** What the page needs to explain why something would not ring. */
+    fun check(c: Context): JSONObject = JSONObject()
+        .put("notify", notes(c).areNotificationsEnabled() && notes(c).getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE)
+        .put("battery", c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName))
+        .put("exact", Build.VERSION.SDK_INT < 31 || alarms(c).canScheduleExactAlarms())
+        .put("maker", Build.MANUFACTURER.lowercase()).put("testDue", prefs(c).getLong("testDue", 0)).put("testRang", prefs(c).getLong("testRang", 0))
 
     private fun show(c: Context, id: String, title: String, text: String) {
         channel(c)
@@ -72,7 +88,10 @@ object Reminders {
         try { notes(c).notify(noteId(id), n) } catch (e: SecurityException) { }
     }
 
-    fun channel(c: Context) = notes(c).createNotificationChannel(NotificationChannel(CHANNEL, "Reminders", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "The dinner and workout reminders you turned on in Halfstep" })
+    fun channel(c: Context) {
+        notes(c).deleteNotificationChannel("reminders")
+        notes(c).createNotificationChannel(NotificationChannel(CHANNEL, "Reminders", NotificationManager.IMPORTANCE_HIGH).apply { description = "The dinner and workout reminders you turned on in Halfstep"; enableVibration(true) })
+    }
     private fun noteId(id: String) = 100 + (id.hashCode() and 0xFFF)
     private fun notes(c: Context) = c.getSystemService(NotificationManager::class.java)
     private fun alarms(c: Context) = c.getSystemService(AlarmManager::class.java)

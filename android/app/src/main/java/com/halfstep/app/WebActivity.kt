@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -33,6 +34,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.view.WindowCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -48,6 +50,9 @@ import androidx.lifecycle.lifecycleScope
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import kotlinx.coroutines.launch
@@ -65,6 +70,14 @@ class WebActivity : ComponentActivity() {
         const val HOME = "$ORIGIN/Fitness-App/"
         /** The Firebase project's public "Web client" id. Google makes the sign-in token for it. */
         const val WEB_CLIENT = "439389730325-vn0oee3q8d0rnaipi9u1493nnbvcuksm.apps.googleusercontent.com"
+        /** Where phone brands hide "Autostart". There is no official list; if none opens, the app's own settings page does. */
+        val AUTOSTART = listOf(
+            "com.miui.securitycenter" to "com.miui.permcenter.autostart.AutoStartManagementActivity",
+            "com.coloros.safecenter" to "com.coloros.safecenter.startupapp.StartupAppListActivity",
+            "com.coloros.safecenter" to "com.coloros.safecenter.permission.startup.StartupAppListActivity",
+            "com.oppo.safe" to "com.oppo.safe.permission.startup.StartupAppListActivity",
+            "com.vivo.permissionmanager" to "com.vivo.permissionmanager.activity.BgStartUpManagerActivity",
+            "com.oneplus.security" to "com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity")
     }
 
     private lateinit var root: FrameLayout
@@ -78,11 +91,11 @@ class WebActivity : ComponentActivity() {
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var toSay: Triple<String, String, Float>? = null
-    private var healthReply: ((Boolean) -> Unit)? = null
+    private var healthReply: ((Set<String>) -> Unit)? = null
     private var noteReply: (() -> Unit)? = null
     private val prefs by lazy { getSharedPreferences("halfstep", MODE_PRIVATE) }
 
-    private val askHealth = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { ok -> healthReply?.invoke(ok.containsAll(steps.permission)); healthReply = null }
+    private val askHealth = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { ok -> healthReply?.invoke(ok); healthReply = null }
     private val askNote = registerForActivityResult(ActivityResultContracts.RequestPermission()) { noteReply?.invoke(); noteReply = null }
     private val pick = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> files?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(r.resultCode, r.data)); files = null }
     private val saveAs = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
@@ -93,7 +106,7 @@ class WebActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        steps = Steps(this); Reminders.channel(this); opening = intent.getStringExtra("open")
+        steps = Steps(this); Reminders.channel(this); Reminders.schedule(this); opening = intent.getStringExtra("open")
         root = FrameLayout(this).apply { setBackgroundColor(getColor(R.color.bg)) }
         setContentView(root)
         build()
@@ -148,6 +161,15 @@ class WebActivity : ComponentActivity() {
             "reminders" -> Reminders.save(this, m.optString("json"))
             "notify" -> notifications { back(JSONObject().put("value", it)) }
             "notifySettings" -> start(listOf(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)))
+            "check" -> lifecycleScope.launch { back(Reminders.check(this@WebActivity).put("widgets", Widget.count(this@WebActivity)).put("bg", try { steps.backgroundState() } catch (e: Exception) { "no" })) }
+            "scan" -> scan(::back)
+            "widget" -> Today.page(this, m.optString("json"))
+            "glasses" -> back(JSONObject().put("glasses", Today.glasses(this)))
+            "place" -> back(JSONObject().put("ok", Widget.place(this)))
+            "background" -> { healthReply = { back(JSONObject().put("ok", it.containsAll(steps.background))) }; try { askHealth.launch(steps.background) } catch (e: Exception) { healthReply = null; back(JSONObject().put("ok", false)) } }
+            "testRing" -> { Reminders.test(this); back() }
+            "battery" -> start(listOf(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")), Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), details()))
+            "autostart" -> start(AUTOSTART.map { Intent().setComponent(ComponentName(it.first, it.second)) } + details())
             "signIn" -> lifecycleScope.launch { back(signIn()) }
             "signOut" -> lifecycleScope.launch { try { CredentialManager.create(this@WebActivity).clearCredentialState(ClearCredentialStateRequest()) } catch (e: Exception) { } }
             "open" -> browser(Uri.parse(m.optString("url")))
@@ -156,10 +178,15 @@ class WebActivity : ComponentActivity() {
             "say" -> say(m.optString("text"), m.optString("lang"), m.optDouble("rate", 1.0).toFloat())
             "hush" -> { toSay = null; tts?.stop() }
             "awake" -> web.keepScreenOn = m.optBoolean("on")
-            "bar" -> try { val c = Color.parseColor(m.optString("color")); @Suppress("DEPRECATION") window.statusBarColor = c; @Suppress("DEPRECATION") window.navigationBarColor = c } catch (e: Exception) { }
+            "bar" -> try {
+                val c = Color.parseColor(m.optString("color")); @Suppress("DEPRECATION") window.statusBarColor = c; @Suppress("DEPRECATION") window.navigationBarColor = c
+                // dark icons on a light bar, white ones on a dark bar
+                WindowCompat.getInsetsController(window, window.decorView).run { val light = Color.luminance(c) > 0.4f; isAppearanceLightStatusBars = light; isAppearanceLightNavigationBars = light }
+            } catch (e: Exception) { }
         }
     }
 
+    private fun details() = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
     private fun start(tries: List<Intent>) { for (i in tries) try { startActivity(i); return } catch (e: Exception) { }; toast("This phone could not open that screen") }
     private fun browser(u: Uri) { if (u.scheme in listOf("https", "http", "tel", "mailto")) start(listOf(Intent(if (u.scheme == "tel") Intent.ACTION_DIAL else Intent.ACTION_VIEW, u))) }
 
@@ -168,7 +195,7 @@ class WebActivity : ComponentActivity() {
             val s = steps.state(); if (s != "ask") { back(JSONObject().put("state", s)); return@launch }
             val began = System.currentTimeMillis()
             // after two refusals Android closes the question at once, so a very quick "no" means it was never shown
-            healthReply = { ok -> back(JSONObject().put("state", if (ok) "on" else "ask").put("blocked", !ok && System.currentTimeMillis() - began < 700)) }
+            healthReply = { got -> val ok = got.containsAll(steps.permission); back(JSONObject().put("state", if (ok) "on" else "ask").put("blocked", !ok && System.currentTimeMillis() - began < 700)) }
             askHealth.launch(steps.permission)
         } catch (e: Exception) { healthReply = null; back(JSONObject().put("state", "").put("blocked", true)) }
     }
@@ -176,6 +203,17 @@ class WebActivity : ComponentActivity() {
     private fun notifications(done: (String) -> Unit) {
         val nm = getSystemService(android.app.NotificationManager::class.java); val answer = { done(if (nm.areNotificationsEnabled()) "granted" else "denied") }
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) { noteReply = answer; askNote.launch(Manifest.permission.POST_NOTIFICATIONS) } else answer()
+    }
+
+    /** Google's own scanner screen. The camera stays with Google Play services; the app only receives the number. */
+    private fun scan(back: (JSONObject) -> Unit) {
+        val o = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8, Barcode.FORMAT_UPC_A).enableAutoZoom().build()
+        try {
+            GmsBarcodeScanning.getClient(this, o).startScan()
+                .addOnSuccessListener { back(JSONObject().put("code", it.rawValue ?: "")) }
+                .addOnCanceledListener { back(JSONObject().put("cancel", true)) }
+                .addOnFailureListener { back(JSONObject().put("error", it.message ?: "The scanner did not open")) }
+        } catch (e: Exception) { back(JSONObject().put("error", "The scanner did not open")) }
     }
 
     private suspend fun signIn(): JSONObject {

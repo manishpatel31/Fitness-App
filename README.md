@@ -27,8 +27,10 @@ In the app: **Settings**, AI coach. Add at least one free key from Gemini, Groq 
 
 ## 4. The Android app
 `Halfstep.apk` is all of Halfstep as a phone app. Download it on the phone from **Settings, Android app**. It adds:
-- **Steps by themselves**, from Health Connect. It asks to read steps, and nothing else.
+- **Steps by themselves**, from Health Connect. It asks to read steps, and nothing else. Counting them for the widget while the app is closed is a separate yes.
 - **Reminders that ring with the app closed**, and stay quiet when dinner or the workout is already logged.
+- **A home-screen widget**: calories left, water with a one-tap **+**, and steps. Add it from **Settings, Android app**.
+- **A barcode scanner** for packets (**Food, Scan**). In a browser you type the number instead.
 - The phone's own Google sign-in, files saved to Downloads, voice, and the back button.
 
 It shows the live website, so new versions of Halfstep arrive by themselves. A new APK is only needed when something in `android/` changes.
@@ -49,6 +51,12 @@ HALFSTEP_KEY=/path/to/key.properties gradle assembleRelease
 Copy `app/build/outputs/apk/release/app-release.apk` to `Halfstep.apk`. It needs JDK 17 or newer, the Android SDK (platform 36) and Gradle 8.14.
 
 **The signing key is not in this repository, because the repository is public.** Keep it private and never lose it: Android only accepts an update signed with the same key, and Google sign-in is tied to it.
+
+## Packets and barcodes
+A scan looks in your own dishes first, then in [Open Food Facts](https://world.openfoodfacts.org) (free, Open Database License). Only the barcode is sent. Volunteers type those numbers in, so the app compares them with the protein, carbs and fat, uses the higher one when they disagree, and adds the usual 10%. A packet that is not there goes into the food notebook. **Copy prompt** asks any AI about it, and pasting the answer links it to the barcode, so the next scan knows it.
+
+## The look
+The colours are at the top of `src/style.css`: two colourways, **Fresh** and **Violet**, each light and dark. The direction (flat blocks, bento tiles, one colour per habit, Outfit with Work Sans) was picked with the [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) design skill.
 
 ## Safety rules in the code (`src/plan.js`)
 - At most 500 kcal, 20% of what you burn, or 0.75% of body weight a week, whichever is gentlest. Never under 1,500 kcal (men) or 1,200 (women).

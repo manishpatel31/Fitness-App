@@ -23,6 +23,9 @@
     health: function () { send('health'); }, store: function () { send('store'); },
     reminders: function (json) { send('reminders', { json: json }); },
     notify: function () { return ask('notify').then(function (m) { return m.value; }); }, notifySettings: function () { send('notifySettings'); },
+    scan: function () { return ask('scan'); }, widget: function (json) { send('widget', { json: json }); }, glasses: function () { return ask('glasses').then(function (m) { return m.glasses || {}; }); },
+    place: function () { return ask('place'); }, background: function () { return ask('background'); },
+    check: function () { return ask('check'); }, testRing: function () { return ask('testRing'); }, battery: function () { send('battery'); }, autostart: function () { send('autostart'); },
     signIn: function () { return ask('signIn').then(function (m) { if (m.idToken) return m.idToken; throw new Error(m.error || 'Sign-in did not finish.'); }); },
     signOut: function () { send('signOut'); }, open: function (url) { send('open', { url: url }); }
   };

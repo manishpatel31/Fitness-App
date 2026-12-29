@@ -125,9 +125,10 @@ export function ics(list, link = '', now = new Date()) {
     L.push('BEGIN:VEVENT', `UID:halfstep-${r.id}-reminder@halfstep.app`, 'DTSTAMP:' + utc, 'LAST-MODIFIED:' + utc, 'SEQUENCE:' + Math.max(0, Math.floor((r.t || 0) / 1000)), 'DTSTART:' + stamp(firstRing(r, now)), 'DURATION:PT10M', 'RRULE:' + rrule(r.days), 'SUMMARY:' + icsText(x.title), 'DESCRIPTION:' + icsText(x.text + (link ? '\n' + link : '')), 'TRANSP:TRANSPARENT', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0S', 'DESCRIPTION:' + icsText(x.title), 'END:VALARM', 'END:VEVENT'); });
   return [...L, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
 }
+export const logged = (id, day) => id === 'dinner' ? P.foodOf(day, 'd').length > 0 : P.didWorkout(day);
 /** True once the chosen time has passed on a chosen day and the thing is still not logged. */
 export function due(r, day, now = new Date()) {
   if (!r.on) return false; const app = new Date(now.getTime() - 3 * 3600e3), min = app.getHours() * 60 + app.getMinutes(), [h, m] = r.time.split(':').map(Number);
   if (!r.days.includes(app.getDay()) || min < (h - 3) * 60 + m) return false;
-  return r.id === 'dinner' ? !P.foodOf(day, 'd').length : !P.didWorkout(day);
+  return !logged(r.id, day);
 }

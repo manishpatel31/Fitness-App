@@ -2,7 +2,7 @@
 // In a browser that object does not exist, and this file only offers the download.
 import * as M from './measure.js';
 /** Change this together with Halfstep.apk. test/unit.test.mjs checks that it matches android/app/build.gradle.kts. */
-export const APK = { v: '1.0.0', date: '28 Dec 2026', file: 'Halfstep.apk' };
+export const APK = { v: '1.1.0', date: '29 Dec 2026', file: 'Halfstep.apk' };
 export const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
 /** Only days whose number really changed, so an unchanged day never causes a write. */
 export const changed = (records, days) => (records || []).filter(r => r && r.type === 'steps' && +r.value > 0 && Math.round(+r.value) !== (((days[r.date] || {}).steps || {}).healthconnect || {}).v);
@@ -10,6 +10,7 @@ export const changed = (records, days) => (records || []).filter(r => r && r.typ
 export default H => {
   const { P, S, I, $, esc, n0, ls, ui, prof, toast, sheet, close, head, render, A } = H, app = window.HalfstepApp || null;
   const st = { state: '', at: 0, busy: false }, url = () => new URL(APK.file, location.href.split(/[?#]/)[0]).href;
+  document.addEventListener('click', e => { if (e.target.closest('[data-a=theme]')) setTimeout(() => snap(), 50); });
   const quietDraw = () => { if (!ui.ob && !$('#sheet').open && (ui.tab === 'gear' || ui.tab === 'today')) render(true); };
 
   // ---------- steps ----------
@@ -24,7 +25,7 @@ export default H => {
 
   const has = () => app && app.version(), stale = () => app && has() && newer(APK.v, has());
   function settings() {
-    return app ? `<section class="card" id="an-card"><h2>Android app</h2>${stepCard()}<hr class="hr"><div class="row sp"><span class="soft">App version</span><b>${esc(has() || '…')}</b></div>${stale() ? `<button class="btn" data-a="anupdate">Update to ${APK.v}</button>` : '<div class="soft sm">New Halfstep features arrive by themselves. You rarely need a new app.</div>'}</section>`
+    return app ? `<section class="card" id="an-card"><h2>Android app</h2>${stepCard()}${widgetRow()}<hr class="hr"><div class="row sp"><span class="soft">App version</span><b>${esc(has() || '…')}</b></div>${stale() ? `<button class="btn" data-a="anupdate">Update to ${APK.v}</button>` : '<div class="soft sm">New Halfstep features arrive by themselves. You rarely need a new app.</div>'}</section>`
       : `<section class="card" id="an-card"><h2>Android app</h2><div class="soft sm">All of Halfstep as a phone app. It counts steps by itself and rings your reminders even when it is closed.</div><button class="btn line" data-a="anget">${I('down', 18)}Get the app</button></section>`;
   }
   function today() {
@@ -47,11 +48,28 @@ export default H => {
     if (ui.ob) { if (ui.ob.edit && !ui.ob.step) { ui.ob = null; render(); return true; } if (ui.ob.step) { A.obback && A.obback(); return true; } return false; }
     if (ui.tab !== 'today') { ui.tab = 'today'; render(); return true; } return false;
   }
-  function open(id) { if (!prof() || ui.ob) return; close(); ui.date = P.today(); if (id === 'dinner') A.food({ dataset: { v: 'd' } }); else if (id === 'work') { ui.tab = 'work'; render(); } }
+  // ---------- the home-screen widget ----------
+  let shown = '', drinking = false;
+  /** The colours of the big block on Today, for the widget. */
+  const LOOK = { fresh: { card: '#0B3B2A', ink: '#F3FBF6', soft: '#B7D3C5', track: '#1E5742', go: '#C6F25E', goInk: '#12310A' }, violet: { card: '#26125C', ink: '#F8F5FF', soft: '#CBBFEC', track: '#43298A', go: '#FFD34E', goInk: '#3A2700' } };
+  function snap(took) {
+    if (!app || !app.widget || !prof()) return; const d = P.today(), x = S.days[d] || {}, t = H.targetFor(d), g = H.goals();
+    const o = { day: d, hide: !!H.noK(), target: t ? Math.round(t.kcal) : 0, ate: Math.round(P.totals(x).k), water: x.water || 0, waterGoal: H.waterByDoctor() ? 0 : g.water, steps: P.stepsOf(x).v, stepGoal: g.steps, look: LOOK[H.look().theme] }, j = JSON.stringify(o);
+    if (j !== shown || took) { shown = j; app.widget(JSON.stringify({ ...o, took: took || {} })); }
+  }
+  /** Glasses added on the widget while the page was closed. They are saved first, then the phone forgets them. */
+  async function drink() {
+    if (!app || !app.glasses || drinking || !prof()) return; drinking = true;
+    try { const g = await app.glasses(), took = {}; for (const d in g) if (/^\d{4}-\d\d-\d\d$/.test(d) && g[d] > 0) { await H.store.day(d, { water: Math.min(60, ((S.days[d] || {}).water || 0) + g[d]) }); took[d] = g[d]; } snap(took); } catch (e) {} drinking = false;
+  }
+  const phone = {}; async function ask() { if (app && app.check) try { const n = await app.check(), was = phone.w + phone.bg; phone.w = n.widgets; phone.bg = n.bg; if (phone.w + phone.bg !== was) quietDraw(); } catch (e) {} }
+  const widgetRow = () => !app || phone.w === undefined ? '' : `<hr class="hr">${phone.w ? `<div class="row"><span class="ic s">${I('home', 19)}</span><div class="col grow"><b>Home-screen widget is on</b><span class="soft sm">${phone.bg === 'on' ? 'Its steps update by themselves, about every half hour.' : phone.bg === 'ask' && st.state === 'on' ? 'Its steps change only when you open Halfstep.' : 'It shows calories left, water and steps.'}</span></div></div>${phone.bg === 'ask' && st.state === 'on' ? '<button class="btn line" data-a="anback">Let it count steps when closed</button>' : ''}` : `<div class="row"><span class="ic s">${I('home', 19)}</span><div class="col grow"><b>Home-screen widget</b><span class="soft sm">Calories left, steps, and a one-tap glass of water.</span></div></div><button class="btn line" data-a="anplace">Add the widget</button>`}`;
+
+  function open(id) { if (!prof() || ui.ob) return; close(); ui.date = P.today(); if (id === 'food') { ui.tab = 'food'; ui.slot = null; render(); } else if (id === 'today') { ui.tab = 'today'; ui.slot = null; render(); } else if (id === 'dinner') A.food({ dataset: { v: 'd' } }); else if (id === 'work') { ui.tab = 'work'; render(); } }
 
   if (app) {
-    H.store.onChange(why => { if (why === 'wipe') { sent = ''; app.reminders('{"list":[],"done":[]}'); } setTimeout(() => { plan(); if (!st.state) pull(); }, 300); });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { pull(); plan(); } }); setInterval(pull, 120000); setTimeout(() => { pull(); plan(); }, 600);
+    H.store.onChange(why => { if (why === 'wipe') { sent = ''; app.reminders('{"list":[],"done":[]}'); shown = ''; if (app.widget) app.widget('{"clear":true}'); } setTimeout(() => { plan(); if (!drinking) snap(); if (!st.state) pull(); }, 300); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { pull(); plan(); drink(); ask(); } }); setInterval(pull, 120000); setTimeout(() => { pull(); plan(); drink(); ask(); }, 600);
     app.on('open', m => open(m.v)); app.on('hello', quietDraw);
   }
 
@@ -60,6 +78,8 @@ export default H => {
     actions: {
       async anconnect() { const r = await app.connect(); st.state = r.state || st.state; if (st.state === 'on') { toast('Steps are connected'); await pull(); } else if (r.blocked) sheet(`${head('Allow steps in Health Connect')}<div class="soft">Android will not ask again by itself. Open Health Connect, choose <b>Halfstep</b>, and turn on <b>Steps</b>.</div><button class="btn big" data-a="anhealth">Open Health Connect</button>`); render(true); },
       anhealth() { close(); app.health(); }, anstore() { app.store(); }, anno() { ls.set('stepskip', '1'); render(true); toast('You can connect later in Settings'); },
+      async anplace() { const r = await app.place(); if (!r.ok) sheet(`${head('Add the widget by hand')}<ol class="rm-ol"><li>Press and hold an empty place on your home screen.</li><li>Tap <b>Widgets</b> and find <b>Halfstep</b>.</li><li>Drag it to the home screen.</li></ol><button class="btn big" data-a="close">Done</button>`); else setTimeout(ask, 4000); },
+      async anback() { const r = await app.background(); await ask(); toast(r.ok ? 'The widget now counts steps by itself' : 'Not allowed. The widget still updates when you open Halfstep.'); },
       anskip() { ls.set('apkskip', APK.v); render(true); }, anupdate() { app.open(url()); toast('Open the file when it has downloaded'); },
       anget() {
         const phone = /Android/i.test(navigator.userAgent);

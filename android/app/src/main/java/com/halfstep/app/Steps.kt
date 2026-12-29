@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.HealthConnectFeatures
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
@@ -18,6 +19,16 @@ import java.time.Period
 /** Steps from Health Connect, one total per day. Read only. Health Connect itself removes doubles from two apps. */
 class Steps(private val c: Context) {
     val permission = setOf(HealthPermission.getReadPermission(StepsRecord::class))
+
+    /** Asked separately and only for the widget: without it Android lets the app read steps only while it is open. */
+    val background = setOf(HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND)
+
+    /** on, ask, or no (this phone's Health Connect does not offer it). */
+    suspend fun backgroundState(): String {
+        val hc = client() ?: return "no"
+        if (hc.features.getFeatureStatus(HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_IN_BACKGROUND) != HealthConnectFeatures.FEATURE_STATUS_AVAILABLE) return "no"
+        return if (hc.permissionController.getGrantedPermissions().containsAll(background)) "on" else "ask"
+    }
 
     private fun client(): HealthConnectClient? = if (HealthConnectClient.getSdkStatus(c) == HealthConnectClient.SDK_AVAILABLE) HealthConnectClient.getOrCreate(c) else null
 

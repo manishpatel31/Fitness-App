@@ -1,5 +1,12 @@
 <resources>
-    <color name="bg">#F3EEE3</color>
-    <color name="bar">#221E17</color>
-    <color name="ink">#242019</color>
+    <color name="bg">#EFF4EE</color>
+    <color name="bar">#0B3B2A</color>
+    <color name="ink">#0D1C15</color>
+    <color name="card">#0B3B2A</color>
+    <color name="soft">#B7D3C5</color>
+    <color name="track">#1E5742</color>
+    <color name="go">#C6F25E</color>
+    <color name="go_ink">#12310A</color>
+    <!-- on the widget, which looks the same by day and by night -->
+    <color name="on_card">#F3FBF6</color>
 </resources>
