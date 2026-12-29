@@ -32,11 +32,11 @@ export function segs(root = document, still = false) {
   });
 }
 
-/** Blocks lean towards the finger and spring back. It waits a moment, so a scroll does not set it off. */
+/** Blocks lean towards the mouse and spring back. Not under a finger: a scroll starts with a touch too, and then every scroll began with a wobble. */
 function press() {
   let e = null, t = 0; const up = () => { clearTimeout(t); if (!e) return; const x = e, was = x.style.transform; e = null; if (!was) return; x.style.transition = x.style.transform = ''; spring(x, { transform: [was, 'translate(0px,0px) scale(1,1)'] }, { visualDuration: .3, bounce: .55 }); };
   document.addEventListener('pointerdown', v => {
-    up(); if (calm() || !v.target.closest) return; const b = v.target.closest('.tile,.hero,.nav'); if (!b || v.target.closest('.thali,input') || (innerWidth >= 900 && b.classList.contains('nav'))) return; e = b; const r = b.getBoundingClientRect(), x = (v.clientX - r.left) / r.width - .5, y = (v.clientY - r.top) / r.height - .5;
+    up(); if (v.pointerType === 'touch' || calm() || !v.target.closest) return; const b = v.target.closest('.tile,.hero,.nav'); if (!b || v.target.closest('.thali,input') || (innerWidth >= 900 && b.classList.contains('nav'))) return; e = b; const r = b.getBoundingClientRect(), x = (v.clientX - r.left) / r.width - .5, y = (v.clientY - r.top) / r.height - .5;
     t = setTimeout(() => { if (e !== b) return; b.style.transition = 'transform .16s ease-out'; b.style.transform = `translate(${(x * 7).toFixed(1)}px,${(y * 7).toFixed(1)}px) scale(${(1 + Math.abs(x) * .025 - .012).toFixed(3)},${(1 + Math.abs(y) * .025 - .012).toFixed(3)})`; }, 55);
   }, { passive: true }); ['pointerup', 'pointercancel', 'blur'].forEach(k => addEventListener(k, up, { passive: true }));
   if (matchMedia('(hover:hover)').matches) addEventListener('pointermove', v => { const b = v.target.closest && v.target.closest('.tile,.hero'); if (!b) return; const r = b.getBoundingClientRect(); b.style.setProperty('--mx', v.clientX - r.left + 'px'); b.style.setProperty('--my', v.clientY - r.top + 'px'); }, { passive: true });

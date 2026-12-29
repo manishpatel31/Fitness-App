@@ -16,13 +16,14 @@ export function spring(e, frames, o = {}) {
 
 const text = e => [...e.childNodes].find(x => x.nodeType === 3 && x.data.trim());
 /** The number an element shows, or NaN when it shows anything else. */
-export const shown = e => { const n = text(e), t = n ? n.data.trim().replace(/,/g, '') : ''; return /^\d+(\.\d+)?$/.test(t) ? +t : NaN; };
+export const shown = e => { const n = e.querySelector('.nf span') ? text(e.querySelector('.nf span')) : text(e), t = n ? n.data.trim().replace(/,/g, '') : ''; return /^\d+(\.\d+)?$/.test(t) ? +t : NaN; };
 /** Rolls the digits from a to b. The real text stays in the page the whole time, so screen readers and copying never see a half-way number. */
 export function digits(e, a, b) {
+  const now = e.querySelector('.nf number-flow'); if (now) { now.update(b); return; } // still rolling: it goes on to the newest number
   const n = text(e); if (!n || !canAnimate || a === b) return; const dec = (n.data.match(/\.(\d+)/) || ['', ''])[1].length, box = document.createElement('span'), real = document.createElement('span'), f = document.createElement('number-flow');
   box.className = 'nf'; f.setAttribute('aria-hidden', 'true'); f.locales = 'en-IN'; f.format = { minimumFractionDigits: dec, maximumFractionDigits: dec }; f.transformTiming = f.spinTiming = { duration: 650, easing: css(CURVE) }; f.opacityTiming = { duration: 300, easing: 'ease-out' };
   n.replaceWith(box); real.append(n); box.append(real, f); f.update(a); requestAnimationFrame(() => box.isConnected && f.update(b));
-  const end = () => { if (box.parentNode) box.replaceWith(n); }; f.addEventListener('animationsfinish', end); setTimeout(end, 1000);
+  let t = 0; const end = () => { if (box.parentNode) box.replaceWith(n); }, later = () => { clearTimeout(t); t = setTimeout(end, 1000); }, up = f.update.bind(f); f.update = v => { later(); up(v); }; later(); f.addEventListener('animationsfinish', end);
 }
 
 let eye = null, waiting = new Map();

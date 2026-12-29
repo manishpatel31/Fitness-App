@@ -2,7 +2,7 @@
 // In a browser that object does not exist, and this file only offers the download.
 import * as M from './measure.js';
 /** Change this together with Halfstep.apk. test/unit.test.mjs checks that it matches android/app/build.gradle.kts. */
-export const APK = { v: '1.2.0', date: '29 Dec 2026', file: 'Halfstep.apk' };
+export const APK = { v: '1.2.1', date: '29 Dec 2026', file: 'Halfstep.apk' };
 export const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
 /** Only days whose number really changed, so an unchanged day never causes a write. */
 export const changed = (records, days) => (records || []).filter(r => r && r.type === 'steps' && +r.value > 0 && Math.round(+r.value) !== (((days[r.date] || {}).steps || {}).healthconnect || {}).v);

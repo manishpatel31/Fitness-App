@@ -69,6 +69,7 @@ Three small MIT libraries are bundled in: Motion (the 5 KB build, for springs), 
 - `src/flow.js`: `spring()`, rolling digits for anything with `data-n`, and the chart line that draws itself. The real number is always in the page, the rolling one lies over it.
 - `src/liquid.js`, `src/liquid.css`: the glass edges, the lean under a finger, the sliding choices. Settings, Bending glass, makes the bottom bar bend what is behind it (off at first, it needs a fast phone).
 - Speed on a phone: only the bottom bar has real blur and the coloured background stands still. Blur is worked out again whenever anything behind it moves, so one moving layer under three blurred ones is the thing to avoid.
+- `src/morph.js`: after a tap the page is compared with its last drawing and only the differences are changed, so pictures and charts are not painted again. While the page scrolls, the scenes hold still (`.hush`).
 - `src/sort.js`: drag a row by its handle, or use the arrow keys. Your order is kept in `fit.ord` and holds on other days too (`arrange` and `mergeOrder` in `src/moves.js`).
 - `src/cheer.js`: one short celebration per goal per day. Eating less is never celebrated.
 - With "reduce motion" on, all of this shows its end state at once.

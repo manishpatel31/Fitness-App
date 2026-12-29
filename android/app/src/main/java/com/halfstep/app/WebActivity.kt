@@ -114,7 +114,7 @@ class WebActivity : ComponentActivity() {
         super.onCreate(b)
         steps = Steps(this); Reminders.channel(this); Reminders.schedule(this); opening = intent.getStringExtra("open")
         root = FrameLayout(this).apply { setBackgroundColor(getColor(R.color.bg)) }
-        setContentView(root)
+        setContentView(root); quick()
         build()
         ContextCompat.registerReceiver(this, ringer, IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION), ContextCompat.RECEIVER_NOT_EXPORTED)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -125,9 +125,19 @@ class WebActivity : ComponentActivity() {
         })
     }
 
+    /** Many phones with a 90 or 120 Hz screen keep an app at 60 pictures a second until it asks. Same sharpness, highest rate. */
+    private fun quick() {
+        try {
+            @Suppress("DEPRECATION") val d = if (Build.VERSION.SDK_INT >= 30) display else windowManager.defaultDisplay
+            val now = d?.mode; val best = d?.supportedModes?.filter { it.physicalWidth == now?.physicalWidth && it.physicalHeight == now.physicalHeight }?.maxByOrNull { it.refreshRate }
+            if (best != null) window.attributes = window.attributes.apply { preferredDisplayModeId = best.modeId }
+        } catch (e: Exception) { }
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     private fun build() {
         web = WebView(this).apply { setBackgroundColor(getColor(R.color.bg)) }
+        if (Build.VERSION.SDK_INT >= 35) web.requestedFrameRate = View.REQUESTED_FRAME_RATE_CATEGORY_HIGH
         root.addView(web, 0, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         web.settings.apply {
             javaScriptEnabled = true; domStorageEnabled = true; mediaPlaybackRequiresUserGesture = false

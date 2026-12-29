@@ -7,7 +7,7 @@ import { FIREBASE_CONFIG } from './config.js';
 import workouts from './workouts.js';
 import coach from './coach.js';
 import progress from './progress.js';
-import reminders from './reminders.js'; import barcode from './barcode.js'; import * as Sc from './scene.js'; import { pic, foodPic, picOf } from './pics.js'; import { hold, settle, fly, again, start as startMotion } from './motion.js'; import { feel, buzz } from './feel.js'; import { segs } from './liquid.js'; import { look as lookWins, reached } from './cheer.js'; import play from './play.js'; import { picUrl } from './pics.js';
+import reminders from './reminders.js'; import barcode from './barcode.js'; import * as Sc from './scene.js'; import { pic, foodPic, picOf } from './pics.js'; import { hold, settle, fly, again, start as startMotion } from './motion.js'; import { feel, buzz } from './feel.js'; import { segs } from './liquid.js'; import { paint } from './morph.js'; import { look as lookWins, reached } from './cheer.js'; import play from './play.js'; import { picUrl } from './pics.js';
 import android from './android.js';
 const { S, DEL } = store;
 
@@ -114,11 +114,11 @@ function shell() {
 }
 /** Right after the next picture on screen: the top of a page shows first, long lists and charts follow. */
 const soon = f => requestAnimationFrame(() => setTimeout(f));
-let drawn = '';
+let drawn = '', inT = 0;
 function render(keep) {
   const y = scrollY, setup = !prof() || !!ui.ob; document.body.classList.toggle('setup', setup); document.body.classList.toggle('nok', noK());
   const a = document.activeElement, typing = a && a.id && a.closest('#view') && /INPUT|TEXTAREA/.test(a.tagName) ? { id: a.id, v: a.value, s: a.selectionStart } : null;
-  hold(); shell(); const was = drawn, page = setup ? 'setup' + (ui.ob ? ui.ob.step : 0) : ui.tab, ord = [...ORDER, 'gear']; ui.entered = page !== drawn; if (ui.entered) $('#view').style.setProperty('--dx', ord.includes(drawn) && ord.includes(page) ? Math.sign(ord.indexOf(page) - ord.indexOf(drawn)) : 0); $('#view').classList.toggle('go-in', page !== drawn); drawn = page; $('#view').innerHTML = setup ? vSetup() : (({ today: vToday, food: vFood, gear: vSet })[ui.tab] || (F.find(f => f.tab && f.tab.id === ui.tab) || { tab: { view: vToday } }).tab.view)();
+  hold(); shell(); const was = drawn, page = setup ? 'setup' + (ui.ob ? ui.ob.step : 0) : ui.tab, ord = [...ORDER, 'gear']; ui.entered = page !== drawn; if (ui.entered) $('#view').style.setProperty('--dx', ord.includes(drawn) && ord.includes(page) ? Math.sign(ord.indexOf(page) - ord.indexOf(drawn)) : 0); if (ui.entered) { $('#view').classList.add('go-in'); clearTimeout(inT); inT = setTimeout(() => $('#view').classList.remove('go-in'), 900); } drawn = page; Sc.again(); paint($('#view'), setup ? vSetup() : (({ today: vToday, food: vFood, gear: vSet })[ui.tab] || (F.find(f => f.tab && f.tab.id === ui.tab) || { tab: { view: vToday } }).tab.view)(), keep && !setup && !ui.entered);
   if (typing) { const e = document.getElementById(typing.id); if (e) { e.value = typing.v; e.focus(); try { e.setSelectionRange(typing.s, typing.s); } catch (x) {} } }
   if (ui.tab === 'food' && !setup) { if (ui.entered) soon(() => ui.tab === 'food' && paintFound()); else paintFound(); } F.forEach(f => f.after && !setup && f.after(ui.tab)); scrollTo(0, keep ? y : 0); settle(ui.tab + ui.date + (setup ? 's' : ''), page !== was);
 }

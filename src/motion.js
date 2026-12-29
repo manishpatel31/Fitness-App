@@ -7,7 +7,8 @@ const from = (e, a, ms = 700, ease = EASE) => { try { return e.animate(a, { dura
 export const bounce = (e, by = 1.12) => spring(e, { transform: [`scale(${by})`, 'scale(1)'] }, { bounce: .55 });
 export const wobble = e => e && !calm() && from(e, [{ transform: 'none' }, { transform: 'rotate(-13deg) scale(1.16)' }, { transform: 'rotate(10deg) scale(1.1)' }, { transform: 'rotate(-6deg) scale(1.05)' }, { transform: 'rotate(3deg)' }, { transform: 'none' }], 700, 'ease-out');
 /** After a tap the page may be drawn again. This finds the same button in the new page and lets it spring. */
-export function again(b) { if (calm()) return; const q = '[data-a="' + b.dataset.a + '"]' + ['v', 'id', 'm'].map(k => b.dataset[k] ? `[data-${k}="${CSS.escape(b.dataset[k])}"]` : '').join(''); requestAnimationFrame(() => requestAnimationFrame(() => { if (b.isConnected || b.closest('.nav')) return; const n = document.querySelector('#view ' + q); if (n && n.offsetParent) { spring(n, { transform: ['scale(.88)', 'scale(1)'] }, { visualDuration: .26, bounce: .5 }); if (/^(add|usual)$/.test(b.dataset.a)) tick(n); } })); }
+let draws = 0;
+export function again(b) { if (calm() || !b.closest('#view')) return; const was = draws, q = '[data-a="' + b.dataset.a + '"]' + ['v', 'id', 'm'].map(k => b.dataset[k] ? `[data-${k}="${CSS.escape(b.dataset[k])}"]` : '').join(''); requestAnimationFrame(() => requestAnimationFrame(() => { if (b.closest('.nav') || (b.isConnected && draws === was)) return; const n = b.isConnected ? b : document.querySelector('#view ' + q); if (n && n.offsetParent) { spring(n, { transform: ['scale(.88)', 'scale(1)'] }, { visualDuration: .26, bounce: .5 }); if (/^(add|usual)$/.test(b.dataset.a)) tick(n); } })); }
 /** The plus turns into a tick for a moment, so you see that it was added. */
 function tick(b) { const p = b.classList.contains('plus') ? b : b.querySelector('.plus'); if (!p) return; const was = p.innerHTML; p.innerHTML = '<svg class="drawn" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg>'; setTimeout(() => { p.innerHTML = was; spring(p, { transform: ['scale(.8)', 'scale(1)'] }); }, 900); }
 /** Pull past the top or the bottom and the page stretches like rubber. */
@@ -20,7 +21,7 @@ function rubber(snap) {
 let eye = null;
 /** Called after every drawing. key: the page and day. entered: the page was just opened. */
 export function settle(key, entered) {
-  document.body.classList.toggle('calm', calm()); const top = document.querySelector('.stage'); document.body.classList.toggle('staged', !!top); if (top) { ['--sky', '--on'].forEach(n => { const x = top.style.getPropertyValue(n); if (document.body.style.getPropertyValue(n) !== x) document.body.style.setProperty(n, x); }); } roll(true);
+  draws++;  document.body.classList.toggle('calm', calm()); const top = document.querySelector('.stage'); document.body.classList.toggle('staged', !!top); if (top) { ['--sky', '--on'].forEach(n => { const x = top.style.getPropertyValue(n); if (document.body.style.getPropertyValue(n) !== x) document.body.style.setProperty(n, x); }); } roll(true);
   forget(); segs(document, entered); refract(); if (eye) eye.disconnect(); eye = new IntersectionObserver(l => l.forEach(x => x.target.classList.toggle('zz', !x.isIntersecting)), { rootMargin: '60px' }); $$('.stage,.tile,.half,.streak,.mount,.trek').forEach(e => eye.observe(e));
   const now = document.querySelector('.nav [aria-current]'), pill = document.querySelector('.nav .pill'); if (now && pill && (entered || !pill.style.left || pill.dataset.w !== '' + innerWidth)) { pill.dataset.w = innerWidth; const at = { left: now.offsetLeft, top: now.offsetTop, width: now.offsetWidth, height: now.offsetHeight }, was = last.pill; Object.assign(pill.style, { left: at.left + 'px', top: at.top + 'px', width: at.width + 'px', height: at.height + 'px' }); if (was && entered && !calm() && was.width) { const dx = was.left - at.left, dy = was.top - at.top, far = Math.min(.3, Math.hypot(dx, dy) / 900), side = Math.abs(dx) > Math.abs(dy); spring(pill, { transform: [`translate(${dx}px,${dy}px) scale(1,1)`, `translate(${dx * .4}px,${dy * .4}px) scale(${side ? 1 + far : 1 - far / 2},${side ? 1 - far / 2 : 1 + far})`, 'translate(0px,0px) scale(1,1)'] }, { type: undefined, duration: .42, ease: ['easeIn', [.2, 1.5, .4, 1]] }); spring(now.querySelector('svg'), { transform: ['translateY(5px) scale(.55)', 'translateY(0px) scale(1)'] }, { visualDuration: .34, bounce: .55 }); } last.pill = at; }
   const same = last.key === key, k = {}; last.key = key; const was0 = seenAt[key] = seenAt[key] || {};
@@ -42,6 +43,11 @@ export function fly(img, to) {
 let state = ''; function roll(force) {
   const s = document.querySelector('.stage'), y = scrollY, v = !s ? '' : y < 6 ? 'clear' : y < s.offsetHeight - 76 ? 'tint' : ''; if (v === state && !force) return; state = v; document.body.dataset.top = v; if (setBar) setBar(v ? s.dataset.top : '');
 }
+/** The little scenes hold still while the page moves, so the phone has only the scrolling to do. */
+let still = null, stillT = 0; function quiet() {
+  clearTimeout(stillT); stillT = setTimeout(() => { if (still) still.forEach(e => e.classList.remove('hush')); still = null; }, 180);
+  if (!still && !document.querySelector('#view.go-in')) { still = $$('.stage,.tile,.half,.streak,.mount,.trek').filter(e => !e.classList.contains('zz')); still.forEach(e => e.classList.add('hush')); }
+}
 let setBar = null;
 /** Notes where the sliding highlights are at this very moment, before the page is drawn again. A quick second tap then goes on from there. */
 export function hold() {
@@ -49,4 +55,4 @@ export function hold() {
   if (n && p.style.left && last.pill) { const a = p.getBoundingClientRect(), b = n.getBoundingClientRect(); if (a.width) last.pill = { ...last.pill, left: a.left - b.left - n.clientLeft + (a.width - p.offsetWidth) / 2, top: a.top - b.top - n.clientTop + (a.height - p.offsetHeight) / 2 }; }
   holdSegs();
 }
-export function start(bar, snap, ls, close) { setBar = bar; rubber(snap); startLiquid(ls, close); addEventListener('scroll', () => roll(), { passive: true }); document.addEventListener('visibilitychange', () => document.body.classList.toggle('away', document.hidden)); }
+export function start(bar, snap, ls, close) { setBar = bar; rubber(snap); startLiquid(ls, close); addEventListener('scroll', () => { roll(); quiet(); }, { passive: true }); document.addEventListener('visibilitychange', () => document.body.classList.toggle('away', document.hidden)); }
