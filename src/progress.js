@@ -4,7 +4,7 @@ import * as M from './measure.js';
 import { mountain, donut, tapeBody, landscape, sky } from './scene.js'; import { foodPic, picOf } from './pics.js'; import { drawLine } from './flow.js'; import { segs, holdSegs } from './liquid.js';
 export default H => {
   const { P, S, DEL, I, $, $$, esc, n0, n1, ls, ui, prof, goals, noK, waterByDoctor, target, targetFor, ring, niceDate, save, toast, sheet, close, head, mine, badgesHtml, proofCard, render, A } = H;
-  const short = d => P.toDate(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }), signed = (v, f) => (v > 0 ? '+' : v < 0 ? '−' : '') + f(Math.abs(v));
+  const SD = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' }), short = d => SD.format(P.toDate(d)), signed = (v, f) => (v > 0 ? '+' : v < 0 ? '−' : '') + f(Math.abs(v));
   const pick = (k, list, own) => { const v = ls.get(k); return list.includes(v) ? v : own; };
   const seg = (act, list, on, label) => `<div class="seg" role="group" aria-label="${label}">${list.map(([v, n]) => `<button data-a="${act}" data-v="${v}" aria-pressed="${v === on}">${n}</button>`).join('')}</div>`;
 
@@ -37,8 +37,9 @@ export default H => {
   }
   /** fresh: the chart ids that should draw themselves in. A plain redraw, or a new window size, stays still. */
   function mount(fresh = []) {
-    for (const id in charts) {
-      const el = document.getElementById(id); if (!el || !el.clientWidth) continue; const W = el.clientWidth, h = el.clientHeight, { svg, pts } = charts[id](W, h); el.innerHTML = svg + '<div class="tip" role="status" hidden></div>'; el.classList.toggle('fresh', fresh.includes(id)); if (fresh.includes(id)) drawLine(el);
+    const all = Object.keys(charts).map(id => [id, document.getElementById(id)]).filter(x => x[1]).map(([id, el]) => [id, el, el.clientWidth, el.clientHeight]).filter(x => x[2]);
+    for (const [id, el, W, h] of all) {
+      const { svg, pts } = charts[id](W, h); el.innerHTML = svg + '<div class="tip" role="status" hidden></div>'; el.classList.toggle('fresh', fresh.includes(id)); if (fresh.includes(id)) drawLine(el);
       const cur = el.querySelector('.pg-cur'), tip = el.querySelector('.tip'); let at = -1;
       const show = i => { at = i; const p = pts[i]; cur.style.display = ''; const ln = cur.firstChild, c = cur.lastChild; ln.setAttribute('x1', p.x); ln.setAttribute('x2', p.x); c.style.display = p.y === null ? 'none' : ''; c.setAttribute('cx', p.x); c.setAttribute('cy', p.y || 0); tip.hidden = false; tip.innerHTML = p.tip; const w = tip.offsetWidth / 2; tip.style.left = Math.max(w, Math.min(W - w, p.x)) + 'px'; tip.style.top = p.y !== null && p.y < tip.offsetHeight + 12 && p.x > w && p.x < W - w ? h - 24 - tip.offsetHeight + 'px' : '0'; };
       const hide = () => { at = -1; cur.style.display = 'none'; tip.hidden = true; };
@@ -48,7 +49,7 @@ export default H => {
       seen.set(id, W);
     }
   }
-  const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { if (ui.tab === 'prog' && Object.keys(charts).some(id => { const e = document.getElementById(id); return e && e.clientWidth && e.clientWidth !== seen.get(id); })) mount(); });
+  let later = false; const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { if (!later && ui.tab === 'prog' && Object.keys(charts).some(id => { const e = document.getElementById(id); return e && e.clientWidth && e.clientWidth !== seen.get(id); })) mount(); });
   /** Redraw one card in place, and keep the keyboard on the button that was pressed. */
   function redo(card, html, b) { const el = $('#' + card), k = b && [b.dataset.a, b.dataset.v]; holdSegs(); el.outerHTML = html; mount(b ? { 'pg-w': ['wc'], 'pg-d': ['dc'], 'pg-b': ['mc'] }[card] : []); segs($('#' + card)); if (k) { const n = $$('#' + card + ' [data-a]').find(x => x.dataset.a === k[0] && x.dataset.v === k[1]); if (n) n.focus({ preventScroll: true }); } }
 
@@ -152,7 +153,7 @@ export default H => {
 
   return {
     tab: { id: 'prog', label: 'Progress', view: vProg },
-    after(tab) { if (tab !== 'prog') return; mount(ui.entered ? ['wc', 'dc', 'mc'] : []); if (watch) { watch.disconnect(); watch.observe($('#view')); } },
+    after(tab) { if (tab !== 'prog') return; if (ui.entered) { later = true; H.soon(() => { later = false; if (ui.tab === 'prog') mount(['wc', 'dc', 'mc']); }); } else mount(); if (watch) { watch.disconnect(); watch.observe($('#view')); } },
     actions: {
       moredays() { ui.more = (ui.more || 14) + 30; render(true); },
       pgweight() { ui.date = P.today(); A.weight(); }, pgsteps() { ui.date = P.today(); A.steps(); }, pgwater() { ui.date = P.today(); A.waterset(); },

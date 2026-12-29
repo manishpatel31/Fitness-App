@@ -19,7 +19,8 @@ const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(
 const qty = q => { const w = Math.floor(q), f = q - w; return f === 0.5 ? (w || '') + '½' : String(Math.round(q * 100) / 100); };
 const ls = { get: k => { try { return localStorage.getItem('halfstep.' + k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem('halfstep.' + k) : localStorage.setItem('halfstep.' + k, v); } catch (e) {} } };
 const SLOT = { b: 'Breakfast', l: 'Lunch', s: 'Snack', d: 'Dinner' };
-const niceDate = (d, long) => P.toDate(d).toLocaleDateString('en-IN', long ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'short', day: 'numeric', month: 'short' });
+const DF = [{ weekday: 'short', day: 'numeric', month: 'short' }, { weekday: 'long', day: 'numeric', month: 'long' }].map(o => new Intl.DateTimeFormat('en-IN', o)), dateText = new Map();
+const niceDate = (d, long) => { const k = d + (long ? 'L' : ''); if (!dateText.has(k)) dateText.set(k, DF[long ? 1 : 0].format(P.toDate(d))); return dateText.get(k); };
 
 const ui = { tab: 'today', date: P.today(), slot: null, q: '', group: 'usual', ob: null, sync: { state: 'none' } };
 const isToday = () => ui.date === P.today();
@@ -105,18 +106,21 @@ let F = []; const part = (name, ...a) => F.filter(f => f[name]).map(f => f[name]
 const ORDER = ['today', 'food', 'work', 'coach', 'prog'];
 const tabs = () => { const t = { today: 'Today', food: 'Food', prog: 'Progress' }; F.forEach(f => { if (f.tab) t[f.tab.id] = f.tab.label; }); return ORDER.filter(k => t[k]).map(k => [k, t[k]]); };
 const SYNC = { none: ['off', 'On this device'], out: ['off', 'Not signed in'], ok: ['cloud', 'Saved'], saving: ['cloud', 'Saving'], offline: ['off', 'Offline'], error: ['off', 'Sync problem'] };
+const bars = {}, put = (q, h) => { if (bars[q] !== h) { bars[q] = h; $(q).innerHTML = h; } };
 function shell() {
   const [ic, tx] = store.saveState.memory() || store.saveState.failed ? ['off', 'Not saving'] : navigator.onLine === false && ui.sync.state !== 'none' ? SYNC.offline : SYNC[ui.sync.state] || SYNC.none, s = `<button class="sync" data-a="tab" data-v="gear">${I(ic, 17)}<span>${tx}</span></button>`;
-  $('#top').innerHTML = `<div class="brand"><i>Half</i>step</div>${document.body.classList.contains('setup') ? '' : s + `<button class="icb" data-a="tab" data-v="gear" aria-label="Settings"${ui.tab === 'gear' ? ' aria-current="page"' : ''}>${I('gear', 22)}</button>`}`;
-  $('#nav').innerHTML = `<div class="brand"><i>Half</i>step</div><i class="pill"></i>` + [...tabs(), ['gear', 'Settings']].map(([id, n]) => `<button data-a="tab" data-v="${id}"${id === 'gear' ? ' class="navgear"' : ''}${ui.tab === id ? ' aria-current="page"' : ''}>${I(id, 21)}${n}</button>`).join('') + s;
+  put('#top', `<div class="brand"><i>Half</i>step</div>${document.body.classList.contains('setup') ? '' : s + `<button class="icb" data-a="tab" data-v="gear" aria-label="Settings"${ui.tab === 'gear' ? ' aria-current="page"' : ''}>${I('gear', 22)}</button>`}`);
+  put('#nav', `<div class="brand"><i>Half</i>step</div><i class="pill"></i>` + [...tabs(), ['gear', 'Settings']].map(([id, n]) => `<button data-a="tab" data-v="${id}"${id === 'gear' ? ' class="navgear"' : ''}${ui.tab === id ? ' aria-current="page"' : ''}>${I(id, 21)}${n}</button>`).join('') + s);
 }
+/** Right after the next picture on screen: the top of a page shows first, long lists and charts follow. */
+const soon = f => requestAnimationFrame(() => setTimeout(f));
 let drawn = '';
 function render(keep) {
   const y = scrollY, setup = !prof() || !!ui.ob; document.body.classList.toggle('setup', setup); document.body.classList.toggle('nok', noK());
   const a = document.activeElement, typing = a && a.id && a.closest('#view') && /INPUT|TEXTAREA/.test(a.tagName) ? { id: a.id, v: a.value, s: a.selectionStart } : null;
   hold(); shell(); const was = drawn, page = setup ? 'setup' + (ui.ob ? ui.ob.step : 0) : ui.tab, ord = [...ORDER, 'gear']; ui.entered = page !== drawn; if (ui.entered) $('#view').style.setProperty('--dx', ord.includes(drawn) && ord.includes(page) ? Math.sign(ord.indexOf(page) - ord.indexOf(drawn)) : 0); $('#view').classList.toggle('go-in', page !== drawn); drawn = page; $('#view').innerHTML = setup ? vSetup() : (({ today: vToday, food: vFood, gear: vSet })[ui.tab] || (F.find(f => f.tab && f.tab.id === ui.tab) || { tab: { view: vToday } }).tab.view)();
   if (typing) { const e = document.getElementById(typing.id); if (e) { e.value = typing.v; e.focus(); try { e.setSelectionRange(typing.s, typing.s); } catch (x) {} } }
-  if (ui.tab === 'food' && !setup) paintFound(); F.forEach(f => f.after && !setup && f.after(ui.tab)); scrollTo(0, keep ? y : 0); settle(ui.tab + ui.date + (setup ? 's' : ''), page !== was);
+  if (ui.tab === 'food' && !setup) { if (ui.entered) soon(() => ui.tab === 'food' && paintFound()); else paintFound(); } F.forEach(f => f.after && !setup && f.after(ui.tab)); scrollTo(0, keep ? y : 0); settle(ui.tab + ui.date + (setup ? 's' : ''), page !== was);
 }
 let queued = false;
 store.onChange(why => { if (why === 'queued') { cloud && cloud.push(); return; } if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; if (ui.ob && (why === 'wipe' || (!ui.ob.edit && prof()))) ui.ob = null; if (!ui.ob) { render(true); celebrate(); goalsMet(); } }); });
@@ -430,7 +434,7 @@ const A = {
 /** Notes that went into the last copied prompt. A packet note can also hold the day and meal it was eaten. */
 function askedNotes() { let a = []; try { a = JSON.parse(ls.get('asked') || '[]'); } catch (e) {} const n = S.main.notes || {}; return (a.length ? a.map(i => n[i]) : Object.values(n)).filter(Boolean); }
 const waits = bc => Object.values(S.main.notes || {}).find(n => n && n.bc === bc && n.d && SLOT[n.m]);
-const H = { P, store, S, DEL, FOODS, byId, search, safeK, I, $, $$, esc, n0, n1, uid, qty, ls, buzz, feel, picUrl, ui, SLOT, niceDate, isToday, day, prof, goals, noK, waterByDoctor, target, targetFor, slot, nowSlot, save, look, toast, sheet, close, head, confetti, ring, tile, numIn, val, download, mine, allFoods, foodById, diet, entry, plateText, usuals, sumK, badgesHtml, proofCard, render, foodForm, readFood, stage, dark, A };
+const H = { soon, P, store, S, DEL, FOODS, byId, search, safeK, I, $, $$, esc, n0, n1, uid, qty, ls, buzz, feel, picUrl, ui, SLOT, niceDate, isToday, day, prof, goals, noK, waterByDoctor, target, targetFor, slot, nowSlot, save, look, toast, sheet, close, head, confetti, ring, tile, numIn, val, download, mine, allFoods, foodById, diet, entry, plateText, usuals, sumK, badgesHtml, proofCard, render, foodForm, readFood, stage, dark, A };
 F = [play, workouts, coach, progress, barcode, reminders, android].map(f => f(H)); F.forEach(f => Object.assign(A, f.actions));
 const walkList = () => { const w = Object.entries(day().walks || {}).filter(e => e[1]); return w.length ? `<div>${w.map(([id, x]) => `<div class="item"><span class="grow">${x.min} min walk</span><button class="icb soft" data-a="walkrm" data-k="walks" data-id="${id}" aria-label="Remove">${I('trash', 18)}</button></div>`).join('')}</div>` : ''; };
 

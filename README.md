@@ -61,13 +61,14 @@ The colours are at the top of `src/style.css`: two colourways, **Fresh** and **V
 ### Pictures and movement
 - `src/pics.js` draws the Indian dishes as small SVGs and finds the right picture for a dish from its id, name or group. `src/pics-data.js` holds fruit, snacks and medals from [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (© Microsoft Corporation, MIT licence). `tools/pics.mjs` makes that file again.
 - `src/scene.js` draws the sky and walker, the thali, the mountain, the water, the coach and the tape body. `src/motion.js` animates from the old values to the new ones after each drawing. `src/alive.css` has the loops.
-- `src/glass.css` has the glass and the spring. Real blur is used only on the menu, the top bar, sheets, messages and the panel that laps over each picture. Settings, Glass look turns it off.
+- `src/glass.css` has the glass and the spring. Real blur is used on the menu, and on a PC also on the top bar, sheets, messages and the panel that laps over each picture. Settings, Glass look turns it off.
 - Loops use only `transform` and `opacity`, pause off screen, and are all off when the phone asks for less motion.
 
 ### Moving parts
 Three small MIT libraries are bundled in: Motion (the 5 KB build, for springs), NumberFlow (rolling digits) and Bezier Easing (drawing curves). The rest is plain CSS and JavaScript in the spirit of dnd kit, Liquid Glass React, Animate UI, React Bits and Magic UI. No React. Licences are in `THIRD-PARTY.md`.
 - `src/flow.js`: `spring()`, rolling digits for anything with `data-n`, and the chart line that draws itself. The real number is always in the page, the rolling one lies over it.
-- `src/liquid.js`, `src/liquid.css`: the edge of the bottom bar bends what is behind it (Chrome and the Android app). If scrolling drops frames on a phone, it turns itself off and plain blur stays.
+- `src/liquid.js`, `src/liquid.css`: the glass edges, the lean under a finger, the sliding choices. Settings, Bending glass, makes the bottom bar bend what is behind it (off at first, it needs a fast phone).
+- Speed on a phone: only the bottom bar has real blur and the coloured background stands still. Blur is worked out again whenever anything behind it moves, so one moving layer under three blurred ones is the thing to avoid.
 - `src/sort.js`: drag a row by its handle, or use the arrow keys. Your order is kept in `fit.ord` and holds on other days too (`arrange` and `mergeOrder` in `src/moves.js`).
 - `src/cheer.js`: one short celebration per goal per day. Eating less is never celebrated.
 - With "reduce motion" on, all of this shows its end state at once.

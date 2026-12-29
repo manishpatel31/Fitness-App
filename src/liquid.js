@@ -1,9 +1,9 @@
 // Liquid glass: the edge of the bottom bar bends what is behind it, blocks give a little under a finger, the switch pill slides,
-// and a sheet can be pulled down. The bending needs a Chromium browser. Everywhere else it stays plain blurred glass.
+// and a sheet can be pulled down. The bending needs a Chromium browser. It is a choice in Settings. Without it the bar is plain blurred glass.
 import bezier from 'bezier-easing'; import { spring, calm, $$ } from './flow.js';
 
 const lens = bezier(.6, 0, .9, .35), EDGE = 13;
-let size = '', slow = false;
+let size = '', store = null;
 /** A picture that says, for each pixel of the bar, how far to look aside. Grey means straight through. */
 function lensMap(w, h, r) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), im = g.createImageData(w, h), d = im.data;
@@ -13,27 +13,21 @@ function lensMap(w, h, r) {
   }
   g.putImageData(im, 0, 0); return c.toDataURL();
 }
-const can = () => !slow && /Chrome\/\d/.test(navigator.userAgent) && !(navigator.deviceMemory && navigator.deviceMemory < 4) && !document.body.classList.contains('flat');
+/** Off unless it was asked for in Settings: it is beautiful, but it is the most work of all for a phone. */
+const can = () => !!store && store.get('lens') === '1' && /Chrome\/\d/.test(navigator.userAgent) && !(navigator.deviceMemory && navigator.deviceMemory < 4) && !document.body.classList.contains('flat');
 export function refract() {
   const nav = document.querySelector('.nav'), w = nav.offsetWidth, h = nav.offsetHeight, on = can() && innerWidth < 900 && w > 0; document.body.classList.toggle('lens', on); if (!on || size === w + 'x' + h) return; size = w + 'x' + h;
   let s = document.querySelector('#lens-svg'); if (!s) { s = document.createElement('div'); s.id = 'lens-svg'; document.body.appendChild(s); }
   s.innerHTML = `<svg width="0" height="0" aria-hidden="true"><filter id="lens" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage href="${lensMap(w, h, 28)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/><feGaussianBlur in="SourceGraphic" stdDeviation="2.200" result="b"/><feDisplacementMap in="b" in2="m" scale="46" xChannelSelector="R" yChannelSelector="G"/></filter></svg>`;
 }
-/** Watches the first scrolls. If the phone cannot keep up, the bending goes off and plain blur stays. */
-function watch(ls) {
-  if (ls.get('lens') === '0') { slow = true; return; } let n = 0, sum = 0, last = 0, busy = false;
-  const step = t => { if (!busy || slow) return; if (last && t - last < 200) { n++; sum += t - last; } last = t; if (n >= 150) { const ms = sum / n; n = sum = 0; if (ms > 24) { slow = true; ls.set('lens', '0'); refract(); return; } } requestAnimationFrame(step); }; let off = 0;
-  addEventListener('scroll', () => { clearTimeout(off); off = setTimeout(() => { busy = false; }, 140); if (!busy && document.body.classList.contains('lens')) { busy = true; last = 0; requestAnimationFrame(step); } }, { passive: true });
-}
-
 const at = {}, nameOf = s => s.getAttribute('aria-label') || (s.querySelector('[data-a]') || { dataset: {} }).dataset.a;
 /** Where each choice pill is right now, so that a quick second tap goes on from there. */
 export function holdSegs() { $$('.seg-on').forEach(p => { const s = p.parentNode, k = nameOf(s), a = p.getBoundingClientRect(); if (at[k] && a.width) at[k].x = a.left - s.getBoundingClientRect().left - s.clientLeft; }); }
 /** The dark pill in a row of choices slides from the old choice to the new one. */
 export function segs(root = document, still = false) {
-  $$('.seg', root).forEach(s => {
-    const b = s.querySelector('[aria-pressed=true]'), k = nameOf(s); let p = s.querySelector('.seg-on'); if (!b || !b.offsetWidth) { if (p) p.remove(); s.classList.remove('on'); return; }
-    if (!p) { p = document.createElement('i'); p.className = 'seg-on'; s.prepend(p); s.classList.add('on'); } const now = { x: b.offsetLeft, w: b.offsetWidth, s: s.offsetWidth }, was = at[k]; Object.assign(p.style, { left: now.x + 'px', top: b.offsetTop + 'px', width: now.w + 'px', height: b.offsetHeight + 'px' }); at[k] = now;
+  $$('.seg', root).map(s => { const b = s.querySelector('[aria-pressed=true]'); return [s, b && b.offsetWidth ? { x: b.offsetLeft, y: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight, s: s.offsetWidth } : null]; }).forEach(([s, now]) => {
+    const k = nameOf(s); let p = s.querySelector('.seg-on'); if (!now) { if (p) p.remove(); s.classList.remove('on'); return; }
+    if (!p) { p = document.createElement('i'); p.className = 'seg-on'; s.prepend(p); s.classList.add('on'); } const was = at[k]; Object.assign(p.style, { left: now.x + 'px', top: now.y + 'px', width: now.w + 'px', height: now.h + 'px' }); at[k] = now;
     if (!still && was && was.s === now.s && Math.abs(was.x - now.x) > 1) spring(p, { transform: [`translateX(${was.x - now.x}px)`, 'translateX(0px)'] }, { visualDuration: .28, bounce: .28 });
   });
 }
@@ -67,4 +61,4 @@ function pull(close) {
   const end = e => { if (!g) return; g = null; const stop = e.timeStamp - t > 90; if (stop) v = 0; const was = d.style.transform; d.getBoundingClientRect(); d.style.transition = ''; if (e.type === 'pointerup' && y > 24 && (y > 130 || v > 550)) { close(); d.style.transform = ''; } else { d.style.transform = ''; if (was) spring(d, { transform: [was, 'translateY(0px)'] }, { bounce: .3 }); } };
   d.addEventListener('pointerup', end); d.addEventListener('pointercancel', end);
 }
-export function startLiquid(ls, close) { watch(ls); press(); follow(); pull(close); let t = 0; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { segs(document, true); refract(); }, 120); }); }
+export function startLiquid(ls, close) { store = ls; refract(); press(); follow(); pull(close); let t = 0; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { segs(document, true); refract(); }, 120); }); }

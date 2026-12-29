@@ -9,8 +9,9 @@ export const near = (e, by = 60) => { const r = e.getBoundingClientRect(); retur
 const live = new WeakMap();
 /** Moves an element with a real spring, then leaves no style behind. o: visualDuration in seconds, bounce 0 to 1, velocity. */
 export function spring(e, frames, o = {}) {
-  if (!e || calm()) return null; const run = animate(e, frames, { type: physics, visualDuration: .3, bounce: .4, ...o }), me = {}; live.set(e, me);
-  run.then(() => { if (live.get(e) === me) for (const k in frames) e.style[k] = ''; }); return run;
+  if (!e) return null; const old = live.get(e); if (old) { live.delete(e); old.cancel(); for (const k in frames) e.style[k] = ''; } // Motion cannot take over from a move on something hidden
+  if (calm() || !e.getClientRects().length) return null; const run = animate(e, frames, { type: physics, visualDuration: .3, bounce: .4, ...o }); live.set(e, run);
+  run.then(() => { if (live.get(e) === run) { live.delete(e); for (const k in frames) e.style[k] = ''; } }); return run;
 }
 
 const text = e => [...e.childNodes].find(x => x.nodeType === 3 && x.data.trim());

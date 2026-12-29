@@ -63,8 +63,10 @@ export function milestone(startKg, goalKg) { return r1(Math.max(startKg * 0.95, 
 export function today(now = new Date()) { const d = new Date(now.getTime() - 3 * 3600e3); return iso(d); }
 export const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 export const toDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12); };
-export const addDays = (s, n) => { const d = toDate(s); d.setDate(d.getDate() + n); return iso(d); };
-export const dayGap = (a, b) => Math.round((toDate(b) - toDate(a)) / 864e5);
+/** Days since 1970 for a date, remembered: the charts and averages ask for the same few hundred dates over and over. */
+const dayNos = new Map(), dayNo = s => { let n = dayNos.get(s); if (n === undefined) { const [y, m, d] = s.split('-').map(Number); n = Math.round(Date.UTC(y, m - 1, d) / 864e5); if (dayNos.size > 5000) dayNos.clear(); dayNos.set(s, n); } return n; };
+export const addDays = (s, n) => new Date((dayNo(s) + n) * 864e5).toISOString().slice(0, 10);
+export const dayGap = (a, b) => dayNo(b) - dayNo(a);
 
 // ---------- one day ----------
 export const MEALS = ['b', 'l', 's', 'd'];
