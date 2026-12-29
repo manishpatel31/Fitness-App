@@ -51,7 +51,7 @@ export default H => {
         const n = $('#pk-n').value.trim(), q = $('#pk-q').value.trim(); if (n.length < 3) { $('#pk-e').textContent = 'Please write what it is. An AI cannot tell from the number alone.'; return; }
         store.main({ ['notes.' + id(cur.code)]: { x: q ? n + ', I had ' + q : n, bc: cur.code, t: Date.now(), ...($('#pk-m').checked ? { d: ui.date, m: slot() } : {}) } }); close(); toast('Saved in your food notebook');
       },
-      pklabel() { const own = cur.own && mine().find(f => f.id === cur.own), n = $('#pk-n') ? $('#pk-n').value.trim() : cur.n || (note(cur.code) || {}).x || ''; sheet(foodForm(own ? { n: own.n, u: own.u } : { n: n.slice(0, 60) }, 'From the label') + `<button class="btn big" data-a="pklabelok">Save and add to ${meal()}</button>`); },
+      pklabel() { const own = cur.own && mine().find(f => f.id === cur.own), n = $('#pk-n') ? $('#pk-n').value.trim() : cur.n || (note(cur.code) || {}).x || ''; sheet(foodForm(own ? { n: own.n, u: own.u, pic: own.pic, bc: own.bc } : { n: n.slice(0, 60), bc: cur.code }, 'From the label') + `<button class="btn big" data-a="pklabelok">Save and add to ${meal()}</button>`); },
       pklabelok() { const f = readFood(); if (!f) return; const key = cur.own || id(cur.code), o = { ...f, bc: cur.code, diet: cur.diet || 'v' }; store.main({ ['foods.' + key]: o, ...(note(cur.code) ? { ['notes.' + id(cur.code)]: H.DEL } : {}) }); save({ ['food.' + uid('f')]: entry({ ...o, id: key, g: 'mine' }, 1, slot()) }); close(); toast(f.n + ' added'); },
     },
   };

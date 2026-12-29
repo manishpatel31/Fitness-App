@@ -98,3 +98,12 @@ test('goals of the day are cheered once each, and eating less never is', async (
   assert.deepEqual(r({ food: f(600, ['b', 'l', 'd']) }), ['food']); assert.deepEqual(r({ food: f(600, ['b', 'l', 'd']) }, { noK: true }), []); assert.deepEqual(r({ food: f(300, ['b', 'l', 'd']) }), []); assert.deepEqual(r({ food: f(900, ['b', 'l']) }), []);
   const y = { water: 2 }; assert.deepEqual(r(y, {}, { [now]: y, '2026-12-29': y }), ['streak']); assert.deepEqual(r({}, {}, { '2026-12-28': y, '2026-12-29': y }), []);
 });
+test('every dish gets a picture: by name, from an AI answer, or in its own colours', async () => {
+  const { picOf, cleanPic, picUrl, ownDish, DISHES, LOOK } = await import('../src/pics.js'), of = n => picOf({ id: 'm1x', n });
+  for (const [n, p] of [['Khaman dhokla', 'dhokla'], ['Dahi vada', 'dahivada'], ['Gulab jamun', 'gulabjamun'], ['Banana shake', 'shake'], ['Banana', 'banana'], ['Tacos', 'taco'], ['Vada pav', 'burger'], ['Zxqv', 'plate']]) assert.equal(of(n), p, n);
+  assert.equal(picOf(byId.gulabjamun || FOODS.find(f => /gulab/i.test(f.n))), 'gulabjamun'); assert.equal(cleanPic(' Dhokla '), 'dhokla'); assert.equal(cleanPic('Squares #F2C230, #3E9B3A'), 'squares #f2c230 #3e9b3a');
+  for (const x of ['trophy', 'plate', 'constructor #aabbcc', 'balls red', 'balls #aabbcc"/><script>', null, {}, 7]) assert.equal(cleanPic(x), '', String(x));
+  assert.ok(picUrl('balls #aabbcc').length > 300 && picUrl('balls #aabbcc') !== picUrl('balls #112233') && !/NaN|undefined/.test(decodeURIComponent(picUrl('rolls #aabbcc #000000')))); assert.ok(DISHES.includes('dhokla') && LOOK.includes('dhokla') && buildPrompt(['x'], 'v').includes(LOOK));
+  const f = parseAnswer(JSON.stringify({ foods: [{ name: 'Zxqv', kcal: 100, picture: 'balls #aabbcc #112233' }, { name: 'B', kcal: 100, picture: '<img>' }] })).foods; assert.equal(picOf({ id: 'm2', ...f[0] }), 'balls #aabbcc #112233'); assert.ok(!('pic' in f[1]));
+  ownDish(id => id === 'm9' ? { pic: 'dhokla' } : null); assert.equal(picOf({ id: 'f1', fid: 'm9', n: 'Zxqv' }), 'dhokla'); ownDish(() => null);
+});

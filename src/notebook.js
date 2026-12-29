@@ -1,5 +1,5 @@
 // The food notebook: jot dishes, copy one prompt for Claude (or any AI), paste the answer back.
-import { safeK } from './foods.js'; import { cleanCode } from './packet.js';
+import { safeK } from './foods.js'; import { cleanCode } from './packet.js'; import { cleanPic, LOOK } from './pics.js';
 /** Notes are { x: text, bc: barcode if it is a packet }. */
 export function buildPrompt(list, diet) {
   const notes = list.map(n => typeof n === 'string' ? { x: n } : n), packs = notes.some(n => n.bc);
@@ -16,9 +16,10 @@ Notes with a barcode are packets from a shop, sold in India. Look that exact pro
 
 Reply with ONLY this JSON, no other words:
 {"halfstep":1,
- "foods":[{"name":"Sattu paratha","hindi":"सत्तू पराठा","portion":"1 medium, 110 g","kcal":300,"protein":8,"diet":"veg","oily":true}${packs ? ',\n  {"name":"Brand and product","hindi":"","portion":"1 pack, 40 g","kcal":210,"protein":3,"diet":"veg","oily":false,"barcode":"' + notes.find(n => n.bc).bc + '"}' : ''}],
+ "foods":[{"name":"Sattu paratha","hindi":"सत्तू पराठा","portion":"1 medium, 110 g","kcal":300,"protein":8,"diet":"veg","oily":true,"picture":"paratha"}${packs ? ',\n  {"name":"Brand and product","hindi":"","portion":"1 pack, 40 g","kcal":210,"protein":3,"diet":"veg","oily":false,"picture":"packet","barcode":"' + notes.find(n => n.bc).bc + '"}' : ''}],
  "meals":[{"name":"My usual breakfast","when":"breakfast","items":[{"name":"Sattu paratha","qty":2}]}]}
-"diet" is "veg", "egg" or "nonveg". "when" is "breakfast", "lunch", "snack" or "dinner". Leave "meals" as [] if there are none.`;
+"diet" is "veg", "egg" or "nonveg". "when" is "breakfast", "lunch", "snack" or "dinner". Leave "meals" as [] if there are none.
+${LOOK}`;
 }
 const clip = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 const num = (v, max) => { const n = typeof v === 'number' ? v : parseFloat(v); return isFinite(n) && n >= 0 && n <= max ? n : null; };
@@ -30,7 +31,7 @@ export function parseAnswer(text) {
   const foods = (Array.isArray(j.foods) ? j.foods : []).slice(0, 100).map(f => {
     const n = clip(f && f.name, 60), k = num(f && f.kcal, 2500), p = num(f && f.protein, 200);
     if (!n || k === null) return null;
-    const bc = cleanCode(f.barcode); return { ...(bc ? { bc } : {}), n, hi: clip(f.hindi, 60), u: clip(f.portion, 40) || '1 portion', k: safeK(k), p: p === null ? 0 : Math.round(p * 10) / 10, diet: /non/i.test(f.diet) ? 'n' : /egg/i.test(f.diet) ? 'e' : 'v', oil: f.oily === true };
+    const bc = cleanCode(f.barcode), pic = cleanPic(f.picture); return { ...(bc ? { bc } : {}), ...(pic ? { pic } : {}), n, hi: clip(f.hindi, 60), u: clip(f.portion, 40) || '1 portion', k: safeK(k), p: p === null ? 0 : Math.round(p * 10) / 10, diet: /non/i.test(f.diet) ? 'n' : /egg/i.test(f.diet) ? 'e' : 'v', oil: f.oily === true };
   }).filter(Boolean);
   const W = { breakfast: 'b', lunch: 'l', snack: 's', dinner: 'd' };
   const meals = (Array.isArray(j.meals) ? j.meals : []).slice(0, 30).map(m => {

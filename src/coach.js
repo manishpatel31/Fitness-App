@@ -4,7 +4,7 @@ import { danger, advice, calls, gentle, screen, scolds, langOf } from './safety.
 import { mentioned } from './foods.js';
 import { summary, chatPrompt, review, reviewPrompt, parseReview, morningPrompt, estimatePrompt, parseEstimate, format, clip } from './coach-core.js';
 
-import { beat, coachFace } from './scene.js';
+import { beat, coachFace, foodPic } from './scene.js';
 export default H => {
   const { P, S, DEL, store, I, $, esc, n0, n1, uid, qty, ls, ui, SLOT, prof, goals, noK, target, slot, day, save, toast, sheet, close, head, diet, entry, render, A } = H;
   const cfg = () => readCfg(ls.get('ai')), keep = c => ls.set('ai', JSON.stringify(c)), KEEP = 30;
@@ -74,7 +74,7 @@ export default H => {
 
   // ---------- typed meal ----------
   const estForm = (t, m = '') => sheet(`${head('Estimate a meal', 'Type it as you would say it.')}<textarea class="in" id="co-et" maxlength="300" style="min-height:84px" placeholder="2 roti, thoda paneer, half plate chowmein" aria-label="What you ate" data-focus>${esc(t)}</textarea><div class="err" id="co-ee" role="alert">${esc(m)}</div><button class="btn big" data-a="coEstGo"${st.busy === 'est' ? ' disabled' : ''}>${st.busy === 'est' ? 'Working it out…' : 'Estimate'}</button><div class="soft sm">Only this text and your veg or non-veg choice are sent.</div>`);
-  const estList = () => sheet(`${head('Check and add', noK() ? 'Fix the portions if needed.' : 'An estimate, with 10% added to be safe. Fix anything.')}<div>${st.est.map((f, i) => `<div class="co-e"><div class="row"><input type="checkbox" class="tickbox" checked id="ec${i}" aria-label="Add ${esc(f.n)}"><input class="in" id="en${i}" maxlength="60" value="${esc(f.n)}" aria-label="Dish name"></div><div class="row sm soft"><span class="grow">${esc(f.u)}</span><label>Qty<input class="in" id="eq${i}" inputmode="decimal" value="${f.q}"></label><label class="kc">kcal each<input class="in" id="ek${i}" inputmode="numeric" value="${f.k}"></label></div></div>`).join('')}</div><label class="row" style="min-height:44px"><input type="checkbox" class="tickbox" id="em">Also keep in My dishes</label><div class="err" id="co-ee" role="alert"></div><button class="btn big" data-a="coEstAdd">Add to ${SLOT[slot()].toLowerCase()}</button>`);
+  const estList = () => sheet(`${head('Check and add', noK() ? 'Fix the portions if needed.' : 'An estimate, with 10% added to be safe. Fix anything.')}<div>${st.est.map((f, i) => `<div class="co-e"><div class="row"><input type="checkbox" class="tickbox" checked id="ec${i}" aria-label="Add ${esc(f.n)}">${foodPic(f, 40)}<input class="in" id="en${i}" maxlength="60" value="${esc(f.n)}" aria-label="Dish name"></div><div class="row sm soft"><span class="grow">${esc(f.u)}</span><label>Qty<input class="in" id="eq${i}" inputmode="decimal" value="${f.q}"></label><label class="kc">kcal each<input class="in" id="ek${i}" inputmode="numeric" value="${f.k}"></label></div></div>`).join('')}</div><label class="row" style="min-height:44px"><input type="checkbox" class="tickbox" id="em">Also keep in My dishes</label><div class="err" id="co-ee" role="alert"></div><button class="btn big" data-a="coEstAdd">Add to ${SLOT[slot()].toLowerCase()}</button>`);
   const numOf = (id, lo, hi) => { const v = parseFloat(String($(id).value).replace(/,/g, '.')); return v >= lo && v <= hi ? v : null; };
 
   // ---------- settings ----------
@@ -111,7 +111,7 @@ export default H => {
     },
     coEstAdd() {
       const m = slot(), d = ui.date, f = {}, mine = {}, ids = [], own = $('#em').checked; let bad = false;
-      st.est.forEach((x, i) => { if (!$('#ec' + i).checked) return; const n = clip($('#en' + i).value, 60), q = numOf('#eq' + i, 0.1, 50), k = numOf('#ek' + i, 0, 3000); if (!n || q === null || k === null) { bad = true; return; } const mid = own ? uid('m') + i : '', o = { n, u: x.u, k: Math.round(k), p: x.p, diet: x.diet, oil: x.oil }, id = uid('f') + i; ids.push(id); if (own) mine['foods.' + mid] = o; f['food.' + id] = { ...entry({ ...o, id: mid }, q, m), src: own ? 'mine' : 'ai', t: Date.now() + i }; });
+      st.est.forEach((x, i) => { if (!$('#ec' + i).checked) return; const n = clip($('#en' + i).value, 60), q = numOf('#eq' + i, 0.1, 50), k = numOf('#ek' + i, 0, 3000); if (!n || q === null || k === null) { bad = true; return; } const mid = own ? uid('m') + i : '', o = { n, u: x.u, k: Math.round(k), p: x.p, diet: x.diet, oil: x.oil, ...(x.pic ? { pic: x.pic } : {}) }, id = uid('f') + i; ids.push(id); if (own) mine['foods.' + mid] = o; f['food.' + id] = { ...entry({ ...o, id: mid }, q, m), src: own ? 'mine' : 'ai', t: Date.now() + i }; });
       if (bad) { $('#co-ee').textContent = 'Check the names and numbers. Quantity up to 50, kcal up to 3,000.'; return; } if (!ids.length) { $('#co-ee').textContent = 'Tick at least one dish.'; return; }
       if (own) store.main(mine); save(f, d); st.est = null; ui.q = ''; const i = $('#q'); if (i) i.value = ''; close(); toast(`Added to ${SLOT[m].toLowerCase()}`, 'Undo', () => save(Object.fromEntries(ids.map(i => ['food.' + i, DEL])), d));
     },
