@@ -107,3 +107,23 @@ test('every dish gets a picture: by name, from an AI answer, or in its own colou
   const f = parseAnswer(JSON.stringify({ foods: [{ name: 'Zxqv', kcal: 100, picture: 'balls #aabbcc #112233' }, { name: 'B', kcal: 100, picture: '<img>' }] })).foods; assert.equal(picOf({ id: 'm2', ...f[0] }), 'balls #aabbcc #112233'); assert.ok(!('pic' in f[1]));
   ownDish(id => id === 'm9' ? { pic: 'dhokla' } : null); assert.equal(picOf({ id: 'f1', fid: 'm9', n: 'Zxqv' }), 'dhokla'); ownDish(() => null);
 });
+test('the long walk: steps become kilometres on the real road, and the day of each arrival is known', async () => {
+  const R = await import('../src/route.js'), pl = await import('../src/places.js'), { NAMES } = await import('../src/pics.js'), D = i => P.addDays('2026-12-01', i), st = v => ({ steps: { manual: { v, t: 1 } } });
+  R.STOPS.forEach((s, i) => { assert.ok(i === 0 || s.km > R.STOPS[i - 1].km, s.n); assert.ok(pl.has(s.id) && NAMES.includes(s.p) && s.t.length < 260, s.n); assert.ok(!/NaN|undefined/.test(decodeURIComponent(pl.postcard(s.id))), s.n); });
+  let j = R.journey({}, D(0), 172); assert.equal(j.steps, 0); assert.equal(j.next.id, 'golghar');
+  const days = Object.fromEntries(Array.from({ length: 5 }, (_, i) => [D(i), st(5000)])); days[D(9)] = st(99999); j = R.journey(days, D(4), 172);   // tomorrow does not count
+  assert.equal(j.steps, 25000); assert.ok(Math.abs(j.km - 17.8) < .1, String(j.km)); assert.equal(j.last.id, 'sahib'); assert.equal(j.next.id, 'fatuha'); assert.equal(j.at.golghar, D(0)); assert.equal(j.at.sahib, D(2)); assert.ok(j.part > .5 && j.part < .6);
+  assert.equal(R.journey({ [D(0)]: st(9e6) }, D(0), 172).next, null); assert.equal(R.pace(days, D(5), 4000), 5000); assert.equal(R.pace({}, D(5), 4000), 4000); assert.equal(R.daysTo(104, 5000, 172), 30); assert.ok(R.daysTo(5, 0, 172) < 30);
+});
+test('the ghost: the same weekday last week, at this hour, and never a scolding', async () => {
+  const R = await import('../src/route.js'), now = '2026-12-29', st = v => ({ steps: { manual: { v, t: 1 } } }); assert.equal(R.ghost({}, now, 12), null);
+  let g = R.ghost({ '2026-12-22': st(8000), '2026-12-28': st(2000) }, now, 14); assert.deepEqual([g.total, g.now, g.same], [8000, 4000, true]); g = R.ghost({ '2026-12-28': st(2000), '2026-12-27': st(4000) }, now, 22); assert.deepEqual([g.total, g.now, g.same], [3000, 3000, false]); assert.equal(R.ghost({ '2026-12-28': st(2000) }, now, 5).now, 0);
+  g = { total: 8000, now: 4000, same: true }; assert.equal(R.race(8000, g, 14, 'last Tuesday')[0], 'won'); assert.match(R.race(5200, g, 14, 'last Tuesday')[1], /1,200 steps ahead of your ghost/); assert.match(R.race(3200, g, 14, 'x')[2], /about 8 minutes/); assert.match(R.race(100, g, 14, 'x')[2], /No need to catch it/); assert.match(R.race(3200, g, 21.5, 'x')[2], /Rest is fine/);
+});
+test('the shelf fills with the average, and nothing is ever taken off it', async () => {
+  const { shelf, THINGS, thingUrl } = await import('../src/shelf.js'), w = l => Object.fromEntries(l.map((v, i) => [P.addDays('2026-10-01', i * 7), { weight: { v, t: 1 } }]));
+  THINGS.forEach((t, i) => { assert.ok(!i || t.kg > THINGS[i - 1].kg); assert.ok(!/NaN|undefined/.test(decodeURIComponent(thingUrl(t)))); });
+  let s = shelf({}, 84); assert.equal(s.on.length, 0); assert.equal(s.next.kg, .5); s = shelf(w([84, 83.4, 82.4, 81]), 84); assert.deepEqual(s.on.map(t => t.kg), [.5, 1, 1.5, 2, 3]); assert.equal(s.on[4].d, '2026-10-22'); assert.equal(s.next.kg, 4);
+  s = shelf(w([84, 81, 83.8]), 84); assert.equal(s.on.length, 5); assert.ok(s.now < .3); assert.equal(shelf(w([84, 86]), 84).on.length, 0);
+  assert.equal(shelf({ '2026-10-01': { weight: { v: 84 } }, '2026-10-02': { weight: { v: 82 } } }, 84).on.length, 2);   // one low day counts only as the average
+});

@@ -80,6 +80,11 @@ Three small MIT libraries are bundled in: Motion (the 5 KB build, for springs), 
 - `src/play.js` holds the fidget box, the plate that spins and ten hidden surprises (`EGGS`). What was found is kept on the device only.
 - `feast()` in `src/scene.js` lists the special days: fireworks at New Year and Diwali (add the next Diwali dates there), the tricolour on 26 January and 15 August.
 
+### The long walk, the ghost and the shelf
+- **The long walk** (`src/route.js`, `src/places.js`): every saved step moves you along a real route from Patna to Nainital, 21 places. Kilometres are steps × height × 0.414, road distances are rounded. It is worked out from the saved days each time, so it needs no storage of its own; only "already told" marks (`seen.pc_…`, `seen.sh_…`) are saved.
+- **The ghost**: the same weekday one week ago (or the average of the last 7 days), spread evenly between 6:00 and 22:00. The app does not save steps by the hour, so its place during the day is an estimate; its total is real.
+- **The shelf** (`src/shelf.js`): everyday things as heavy as the weight lost, by the 7-day average. Nothing is ever taken off it. With an eating disorder history there is no ghost and no shelf, and when weight falls too fast the next thing is not shown.
+
 ## Safety rules in the code (`src/plan.js`)
 - At most 500 kcal, 20% of what you burn, or 0.75% of body weight a week, whichever is gentlest. Never under 1,500 kcal (men) or 1,200 (women).
 - No goal below BMI 20. At the goal, the target switches to keeping the weight.
@@ -96,4 +101,4 @@ Three small MIT libraries are bundled in: Motion (the 5 KB build, for springs), 
 ```bash
 npm install && npm run build && npm test
 ```
-Browser tests: `node test/look.browser.cjs`, `test/play.browser.cjs`, `test/coach.browser.cjs`, `test/progress.browser.cjs`, `test/workouts.browser.cjs`, `test/flow.browser.cjs` and `test/android.browser.cjs` need only Playwright. `node test/browser.test.cjs` also needs the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).
+Browser tests: `node test/look.browser.cjs`, `test/play.browser.cjs`, `test/coach.browser.cjs`, `test/progress.browser.cjs`, `test/workouts.browser.cjs`, `test/flow.browser.cjs`, `test/road.browser.cjs` and `test/android.browser.cjs` need only Playwright. `node test/browser.test.cjs` also needs the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).

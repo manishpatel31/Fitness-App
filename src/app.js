@@ -7,7 +7,7 @@ import { FIREBASE_CONFIG } from './config.js';
 import workouts from './workouts.js';
 import coach from './coach.js';
 import progress from './progress.js';
-import reminders from './reminders.js'; import barcode from './barcode.js'; import * as Sc from './scene.js'; import { pic, foodPic, picOf, ownDish, cleanPic, DISHES } from './pics.js'; import { hold, settle, fly, again, start as startMotion } from './motion.js'; import { feel, buzz } from './feel.js'; import { segs } from './liquid.js'; import { paint } from './morph.js'; import { look as lookWins, reached } from './cheer.js'; import play from './play.js'; import { picUrl } from './pics.js';
+import reminders from './reminders.js'; import road from './road.js'; import barcode from './barcode.js'; import * as Sc from './scene.js'; import { pic, foodPic, picOf, ownDish, cleanPic, DISHES } from './pics.js'; import { hold, settle, fly, again, start as startMotion } from './motion.js'; import { feel, buzz } from './feel.js'; import { segs } from './liquid.js'; import { paint } from './morph.js'; import { look as lookWins, reached } from './cheer.js'; import play from './play.js'; import { picUrl } from './pics.js';
 import android from './android.js';
 const { S, DEL } = store;
 
@@ -202,10 +202,10 @@ const stage = (back, c, inner, cls = '') => `<header class="stage ${cls}" data-t
 function vToday() {
   const d = day(), t = targetFor(ui.date), st = P.stats(S.days, P.today(), goals(), mine().length), pr0 = isToday() ? P.proof(S.days, ui.date) : null, pr = pr0 && noK() ? (x => x.length ? x : null)(pr0.filter(x => x[0] !== 'Weight')) : pr0;
   const h = new Date().getHours() + new Date().getMinutes() / 60;
-  return `<div class="stack">${stage(Sc.landscape(h, dark(), P.stepsOf(d).v / goals().steps), Sc.sky(h, dark()), `<span class="eye">${isToday() ? niceDate(ui.date, true) : 'Editing a past day'}</span><h1>${headline(d)}</h1>${isToday() ? `<div class="soft">${esc(over('checkin', () => P.checkin(S.days, ui.date, t), t))}</div>` : `<button class="btn" data-a="backtoday">Back to today</button>`}`, 'day')}${weekStrip()}
+  return `<div class="stack">${stage(Sc.landscape(h, dark(), P.stepsOf(d).v / goals().steps, over('roadScene', () => ({}), d)), Sc.sky(h, dark()), `<span class="eye">${isToday() ? niceDate(ui.date, true) : 'Editing a past day'}</span><h1>${headline(d)}</h1>${isToday() ? `<div class="soft">${esc(over('checkin', () => P.checkin(S.days, ui.date, t), t))}</div>` : `<button class="btn" data-a="backtoday">Back to today</button>`}`, 'day')}${weekStrip()}
   ${isToday() ? planNotes(t) + part('today', d) : ''}
   <div class="g3 stack">${kcalCard(d)}<div class="stack only-pc" style="flex-direction:column">${eatenCard(d)}${pr ? proofCard(pr) : ''}</div><div class="stack only-pc" style="flex-direction:column">${halfCard(d)}${streakCard(st)}</div></div>
-  ${tiles(d)}<div class="stack only-ph">${streakCard(st)}${pr ? proofCard(pr) : ''}</div>${over('fidgetRow', () => '')}</div>`;
+  ${part('roadCard', d)}${tiles(d)}<div class="stack only-ph">${streakCard(st)}${pr ? proofCard(pr) : ''}</div>${over('fidgetRow', () => '')}</div>`;
 }
 const proofCard = pr => `<section class="card"><span class="eye">Proof it is working</span>${pr.slice(0, 2).map(([a, b]) => `<div class="col"><b>${a}</b><div class="soft">${b}</div></div>`).join('')}</section>`;
 
@@ -317,7 +317,7 @@ function readConfig(t) {
 
 // ---------- celebrate new levels and badges once ----------
 /** A goal reached today, by your own tap or by steps from the phone, gets one short celebration. */
-function goalsMet() { if (!prof() || ui.ob) return; const now = P.today(); lookWins(ls, now, reached(P, S.days, S.days[now] || {}, now, goals(), targetFor(now), { noWater: waterByDoctor(), noK: noK() }), feel); }
+function goalsMet() { if (!prof() || ui.ob) return; const now = P.today(); lookWins(ls, now, [...reached(P, S.days, S.days[now] || {}, now, goals(), targetFor(now), { noWater: waterByDoctor(), noK: noK() }), ...F.flatMap(f => f.wins ? f.wins() : [])], feel); F.forEach(f => f.met && f.met()); }
 let partyT = 0;
 function celebrate() {
   if (!prof() || !Object.keys(S.days).length) return;
@@ -437,8 +437,8 @@ const A = {
 /** Notes that went into the last copied prompt. A packet note can also hold the day and meal it was eaten. */
 function askedNotes() { let a = []; try { a = JSON.parse(ls.get('asked') || '[]'); } catch (e) {} const n = S.main.notes || {}; return (a.length ? a.map(i => n[i]) : Object.values(n)).filter(Boolean); }
 const waits = bc => Object.values(S.main.notes || {}).find(n => n && n.bc === bc && n.d && SLOT[n.m]);
-const H = { soon, P, store, S, DEL, FOODS, byId, search, safeK, I, $, $$, esc, n0, n1, uid, qty, ls, buzz, feel, picUrl, ui, SLOT, niceDate, isToday, day, prof, goals, noK, waterByDoctor, target, targetFor, slot, nowSlot, save, look, toast, sheet, close, head, confetti, ring, tile, numIn, val, download, mine, allFoods, foodById, diet, entry, plateText, usuals, sumK, badgesHtml, proofCard, render, foodForm, readFood, stage, dark, A };
-F = [play, workouts, coach, progress, barcode, reminders, android].map(f => f(H)); F.forEach(f => Object.assign(A, f.actions));
+const H = { soon, P, store, S, DEL, FOODS, byId, search, safeK, I, $, $$, esc, n0, n1, uid, qty, ls, buzz, feel, picUrl, ui, SLOT, niceDate, isToday, day, prof, goals, noK, waterByDoctor, target, targetFor, slot, nowSlot, save, look, toast, sheet, close, head, confetti, ring, tile, numIn, val, download, mine, allFoods, foodById, diet, entry, plateText, usuals, sumK, badgesHtml, proofCard, render, foodForm, readFood, stage, dark, part, A };
+F = [play, workouts, coach, progress, barcode, reminders, android, road].map(f => f(H)); F.forEach(f => Object.assign(A, f.actions));
 const walkList = () => { const w = Object.entries(day().walks || {}).filter(e => e[1]); return w.length ? `<div>${w.map(([id, x]) => `<div class="item"><span class="grow">${x.min} min walk</span><button class="icb soft" data-a="walkrm" data-k="walks" data-id="${id}" aria-label="Remove">${I('trash', 18)}</button></div>`).join('')}</div>` : ''; };
 
 // what each button sounds like. null: the action decides, for example only after the number is right.
