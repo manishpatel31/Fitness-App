@@ -91,3 +91,10 @@ test('packets in the notebook: prompt asks for the barcode, answer keeps or rega
   assert.equal(giveCodes(f([{ name: 'Aloo Bhujia', kcal: 250 }]), notes)[0].bc, '8901491101837'); assert.deepEqual(giveCodes(f([{ name: 'दाल', kcal: 90 }, { name: 'भुजिया', kcal: 250 }]), notes).map(x => x.bc), [undefined, '8901491101837']);
   assert.deepEqual(giveCodes(f([{ name: 'दाल', kcal: 90 }]), notes).map(x => x.bc), [undefined]); assert.equal(giveCodes(f([{ name: 'Other', kcal: 9, barcode: '5449000000996' }]), [notes[0]])[0].bc, undefined);
 });
+
+test('goals of the day are cheered once each, and eating less never is', async () => {
+  const { reached } = await import('../src/cheer.js'), now = '2026-12-30', f = (k, ms) => Object.fromEntries(ms.map((m, i) => ['x' + i, { n: 'a', u: '1', k, p: 1, m, q: 1, t: 1 }])), t = { kcal: 1800, lo: 1700, hi: 1900 }, g = { water: 8, steps: 5000 }, r = (d, o, days = { [now]: d }) => reached(P, days, d, now, g, t, o).map(x => x[0]);
+  assert.deepEqual(r({}), []); assert.deepEqual(r({ water: 8 }), ['water']); assert.deepEqual(r({ water: 8 }, { noWater: true }), []); assert.deepEqual(r({ steps: { manual: { v: 5000, t: 1 } } }), ['steps']);
+  assert.deepEqual(r({ food: f(600, ['b', 'l', 'd']) }), ['food']); assert.deepEqual(r({ food: f(600, ['b', 'l', 'd']) }, { noK: true }), []); assert.deepEqual(r({ food: f(300, ['b', 'l', 'd']) }), []); assert.deepEqual(r({ food: f(900, ['b', 'l']) }), []);
+  const y = { water: 2 }; assert.deepEqual(r(y, {}, { [now]: y, '2026-12-29': y }), ['streak']); assert.deepEqual(r({}, {}, { '2026-12-28': y, '2026-12-29': y }), []);
+});

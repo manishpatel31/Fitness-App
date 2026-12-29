@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { MOVES, moveById, buildPlan, allowed, easierMove, afterSession, clampLevel, frameAt, drawMove, careText, FIT } from '../src/moves.js';
+import { arrange, mergeOrder, repsIn, MOVES, moveById, buildPlan, allowed, easierMove, afterSession, clampLevel, frameAt, drawMove, careText, FIT } from '../src/moves.js';
 const INJ = ['knee', 'back', 'neck', 'shoulder', 'ankle', 'wrist'], sets = Array.from({ length: 64 }, (_, i) => INJ.filter((_, b) => i >> b & 1)), CONDS = [[], ['pregnant'], ['heart'], ['eating'], ['bp'], ['pregnant', 'heart', 'eating', 'bp', 'diabetes']];
 
 test('every plan fits the time, suits the body and has a warm-up and cool-down', () => {
@@ -28,3 +28,11 @@ test('every move is complete and its figure stays whole', () => {
   for (const m of MOVES) { assert.ok(m.tips.length >= 2 && m.tips.length <= 3 && m.bad && m.ez, m.id); if (m.easier) assert.ok(moveById[m.easier].d < m.d || !moveById[m.easier].imp, m.id); assert.ok(m.d === 1 || m.easier, m.id); assert.doesNotMatch(m.name + m.tips.join() + m.bad + m.ez, /\u2014/); assert.doesNotMatch(drawMove(m, .3), /NaN|undefined/);
     for (let i = 0; i < 24; i++) { const b = frameAt(m, i / 24); for (const k of ['L', 'R', 'l', 'r']) { assert.ok(b[k].miss < 1.2, `${m.id} ${k} cannot reach at ${i}: ${b[k].miss}`); for (const q of [b[k].mid, b[k].end]) assert.ok(q[0] > 1 && q[0] < 119 && q[1] > -7 && q[1] < 94.5, `${m.id} ${k} off the picture at ${i}: ${q}`); } } }
 });
+
+test('your own order holds in every round, on other days too, and never loses a move', () => {
+  const p = date => buildPlan({ inj: [], cond: [], level: 3, min: 20, low: true, date }), main = pl => pl.steps.filter(s => s.part === 'main' && s.round === 1).map(s => s.id), days = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01']; let ord = null;
+  for (const d of days) { const base = p(d), want = main(base).reverse(); ord = mergeOrder(ord, want); const q = arrange(base, ord); assert.deepEqual(main(q), want); assert.equal(new Set(ord).size, ord.length);
+    assert.equal(q.total, base.total); assert.deepEqual(q.steps.map(s => s.id).sort(), base.steps.map(s => s.id).sort()); assert.deepEqual(q.steps.map(s => s.part + s.round), base.steps.map(s => s.part + s.round)); for (let r = 1; r <= q.rounds; r++) assert.deepEqual(q.steps.filter(s => s.part === 'main' && s.round === r).map(s => s.id), want); }
+  const b = p('2026-12-28'); assert.equal(arrange(b, null), b); assert.equal(arrange(b, ['gone']), b); assert.deepEqual(mergeOrder(['squat', 'lunge', 'bridge'], ['bridge', 'squat']), ['bridge', 'lunge', 'squat']);
+});
+test('repetitions are only guessed for moves that repeat', () => { for (const m of MOVES) { const n = repsIn(m, 40); assert.ok(Number.isInteger(n) && n >= 0 && n <= 60, m.id + n); } assert.ok(repsIn(moveById.squat, 40) >= 5); });

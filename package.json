@@ -7,7 +7,10 @@
     "test": "node --test test/*.test.mjs"
   },
   "devDependencies": {
+    "bezier-easing": "^3.2.0",
     "esbuild": "^0.28.2",
-    "firebase": "^13.5.1"
+    "firebase": "^13.5.1",
+    "motion": "^15.0.3",
+    "number-flow": "^0.6.2"
   }
 }

@@ -1,9 +1,9 @@
 // Progress tab: weight trend, day by day charts, this week against last week, body measurements, days list, badges.
 import * as M from './measure.js';
 
-import { mountain, donut, tapeBody, landscape, sky } from './scene.js'; import { foodPic, picOf } from './pics.js';
+import { mountain, donut, tapeBody, landscape, sky } from './scene.js'; import { foodPic, picOf } from './pics.js'; import { drawLine } from './flow.js'; import { segs, holdSegs } from './liquid.js';
 export default H => {
-  const { P, S, DEL, I, $, $$, esc, n0, n1, ls, ui, prof, goals, noK, waterByDoctor, target, niceDate, save, toast, sheet, close, head, mine, badgesHtml, proofCard, render, A } = H;
+  const { P, S, DEL, I, $, $$, esc, n0, n1, ls, ui, prof, goals, noK, waterByDoctor, target, targetFor, ring, niceDate, save, toast, sheet, close, head, mine, badgesHtml, proofCard, render, A } = H;
   const short = d => P.toDate(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }), signed = (v, f) => (v > 0 ? '+' : v < 0 ? '−' : '') + f(Math.abs(v));
   const pick = (k, list, own) => { const v = ls.get(k); return list.includes(v) ? v : own; };
   const seg = (act, list, on, label) => `<div class="seg" role="group" aria-label="${label}">${list.map(([v, n]) => `<button data-a="${act}" data-v="${v}" aria-pressed="${v === on}">${n}</button>`).join('')}</div>`;
@@ -23,7 +23,7 @@ export default H => {
     const svg = `<svg width="${W}" height="${h}" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--go)" stop-opacity=".34"/><stop offset="1" stop-color="var(--go)" stop-opacity="0"/></linearGradient></defs>${grid(ts, y, l, W, r)}${M.runs(pts, gap).filter(q => q.length > 1).map(q => `<path class="under" d="M${x(q[0].d).toFixed(1)} ${h - b}L${q.map(p => x(p.d).toFixed(1) + ' ' + y(p.y).toFixed(1)).join('L')}L${x(q[q.length - 1].d).toFixed(1)} ${h - b}z" fill="url(#lg)"/>`).join('')}${dots ? pts.map((p, i) => `<circle cx="${xs[i].toFixed(1)}" cy="${y(p.dot).toFixed(1)}" r="${rs}" fill="var(--faint)" fill-opacity=".5"/>`).join('') : ''}
       ${showGoal ? `<line x1="${l}" x2="${W - r}" y1="${y(goal)}" y2="${y(goal)}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${l + 4}" y="${y(goal) + (y(goal) < 26 ? 15 : -6)}" class="pg-ink">${goalText}</text>` : ''}
       ${M.runs(pts, gap).map(run => run.length > 1 ? `<polyline points="${run.map(p => x(p.d).toFixed(1) + ',' + y(p.y).toFixed(1)).join(' ')}" fill="none" stroke="var(--go)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" pathLength="1" class="ink"/>` : `<circle cx="${x(run[0].d)}" cy="${y(run[0].y)}" r="3.5" fill="var(--go)"/>`).join('')}${dots ? '' : pts.map((p, i) => `<circle cx="${xs[i]}" cy="${y(p.y)}" r="3.5" fill="var(--go)"/>`).join('')}
-      <circle cx="${x(end.d)}" cy="${y(end.y)}" r="5" fill="var(--go)" stroke="var(--card)" stroke-width="2"/><text x="${l}" y="${h - 6}">${short(from)}</text>${span > 45 && W > 420 ? `<text x="${(l + W - r) / 2}" y="${h - 6}" text-anchor="middle">${short(P.addDays(from, Math.round(span / 2)))}</text>` : ''}<text x="${W - r}" y="${h - 6}" text-anchor="end">${to === P.today() ? 'Today' : short(to)}</text>${cursor(t, h - b)}</svg>`;
+      <circle class="end" cx="${x(end.d)}" cy="${y(end.y)}" r="5" fill="var(--go)" stroke="var(--card)" stroke-width="2"/><text x="${l}" y="${h - 6}">${short(from)}</text>${span > 45 && W > 420 ? `<text x="${(l + W - r) / 2}" y="${h - 6}" text-anchor="middle">${short(P.addDays(from, Math.round(span / 2)))}</text>` : ''}<text x="${W - r}" y="${h - 6}" text-anchor="end">${to === P.today() ? 'Today' : short(to)}</text>${cursor(t, h - b)}</svg>`;
     return { svg, pts: pts.map((p, i) => ({ x: xs[i], y: y(p.y), tip: p.tip })) };
   }
   /** cols: [{ v or null, lo, hi, tip, label }]. line: one goal for all of them. lo and hi draw the range behind each bar. */
@@ -35,9 +35,10 @@ export default H => {
       ${line ? `<line x1="${l}" x2="${W - r}" y1="${y(line)}" y2="${y(line)}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/>` : ''}${cols.map((c, i) => c.label ? `<text x="${i === cols.length - 1 ? W - r : i ? xs[i] : l}" y="${h - 6}" text-anchor="${i === cols.length - 1 ? 'end' : i ? 'middle' : 'start'}">${c.label}</text>` : '').join('')}${cursor(t, base)}</svg>`;
     return { svg, pts: cols.map((c, i) => ({ x: xs[i], y: c.v ? y(c.v) : null, tip: c.tip })) };
   }
-  function mount() {
+  /** fresh: the chart ids that should draw themselves in. A plain redraw, or a new window size, stays still. */
+  function mount(fresh = []) {
     for (const id in charts) {
-      const el = document.getElementById(id); if (!el || !el.clientWidth) continue; const W = el.clientWidth, h = el.clientHeight, { svg, pts } = charts[id](W, h); el.innerHTML = svg + '<div class="tip" role="status" hidden></div>';
+      const el = document.getElementById(id); if (!el || !el.clientWidth) continue; const W = el.clientWidth, h = el.clientHeight, { svg, pts } = charts[id](W, h); el.innerHTML = svg + '<div class="tip" role="status" hidden></div>'; el.classList.toggle('fresh', fresh.includes(id)); if (fresh.includes(id)) drawLine(el);
       const cur = el.querySelector('.pg-cur'), tip = el.querySelector('.tip'); let at = -1;
       const show = i => { at = i; const p = pts[i]; cur.style.display = ''; const ln = cur.firstChild, c = cur.lastChild; ln.setAttribute('x1', p.x); ln.setAttribute('x2', p.x); c.style.display = p.y === null ? 'none' : ''; c.setAttribute('cx', p.x); c.setAttribute('cy', p.y || 0); tip.hidden = false; tip.innerHTML = p.tip; const w = tip.offsetWidth / 2; tip.style.left = Math.max(w, Math.min(W - w, p.x)) + 'px'; tip.style.top = p.y !== null && p.y < tip.offsetHeight + 12 && p.x > w && p.x < W - w ? h - 24 - tip.offsetHeight + 'px' : '0'; };
       const hide = () => { at = -1; cur.style.display = 'none'; tip.hidden = true; };
@@ -49,7 +50,14 @@ export default H => {
   }
   const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { if (ui.tab === 'prog' && Object.keys(charts).some(id => { const e = document.getElementById(id); return e && e.clientWidth && e.clientWidth !== seen.get(id); })) mount(); });
   /** Redraw one card in place, and keep the keyboard on the button that was pressed. */
-  function redo(card, html, b) { const el = $('#' + card), k = b && [b.dataset.a, b.dataset.v]; el.outerHTML = html; mount(); if (k) { const n = $$('#' + card + ' [data-a]').find(x => x.dataset.a === k[0] && x.dataset.v === k[1]); if (n) n.focus({ preventScroll: true }); } }
+  function redo(card, html, b) { const el = $('#' + card), k = b && [b.dataset.a, b.dataset.v]; holdSegs(); el.outerHTML = html; mount(b ? { 'pg-w': ['wc'], 'pg-d': ['dc'], 'pg-b': ['mc'] }[card] : []); segs($('#' + card)); if (k) { const n = $$('#' + card + ' [data-a]').find(x => x.dataset.a === k[0] && x.dataset.v === k[1]); if (n) n.focus({ preventScroll: true }); } }
+
+  // ---------- today's goals, as rings ----------
+  function goalsCard() {
+    const d = S.days[P.today()] || {}, t = targetFor(P.today()), g = goals(), k = P.totals(d).k, s = P.stepsOf(d).v, m = ['b', 'l', 'd'].filter(x => P.foodOf(d, x).length).length, w = d.water || 0;
+    const one = (hue, ic, name, v, goal, id, note, act) => `<button class="goal ${hue}" data-a="${act}"${act === 'food' ? ` data-v="${H.nowSlot()}"` : ''} aria-label="${name}: ${n0(v)} of ${n0(goal)}. ${note}">${ring(92, 10, v / goal, `<span class="ic">${I(ic, 22)}</span>`)}<b class="num" data-n="g-${id}">${n0(v)}</b><span class="soft sm">of ${n0(goal)}</span><b class="sm">${name}</b><span class="soft sm">${note}</span></button>`, togo = (v, goal) => v >= goal ? 'Reached' : n0(goal - v) + ' to go';
+    return `<section class="card" id="pg-g"><h2>Today’s goals</h2><div class="goals">${noK() || !t ? one('t-food', 'food', 'Meals', m, 3, 'm', togo(m, 3), 'food') : one('t-food', 'food', 'Calories', k, t.kcal, 'k', k > t.hi ? 'A bigger day' : k >= t.lo ? 'In your range' : n0(t.kcal - k) + ' left', 'food')}${one('t-steps', 'steps', 'Steps', s, g.steps, 's', togo(s, g.steps), 'pgsteps')}${waterByDoctor() ? '' : one('t-water', 'water', 'Water', w, g.water, 'w', togo(w, g.water), 'pgwater')}</div></section>`;
+  }
 
   // ---------- weight ----------
   const RANGE = [['4w', '4 weeks'], ['3m', '3 months'], ['all', 'All']];
@@ -138,16 +146,16 @@ export default H => {
     charts = {}; const tr = P.trend(P.weights(S.days)), start = prof().startKg, now = tr.length ? tr[tr.length - 1].avg : start, down = P.r1(start - now), st = P.stats(S.days, P.today(), goals(), mine().length), pr = (P.proof(S.days, P.today()) || []).filter(x => !noK() || x[0] !== 'Weight');
     const h = down >= 0.1 && !noK() ? `Down ${n1(down)} kg so far` : st.logged ? `${st.logged} ${st.logged === 1 ? 'day' : 'days'} logged` : 'Your progress starts here', first = Object.keys(S.days).filter(d => P.hasLog(S.days[d])).sort()[0], n = first ? P.dayGap(first, P.today()) + 1 : 0;
     const T = target(), climb = T.mode === 'lose' && !noK() && start > T.goal, hr = new Date().getHours(), dk = H.dark(), S7 = climb ? sky(12, dk) : sky(hr, dk), way = kg => (start - kg) / (start - T.goal), marks = climb ? [.95, .9, .85, .8, .75, .7].map(x => start * x).filter(kg => kg > T.goal + .4).map(kg => ({ at: way(kg), done: now <= kg })) : [];
-    return `<div class="stack">${H.stage(climb ? mountain(Math.max(0, Math.min(1, way(now))), marks, n1(start), n1(T.goal), dk) : landscape(hr, dk, .6), S7, `<span class="eye">${n > 1 ? n + ' days in' : 'Progress'}</span><h1>${h}</h1>`, 'climb')}<div class="g2 stack"><div class="stack">${weightCard()}${mileCard(now)}${dayCard()}${pr.length ? proofCard(pr) : ''}<section class="card"><div class="row sp"><h2>Level ${st.level.n}: ${st.level.name}</h2><b>${st.points} points</b></div>${badgesHtml(st)}</section></div>
+    return `<div class="stack">${H.stage(climb ? mountain(Math.max(0, Math.min(1, way(now))), marks, n1(start), n1(T.goal), dk) : landscape(hr, dk, .6), S7, `<span class="eye">${n > 1 ? n + ' days in' : 'Progress'}</span><h1>${h}</h1>`, 'climb')}<div class="g2 stack"><div class="stack">${goalsCard()}${weightCard()}${mileCard(now)}${dayCard()}${pr.length ? proofCard(pr) : ''}<section class="card"><div class="row sp"><h2>Level ${st.level.n}: ${st.level.name}</h2><b>${st.points} points</b></div>${badgesHtml(st)}</section></div>
     <div class="stack">${plateCard()}${weekCard()}${measCard()}${daysCard()}</div></div></div>`;
   }
 
   return {
     tab: { id: 'prog', label: 'Progress', view: vProg },
-    after(tab) { if (tab !== 'prog') return; mount(); if (watch) { watch.disconnect(); watch.observe($('#view')); } },
+    after(tab) { if (tab !== 'prog') return; mount(ui.entered ? ['wc', 'dc', 'mc'] : []); if (watch) { watch.disconnect(); watch.observe($('#view')); } },
     actions: {
       moredays() { ui.more = (ui.more || 14) + 30; render(true); },
-      pgweight() { ui.date = P.today(); A.weight(); },
+      pgweight() { ui.date = P.today(); A.weight(); }, pgsteps() { ui.date = P.today(); A.steps(); }, pgwater() { ui.date = P.today(); A.waterset(); },
       pgrange(b) { ls.set('prog.range', b.dataset.v); redo('pg-w', weightCard(), b); },
       pgmetric(b) { ls.set('prog.metric', b.dataset.v); redo('pg-d', dayCard(), b); }, pgdays(b) { ls.set('prog.days', b.dataset.v); redo('pg-d', dayCard(), b); },
       pgmeas(b) { ls.set('prog.meas', b.dataset.v); redo('pg-b', measCard(), b); },

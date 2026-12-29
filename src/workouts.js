@@ -1,5 +1,5 @@
 // Workout tab, the guided player, and the workout tile on Today. The moves and the rules live in moves.js.
-import { beat } from './scene.js'; import { MOVES, moveById, drawMove, buildPlan, allowed, careText, easierMove, afterSession, clampLevel, isGentle, FIT, NEED } from './moves.js';
+import { beat } from './scene.js'; import { sorter } from './sort.js'; import { spring } from './flow.js'; import { arrange, mergeOrder, repsIn, MOVES, moveById, drawMove, buildPlan, allowed, careText, easierMove, afterSession, clampLevel, isGentle, FIT, NEED } from './moves.js';
 
 export default H => {
   const { P, S, store, I, $, esc, uid, buzz, ui, ls, day, prof, save, toast, sheet, close, head, confetti, ring, tile, isToday, render, A } = H;
@@ -12,7 +12,7 @@ export default H => {
   const who = () => ({ inj: (prof() || {}).inj || [], cond: (prof() || {}).cond || [] });
   const lvl = () => clampLevel(fit().lvl, who());
   const lowOn = () => isGentle(who()) || (fit().low === undefined ? lvl() <= 2 || who().inj.some(i => i === 'knee' || i === 'ankle') : fit().low);
-  const planFor = min => buildPlan({ ...who(), level: lvl(), min, low: lowOn(), date: P.today() });
+  const planFor = min => arrange(buildPlan({ ...who(), level: lvl(), min, low: lowOn(), date: P.today() }), fit().ord);
   /** Heart disease and pregnancy need a doctor's yes before the first set. */
   const mustAsk = () => who().cond.some(c => c === 'heart' || c === 'pregnant') && !fit().okDoc;
   const doneOn = d => P.vals((S.days[d] || {}).workouts).filter(Boolean);
@@ -29,8 +29,10 @@ export default H => {
   // ---------- tab ----------
   function view() {
     const f = fit(), L = lvl(), pl = planFor(f.min), care = careText(who()), done = doneOn(P.today()), ask = mustAsk(), low = lowOn(), locked = isGentle(who());
-    const row = s => { const m = moveById[s.id]; return `<button class="item wk-row" data-a="wkMove" data-id="${s.id}">${`<span class="wk-th">${fig(s.id)}</span>`}<span class="col grow"><b>${m.name}</b><span class="soft sm">${s.s} seconds${m.sides ? ', both sides' : ''}</span></span>${I('next', 18)}</button>`; };
-    const block = part => `<div class="row sp wk-part"><span class="eye">${PART[part]}</span>${part === 'main' && pl.rounds > 1 ? `<span class="soft sm">${pl.rounds} rounds</span>` : ''}</div>${pl.steps.filter(s => s.part === part && s.round <= 1).map(row).join('')}`;
+    const free = new Set(pl.steps.filter(s => s.part === 'main' && s.round === 1).map(s => s.id)).size === pl.moves && pl.moves > 1;
+    const row = s => { const m = moveById[s.id], key = s.part + s.id, open = ui.wkOpen === key, main = s.part === 'main', reps = repsIn(m, s.s); return `<div class="item wk-item${open ? ' open' : ''}" data-id="${s.id}"><div class="row" style="gap:0"><button class="wk-row" data-a="wkOpen" data-v="${key}" data-id="${s.id}" aria-expanded="${open}"><span class="wk-th">${fig(s.id)}</span><span class="col grow"><b>${m.name}</b><span class="soft sm">${s.s} seconds${m.sides ? ', both sides' : ''}</span></span><span class="chev">${I('next', 18)}</span></button>${main && free ? `<button class="grip" aria-label="Move ${m.name}. Drag, or use the up and down arrow keys."><i></i></button>` : ''}</div>
+      <div class="wk-more"${open ? '' : ' inert'}><div><div class="wk-facts"><span><b>${main ? pl.rounds : 1}</b>${main && pl.rounds > 1 ? 'sets' : 'set'}</span><span><b>${reps || s.s + ' s'}</b>${reps ? m.sides ? 'reps a side' : 'reps, about' : 'hold or flow'}</span><span><b>${main ? s.rest + ' s' : '–'}</b>rest</span></div>${main ? `<div class="wk-rest" data-key="${key}" data-s="${s.rest}">${restUI(key, s.rest)}</div>` : ''}<button class="btn line full" data-a="wkMove" data-id="${s.id}">How to do it</button></div></div></div>`; };
+    const block = part => `<div class="row sp wk-part"><span class="eye">${PART[part]}</span>${part === 'main' && pl.rounds > 1 ? `<span class="soft sm">${pl.rounds} rounds</span>` : ''}</div><div${part === 'main' && free ? ' data-sort="main"' : ''}>${pl.steps.filter(s => s.part === part && s.round <= 1).map(row).join('')}</div>${part === 'main' && pl.own ? '<button class="txt" data-a="wkUnsort">Back to the suggested order</button>' : ''}`;
     let days = 0; for (let i = 1; doneOn(P.addDays(P.today(), -i)).length; i++) days++;
     const star = pl.steps.find(s => s.part === 'main') || pl.steps[0], c = H.dark() ? ['#3A1650', '#7A2C6B', '#FFFFFF'] : ['#FF8A5B', '#FFC76B', '#3A1300'];
     return `<div class="stack">${H.stage(`<div class="gym" style="${beat()};background:linear-gradient(160deg,${c[0]},${c[1]})"><i class="ringout"></i><i class="ringout r2"></i><div class="act">${fig(star.id, true)}</div></div>`, [c[0], , , , , , , c[2]], `<span class="eye">Level ${L}, ${FIT[L - 1].n}</span><h1>${done.length ? 'Done for today' : WORD[f.min]}</h1>${done.length ? `<div class="soft">${mins(done)} minutes. Another set is optional.</div>` : days >= 3 ? '<div class="soft">Three days or more in a row. A rest day or five easy minutes is just as good today.</div>' : `<div class="soft">${moveById[star.id].name}, and ${pl.steps.filter(s => s.round <= 1).length - 1} more</div>`}`, 'move')}
@@ -47,6 +49,13 @@ export default H => {
     <section class="card" style="gap:4px"><button class="wk-lib" data-a="wkLib" aria-expanded="${!!ui.wkLib}"><span class="col grow"><h2>All moves</h2><span class="soft sm">${MOVES.filter(m => allowed(m, who())).length} of ${MOVES.length} suit you</span></span>${I(ui.wkLib ? 'minus' : 'plus', 20)}</button>${ui.wkLib ? `<div class="wk-grid">${MOVES.map(m => { const ok = allowed(m, who()), bad = m.avoid.find(i => who().inj.includes(i)); return `<button data-a="wkMove" data-id="${m.id}"${ok ? '' : ' class="no"'}>${fig(m.id)}<b>${m.name}</b><span class="soft sm">${ok ? ['Easy', 'Medium', 'Hard'][m.d - 1] : bad ? 'Not for your ' + INJ[bad] : 'Left out for your health'}</span></button>`; }).join('')}</div>` : ''}</section>
     </div></div></div>`;
   }
+  // ---------- rest timer inside a move's card ----------
+  let rest = null, restT = 0; const restLeft = () => Math.max(0, Math.ceil((rest.end - Date.now()) / 1000));
+  const restUI = (key, s) => { const on = rest && rest.key === key, n = on ? restLeft() : s; return `${ring(60, 6, on ? n / rest.all : 1, `<span class="num" style="font-size:19px"${on ? ' role="timer"' : ''}>${n}</span>`)}<span class="col grow"><b>Rest timer</b><span class="soft sm">${on ? 'Breathe slowly' : 'For between sets'}</span></span>${on ? '<button class="btn line" data-a="wkRestMore" aria-label="15 seconds more">+15</button><button class="btn" data-a="wkRestStop">Stop</button>' : `<button class="btn" data-a="wkRest" data-v="${key}" data-s="${s}">Start rest</button>`}`; };
+  const restDraw = () => document.querySelectorAll('.wk-rest').forEach(e => { e.innerHTML = restUI(e.dataset.key, +e.dataset.s); });
+  function restTick() { if (!rest) return; const n = restLeft(), e = document.querySelector(`.wk-rest[data-key="${rest.key}"]`); if (n) { if (e) { const f = e.querySelector('.f'), c = +f.getAttribute('stroke-dasharray'); f.setAttribute('stroke-dashoffset', c * (1 - n / rest.all)); e.querySelector('.num').textContent = n; } return; } restEnd(); H.feel('done'); toast('Rest is over. Next set'); }
+  function restEnd() { clearInterval(restT); rest = null; restDraw(); }
+  sorter({ feel: H.feel, tell: t => { const e = $('#said'); if (e) e.textContent = t; }, done(ids, id, key) { setFit({ ord: mergeOrder(fit().ord, ids) }); if (key) requestAnimationFrame(() => requestAnimationFrame(() => { const g = document.querySelector(`[data-sort] [data-id="${id}"] .grip`); if (g) g.focus({ preventScroll: true }); })); } });
   const tips = m => `<ul class="wk-tips">${m.tips.map(t => `<li>${t}</li>`).join('')}</ul>`;
 
   // ---------- player ----------
@@ -62,7 +71,7 @@ export default H => {
   document.addEventListener('visibilitychange', () => { if (run && !document.hidden) { tick(); if (!run.paused) awake(true); } });
 
   function begin(min) {
-    const pl = planFor(min); audio(); run = { plan: pl, segs: segs(pl), at: 0, paused: false, left: 0, ends: Date.now() + pl.steps[0].rest * 1000, seen: Date.now(), active: 0, work: 0, id: uid('k'), d: P.today(), lvl: pl.level, easy: pl.easy, screen: 'go', cue: '', keep: 0 };
+    if (rest) restEnd(); const pl = planFor(min); audio(); run = { plan: pl, segs: segs(pl), at: 0, paused: false, left: 0, ends: Date.now() + pl.steps[0].rest * 1000, seen: Date.now(), active: 0, work: 0, id: uid('k'), d: P.today(), lvl: pl.level, easy: pl.easy, screen: 'go', cue: '', keep: 0 };
     if (!dlg) {
       dlg = document.createElement('dialog'); dlg.id = 'player'; document.body.appendChild(dlg);
       dlg.addEventListener('cancel', e => { if (run && run.screen !== 'end') { e.preventDefault(); A.wkLeave(); } });
@@ -127,6 +136,12 @@ export default H => {
 
   const actions = {
     wkMin(b) { setFit({ min: +b.dataset.v }); }, wkLow() { setFit({ low: !lowOn() }); }, wkDoc() { setFit({ okDoc: true }); }, wkLib() { ui.wkLib = !ui.wkLib; render(true); },
+    wkOpen(b) {
+      const it = b.closest('.wk-item'), was = document.querySelector('.wk-item.open'), set = (e, on) => { const box = e.querySelector('.wk-more'), h0 = box.offsetHeight; e.classList.toggle('open', on); box.inert = !on; e.querySelector('.wk-row').setAttribute('aria-expanded', on); spring(box, { height: [h0 + 'px', on ? box.firstChild.offsetHeight + 'px' : '0px'] }, { visualDuration: .26, bounce: on ? .22 : 0 }); };
+      const on = !it.classList.contains('open'); if (was && was !== it) set(was, false); set(it, on); ui.wkOpen = on ? b.dataset.v : '';
+    },
+    wkUnsort() { const o = fit().ord; setFit({ ord: null }); toast('Suggested order is back', 'Undo', () => setFit({ ord: o })); },
+    wkRest(b) { clearInterval(restT); const s = +b.dataset.s; rest = { key: b.dataset.v, all: s, end: Date.now() + s * 1000 }; restDraw(); restT = setInterval(restTick, 250); }, wkRestMore() { if (rest) { rest.end += 15000; rest.all = Math.max(rest.all, restLeft()); restTick(); } }, wkRestStop() { restEnd(); },
     wkLog() { ui.date = P.today(); A.workout(); },
     wkGo(b) { close(); if (mustAsk()) { ui.tab = 'work'; return render(); } begin(+b.dataset.v || fit().min); },
     wkMove(b) { const m = moveById[b.dataset.id], bad = m.avoid.filter(i => who().inj.includes(i)); sheet(`${head(m.name, ['Easy', 'Medium', 'Hard'][m.d - 1] + (m.imp ? ', with jumps' : ', low impact'))}<div class="wk-fig">${fig(m.id, true)}</div>${bad.length ? `<div class="note">${I('shield')}<div>I leave this out of your sets because of your ${bad.map(i => INJ[i]).join(' and ')}.</div></div>` : ''}${tips(m)}<div><b>Common mistake:</b> <span class="soft">${m.bad}</span></div><div><b>${m.imp ? 'Low-impact way' : 'Easier'}:</b> <span class="soft">${m.ez}</span></div>`); animate(); },
@@ -151,7 +166,7 @@ export default H => {
   /** Today's tile: one tap starts the set, and other activity can still be typed in. */
   function workoutTile(d) {
     const l = P.vals(d.workouts).filter(Boolean), m = mins(l), f = fit();
-    if (!isToday() || l.length) return tile('work', 'Workout', `<button class="num" data-a="workout">${m} <small>min</small></button>`, l.length ? esc(l[l.length - 1].n) : 'Nothing logged', l.length ? `<button class="btn tint" data-a="workout">${I('check', 18)}Done</button>` : '<button class="btn line" data-a="workout">I did one</button>');
+    if (!isToday() || l.length) return tile('work', 'Workout', `<button class="num" data-a="workout" data-n="work">${m} <small>min</small></button>`, l.length ? esc(l[l.length - 1].n) : 'Nothing logged', l.length ? `<button class="btn tint" data-a="workout">${I('check', 18)}Done</button>` : '<button class="btn line" data-a="workout">I did one</button>');
     return tile('work', 'Workout', `<button class="num" data-a="tab" data-v="work">${f.min} <small>min</small></button>`, `Level ${lvl()}${lowOn() ? ', low impact' : ''}`, `<div class="two" style="gap:8px"><button class="btn main" style="padding:0 16px" data-a="wkGo" data-v="${f.min}">Start</button><button class="btn" style="padding:0 16px" data-a="workout">Log</button></div>`, '', `<div class="act">${fig((planFor(f.min).steps.find(s => s.part === 'main') || planFor(f.min).steps[0]).id, true)}</div>`);
   }
   /** If the app was closed in the middle of a set, the minutes done are saved the next time it opens. */

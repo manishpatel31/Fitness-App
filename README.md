@@ -64,6 +64,14 @@ The colours are at the top of `src/style.css`: two colourways, **Fresh** and **V
 - `src/glass.css` has the glass and the spring. Real blur is used only on the menu, the top bar, sheets, messages and the panel that laps over each picture. Settings, Glass look turns it off.
 - Loops use only `transform` and `opacity`, pause off screen, and are all off when the phone asks for less motion.
 
+### Moving parts
+Three small MIT libraries are bundled in: Motion (the 5 KB build, for springs), NumberFlow (rolling digits) and Bezier Easing (drawing curves). The rest is plain CSS and JavaScript in the spirit of dnd kit, Liquid Glass React, Animate UI, React Bits and Magic UI. No React. Licences are in `THIRD-PARTY.md`.
+- `src/flow.js`: `spring()`, rolling digits for anything with `data-n`, and the chart line that draws itself. The real number is always in the page, the rolling one lies over it.
+- `src/liquid.js`, `src/liquid.css`: the edge of the bottom bar bends what is behind it (Chrome and the Android app). If scrolling drops frames on a phone, it turns itself off and plain blur stays.
+- `src/sort.js`: drag a row by its handle, or use the arrow keys. Your order is kept in `fit.ord` and holds on other days too (`arrange` and `mergeOrder` in `src/moves.js`).
+- `src/cheer.js`: one short celebration per goal per day. Eating less is never celebrated.
+- With "reduce motion" on, all of this shows its end state at once.
+
 ### Touch, sound, fidgets and surprises
 - `src/feel.js` makes every tone with Web Audio (no sound files) and asks the phone to buzz. `VOICE` in `src/app.js` says which button sounds like what. In the Android app the tones stop when the phone is on silent or vibrate.
 - `src/play.js` holds the fidget box, the plate that spins and ten hidden surprises (`EGGS`). What was found is kept on the device only.
@@ -85,4 +93,4 @@ The colours are at the top of `src/style.css`: two colourways, **Fresh** and **V
 ```bash
 npm install && npm run build && npm test
 ```
-Browser tests: `node test/look.browser.cjs`, `test/play.browser.cjs`, `test/coach.browser.cjs`, `test/progress.browser.cjs`, `test/workouts.browser.cjs` and `test/android.browser.cjs` need only Playwright. `node test/browser.test.cjs` also needs the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).
+Browser tests: `node test/look.browser.cjs`, `test/play.browser.cjs`, `test/coach.browser.cjs`, `test/progress.browser.cjs`, `test/workouts.browser.cjs`, `test/flow.browser.cjs` and `test/android.browser.cjs` need only Playwright. `node test/browser.test.cjs` also needs the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).

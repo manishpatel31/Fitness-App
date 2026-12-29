@@ -238,6 +238,20 @@ export function buildPlan(p) {
   steps[steps.length - 1].s += Math.min(25, Math.max(0, min * 60 - steps.reduce((t, x) => t + x.s + x.rest, 0)));
   return { steps, rounds: best.k, moves: main.length, total: steps.reduce((t, x) => t + x.s + x.rest, 0), level, low, min, easy };
 }
+/** The main moves of a plan in your own order. The set changes from day to day, so moves you have placed before keep that order among
+ *  themselves and new ones stay where the plan put them. The same in every round. Warm-up and cool-down never move. */
+export function arrange(pl, ids) {
+  const own = pl.steps.filter(s => s.part === 'main' && s.round === 1).map(s => s.id); if (!Array.isArray(ids) || new Set(own).size !== own.length) return pl;
+  const known = own.filter(i => ids.includes(i)).sort((a, b) => ids.indexOf(a) - ids.indexOf(b)); let k = 0; const want = own.map(i => ids.includes(i) ? known[k++] : i); if (want.every((x, i) => x === own[i])) return pl;
+  const main = pl.steps.filter(s => s.part === 'main').sort((x, y) => x.round - y.round || want.indexOf(x.id) - want.indexOf(y.id)); let n = 0; return { ...pl, steps: pl.steps.map(s => s.part === 'main' ? main[n++] : s), own: true };
+}
+/** Adds today's order to the one remembered from other days, without upsetting moves that are not in today's set. */
+export function mergeOrder(old, ids) {
+  const l = Array.isArray(old) ? old.filter(i => moveById[i]) : [], known = ids.filter(i => l.includes(i)); let k = 0; const out = l.map(i => ids.includes(i) ? known[k++] : i);
+  ids.forEach((id, i) => { if (!out.includes(id)) out.splice(i ? out.indexOf(ids[i - 1]) + 1 : 0, 0, id); }); return out;
+}
+/** About how many times a move fits in the time, at the pace of the drawing. 0: it is held, not repeated. */
+export const repsIn = (m, s) => m.kind !== 'main' || (m.hold && !m.still) ? 0 : Math.max(1, Math.round((m.sides ? s / 2 : s) / m.cyc));
 /** A gentler move to put in place of one, never one that conflicts with an injury. */
 export function easierMove(id, p, used = []) {
   const who = { inj: p.inj, cond: p.cond, low: true }; let m = moveById[id], e = m;
