@@ -13,11 +13,11 @@ self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url); if (r.method !== 'GET' || /\.apk$/.test(u.pathname)) return;   // the app download is never cached
   const font = u.hostname === 'fonts.gstatic.com' || u.hostname === 'fonts.googleapis.com', page = r.mode === 'navigate' && u.origin === location.origin;
   if (!font && u.origin !== location.origin) return;                       // Firebase and Google sign-in go straight to the network
-  if (u.origin === location.origin && !page && !/\.(png|json)$/.test(u.pathname)) return;
+  if (u.origin === location.origin && !page && !/\.(png|json)$|\/books\/[^/]+$/.test(u.pathname)) return;
   const key = page ? './' : r;
   e.respondWith((async () => {
     const hit = await own(key);
-    if (hit && u.hostname === 'fonts.gstatic.com') return hit;
+    if (hit && (u.hostname === 'fonts.gstatic.com' || /\/books\//.test(u.pathname))) return hit;   // a book never changes, so it is loaded only once
     const net = fetch(page ? new Request('./', { cache: 'no-cache' }) : r).then(async n => {
       if (n.ok) { const c = await caches.open(CACHE), copy = n.clone(); if (page && hit && copy.headers.get('etag') !== hit.headers.get('etag')) { await c.put(key, copy); (await self.clients.matchAll({ type: 'window' })).forEach(w => w.postMessage('new')); } else await c.put(key, copy); }
       return n;

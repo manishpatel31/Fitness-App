@@ -80,3 +80,9 @@ WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 ```
+
+## Books (`books/*.json`)
+The texts of the twelve novels are in the public domain. They come from the editions of Standard Ebooks (standardebooks.org), who give their own work to the public domain under CC0 1.0.
+
+## PDF.js 6.5.438 (`books/pdf-6.5.438.js`, `books/pdf-worker-6.5.438.js`)
+Copyright Mozilla Foundation. Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0. The files are unchanged, only renamed.

@@ -86,9 +86,11 @@ Three small MIT libraries are bundled in: Motion (the 5 KB build, for springs), 
 - **The shelf** (`src/shelf.js`): everyday things as heavy as the weight lost, by the 7-day average. Nothing is ever taken off it. With an eating disorder history there is no ghost and no shelf, and when weight falls too fast the next thing is not shown.
 
 ### The Halfstep Times
-- **Five envelopes a day** (`src/news.js`, `src/press.js`), opened by steps: a fact at 500, gossip at 1,500, a story chapter at 3,000, a surprise at 4,000 and a secret of the road at the step goal. With a goal under 5,000 they sit closer together. What a day brought is saved in that day (`news.a` to `news.e`, `news.ao` = opened), so all devices show the same.
+- **Five envelopes a day** (`src/news.js`, `src/press.js`), opened by steps: a health tip or health fact at 500, gossip at 1,500, a story chapter at 3,000, a surprise at 4,000 and a secret of the road at the step goal. With a goal under 5,000 they sit closer together. What a day brought is saved in that day (`news.a` to `news.e`, `news.ao` = opened), so all devices show the same.
+- **A novel, one part a day** (`src/book.js`, `src/press.js`): opened at 40% of the step goal, at most 2,000 steps. The twelve free books are files in `books/`, made by `node tools/books.mjs <folder>` from Standard Ebooks. A day's part is saved as `news.n` (`dracula.4`) and `news.no`, so every book keeps its place.
+- **Books of your own** (PDF, EPUB, TXT) are read on the device and kept in its own storage (IndexedDB `halfstep-books`). Only title, author and number of days are synced. Never add a book under copyright to this public repository.
 - **The Sunday paper** is worked out from the seven days before it. It can be saved as a picture, which is drawn on the device. Weight and the race are left out with an eating disorder history.
-- **The texts** are in `src/news-data.js`. Add new ones only at the end of a list. When stories or colony gossip run low and an AI key is saved, the coach writes more, at most once a day, and no personal data is sent for it. Facts are never written by AI.
+- **The texts** are in `src/news-data.js`. Add new ones only at the end of a list. When stories or colony gossip run low and an AI key is saved, the coach writes more, at most once a day, and no personal data is sent for it. Facts and health pieces are never written by AI.
 
 ## Safety rules in the code (`src/plan.js`)
 - At most 500 kcal, 20% of what you burn, or 0.75% of body weight a week, whichever is gentlest. Never under 1,500 kcal (men) or 1,200 (women).

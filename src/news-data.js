@@ -98,6 +98,95 @@ export const COLONY = [
   'Farhan ne sulah ki koshish ki. Dono ko ek hi dabbe mein halwa bheja. Ab sawaal yeh hai ki khaali dabba wapas kaun kare. Halaat aur gambhir.',
   'Dabba mil gaya! Mishra ji ke ghar. Usme paanch saal se keel aur pech rakhe the. Mishra ji ne kaha, “Main sambhal kar rakha tha.” Dono auratein ab dost hain. Mishra ji ke khilaaf.',
   'Aur notice par likhne wala? Guddu ne pen ki ink milayi. Neeli, thodi leak karti hui. Ramdhani ki jeb par bhi wahi neela daag. Guddu ne case band kar diya. Fees: do kulfi, ek Ramdhani ki taraf se.',
+  'Colony mein election! Purane president Sinha ji ne kaha, “Main thak gaya hoon.” Kisi ko yaad hi nahi tha ki wo president the. Unko bhi kal hi pata chala.',
+  'Do ummeedwar: Mishra ji aur Kamla aunty. Mishra ji ka nara: “Har ghar notice.” Kamla aunty ka nara: “Mujhe sab pata hai.” Dono sach hain, isi baat ka darr hai.',
+  'Mishra ji ne prachaar mein samose baante. Kamla aunty ne jalebi. Colony ne faisla kiya ki election har mahine hona chahiye.',
+  'Teesra ummeedwar aa gaya: Colonel. Kisi ne poster laga diya: “Kam bolta hai, sabki sunta hai.” Colonel ne poster soongha aur aage badh gaya. Isse izzat aur badh gayi.',
+  'Vote gine gaye. Mishra ji 14, Kamla aunty 14, Colonel 19. Mishra ji ne dobara ginti maangi. Dobara mein Colonel ke 20 nikle.',
+  'President Colonel ki pehli meeting. Agenda: kuch nahi. Behas: kuch nahi. Khatam hone ka samay: 4 minute. Sab maan gaye ki itni achhi meeting pehle kabhi nahi hui.',
+  'Refund gayab hai! Subah se EMI aur OTP akele baithe hain. Guddu ne do kulfi advance maangi. Is baar Ramdhani raat ko sach mein jaaga raha.',
+  'Refund ki aakhri khabar: Pinky didi ne usko doodh wale ki cycle par baithe dekha, seedha saamne dekhti hui, jaise ticket liya ho.',
+  'Doodh wala bola: “Billi? Kaunsi billi?” Par uski topi hil rahi thi. Guddu ne kuch nahi kaha. Sirf topi ko dekhta raha. Topi ne kaha: “Miaow.”',
+  'Refund wapas aa gayi, apni marzi se, do din baad. Mishra ji ne ghoshna ki: “Itihaas mein pehli baar Refund time par mila.” Do log taali bajate hue ro pade.',
+  'Raat 11 baje chhat se dhol ki awaaz. Kamla aunty ka shak: chhat par bhoot. Bhoot dhol kyun bajayega? Aunty boli, “Punjabi hoga.”',
+  'Chhat par koi nahi mila. Sirf ek dhol, aur dhol par taaza ungliyon ke nishaan. Ramdhani ne kaha wo neeche hi theek hai, neeche ki bhi koi zimmedari hoti hai.',
+  'Guddu raat bhar chhat par chhupa raha. 11 baje koi aaya, dheere dheere. Sinha ji. 71 saal ke. Unhone dhol uthaya, aankhein band ki, aur kya bajaya! Guddu ne case likha hi nahi.',
+  'Guddu ne sirf Farhan ko bataya. Farhan ne sirf Pinky didi ko. Pinky didi ne sirf 46 logon ke group ko. Ab Sinha ji ko pata hai ki sabko pata hai, aur wo ghar se nahi nikal rahe.',
+  'Shaam ko poori colony chhat par khadi ho gayi, chup-chaap. Dhol beech mein rakha tha. Sinha ji aaye, dekha, chashma saaf kiya. Phir bajaya. Kamla aunty sabse pehle naachi. Bhoot wali baat unhone kabhi kahi hi nahi thi.',
+  'Naya jhagda: aam ka ped. Ped colony ka, daal 2A ki khidki mein, aam sabki nazar mein. 2A ki Verma madam ne khidki par likha: “Yeh aam padhe likhe hain, apne aap neeche nahi aayenge.”',
+  'Raat ko 11 aam the. Subah 7. Guddu ne gutthliyan dhundhi. Char gutthliyan, char alag balcony ke neeche. Yeh chori nahi, yeh sangathan hai.',
+  'Mishra ji ne aam par number likh diye, 1 se 7. Agle din number 3 gayab, aur uski jagah latka tha ek nimbu. Us par likha tha: 3.',
+  'Neeli ink, leak karti hui. Guddu seedha Ramdhani ke paas gaya. Ramdhani ne aam ki khushboo wali saans li aur bola, “Kaunsa nimbu?”',
+  'Verma madam ne sulah ka raasta nikaala: aam ras party. Saat aam, 46 log. Har ek ko do chammach. Farhan ne chammach ko itne pyaar se sajaya ki logon ne photo pehle li, khaya baad mein.',
+  'Lift theek ho gayi! Do saal baad. Poori colony dekhne aayi. Pehli savaari Sinha ji ki. Unhone dekha, socha, aur seedhi se chale gaye. Boley, “Aadat ho gayi hai, aur upar dost milte hain.”',
+  'Lift ke andar naya notice: “Kripya kam bolein.” Neeche neeli ink: “Kripya Mishra ji zyada na bolein.” Mishra ji ne is baar notice nahi hataya. Unhone muskura kar frame karwa liya.',
+  'Farhan competition jeet gaya! Mooli ka halwa, pehla inaam. Inaam mein naya chaaku mila. Ab poori colony raat ko tak, tak, tak sun kar chain se soti hai.',
+  'Aaj 3B ke saamne wale flat mein naya parivaar aaya. Naam nahi bataya, sirf muskuraye. Kamla aunty ne glass utha liya hai. Kahani phir shuru.',
+];
+// Health: general and careful, checked against WHO and well-known studies. No numbers about body weight or energy.
+export const TIPS = [
+  'Sat for an hour? Stand up and walk for two minutes. To the water, to a window, anywhere.',
+  'Take phone calls standing or walking. A ten-minute call is about 1,000 steps.',
+  'Walk slowly for 5 to 10 minutes after lunch or dinner. That is when it helps your blood sugar most.',
+  'Every 20 minutes, look at something about 20 feet away for 20 seconds. Your eyes can rest there.',
+  'Put the screen so that its top edge is at the height of your eyes. Your neck will thank you in the evening.',
+  'Put both feet flat on the floor and your back against the chair. If the feet hang, use a box.',
+  'Keep a bottle on your desk where you can see it. What you see, you drink.',
+  'Sleep and wake at about the same time every day, also on Sunday. The body likes a timetable.',
+  'Tea or coffee late in the day can keep you awake at night. Try to have the last cup in the afternoon.',
+  'Put the phone away half an hour before bed. If you cannot, at least put it out of reach.',
+  'Get up from a chair without using your hands, five times. That is a small workout for your legs, and you can do it at work.',
+  'Roll your shoulders back ten times, slowly. Then let them drop. Notice where they were before.',
+  'Start new exercise with less than you can do. The first week is for making it a habit.',
+  'A little stiffness on the day after exercise is normal. Sharp pain is not. Stop, rest, and ask a doctor if it stays.',
+  'Pain or pressure in the chest, or suddenly short of breath? Stop at once and call 112.',
+  'Fill half your plate with vegetables. Start with those you already like.',
+  'Have whole fruit more often than juice. The fruit keeps its fibre.',
+  'Do not put the salt box on the table. If you miss it, get up for it. Often you will not.',
+  'Eat curd, dal, egg, paneer or chana with each main meal. Protein keeps you full for longer.',
+  'Drink tea an hour before or after meals, not with them. Tea makes it harder for the body to take iron from food.',
+  'Add a little lemon to dal or greens. Vitamin C helps the body to take in their iron.',
+  'Eat more slowly. The feeling of being full arrives late, after about 20 minutes.',
+  'Brush for two minutes, twice a day. The brushing before bed is the important one.',
+  'Wash your hands with soap for 20 seconds before you eat. It is one of the cheapest medicines.',
+  'Get your blood pressure checked once a year, also when you feel fine. It takes a minute.',
+  'Get some daylight in the morning, even ten minutes. It helps you to sleep at night.',
+  'Check your shoes. If the sole is flat on one side, your knees already know it.',
+  'Stressed? Breathe in for four counts and out for six. Do it five times. The long breath out is the calming part.',
+  'Take the stairs for one floor and the lift for the rest. One floor is a fine beginning.',
+  'Call a friend this week. People with good company live longer, on average.',
+];
+export const HEALTH = [
+  'The famous 10,000 steps came from an advertisement for a Japanese step counter in the 1960s, not from science. In a large review in 2025 most of the benefit was there at about 7,000.',
+  'In several small studies, walking for just 2 to 5 minutes after sitting kept blood sugar lower after a meal. Standing helped too, but less.',
+  'In a study of more than 4 lakh people in Britain, those who climbed over five flights of stairs a day had about 20% less heart disease. It shows a link, not a proof.',
+  'Muscles can grow at any age. In one small study, people of about 90 trained their legs for eight weeks and became more than twice as strong.',
+  'The WHO suggests 150 minutes of brisk movement a week. That is about 22 minutes a day, and it may come in small pieces.',
+  'The WHO also suggests exercises for the muscles on two days a week. Walking alone leaves that part out.',
+  'Your heart beats about one lakh times a day, without a single holiday.',
+  'Your calf muscles are called the second heart. When you walk, they push blood from your legs back up.',
+  'A year after the last cigarette, the extra risk of heart disease has dropped to about half. The first changes begin within 20 minutes.',
+  'High blood pressure usually has no signs at all. The only way to know is to measure.',
+  'The WHO suggests less than 5 grams of salt a day. That is about one teaspoon, with the salt in namkeen, achar and papad already counted.',
+  'The WHO suggests at least 400 grams of fruit and vegetables a day. That is about five handfuls. Potatoes do not count.',
+  'In a Stanford experiment, people had about 60% more ideas while walking than while sitting. On finding one right answer, walking did not help.',
+  'You blink less when you look at a screen, by a third to a half. That is why the eyes feel dry in the evening.',
+  'Your bones are never finished. Old bone is taken away and new bone is built, all your life. Walking and lifting tell them where to be strong.',
+  'Most adults need at least 7 hours of sleep. While you sleep, the body repairs itself and the brain sorts the day.',
+  'Your brain is about 2% of you, but uses about 20% of your energy, even when you are only thinking about lunch.',
+  'The small bowel is about 6 metres long. It is folded so well that nobody notices.',
+  'The noise of a hungry stomach often comes from the bowel. It is cleaning up between meals.',
+  'Half of the caffeine in your cup is still there about five hours later. A tea at 6 is half a tea at 11.',
+  'More than half of your body is water. Even your bones are partly water.',
+  'The hardest thing in your body is not bone. It is the enamel on your teeth. It cannot grow back, so look after it.',
+  'Many people in sunny India have little vitamin D, because they are indoors all day. If you are often tired, a doctor can test it.',
+  'Movement is good for the mood. Regular exercise eases mild low mood for many people. If a low mood stays for two weeks, please talk to a doctor.',
+  'You breathe about 20,000 times a day, and hardly ever think about it. Until now.',
+  'The cells on your tongue that taste are new about every two weeks. So a taste you do not like today may change.',
+  'Very loud sound harms the ears for good. If the person next to you hears your earphones, they are too loud.',
+  'Your feet swell a little during the day. Buy shoes in the evening, and they will fit all day long.',
+  'Muscles use sugar from the blood when they work. That is one reason why a walk after a meal helps.',
+  'Laughing makes you breathe deeper and lets the muscles go loose afterwards. The colony gossip is health advice, in a way.',
 ];
 export const JOKES = [
   'Doctor: You should walk more. Patient: How far? Doctor: Past the samosa shop. Do not stop.',
@@ -351,5 +440,265 @@ He unfolded the cloth and saw the writing. He knew whose hand it was. He sat dow
 That winter Tara made the first copy, and Yusuf made the paper. The next year there were five copies, and then twenty. Other monasteries sent for them.
 When she was old, and nearly blind, a kitchen girl came into her library at night. Tara heard her breathing in the dark.
 “You hold the leaves by the edge,” said Tara. “Good. Sit.”`,
+  ]),
+  t5: T('Horror', 'The seventh floor', [
+    `Nikhil’s office had six floors. He knew, because he had carried a printer to the sixth one himself.
+On Thursday he was the last to leave. It was ten past eleven. The guard was asleep, the lights were off, and the lift was waiting with its door open, as if somebody had called it for him.
+He pressed zero. The lift thought about it. Then it went up.
+Four. Five. Six. It did not stop. The number changed once more, slowly, like a page turning.
+Seven.
+The door opened. There were desks, a long row of them, and small green lamps. People sat and typed. It smelled of ink and rain. Nobody looked up.
+On the desk nearest to the lift stood a name plate, very clean and new. It said: Nikhil Sharan.`,
+    `He pressed zero again. He pressed it eleven times. The lift was dark now, like something that had done its work.
+“You will not get it to move,” said a voice. “It comes only when there is a new name.”
+A woman in a yellow kurta stood by the filing shelf. Nikhil knew her. Rekha, from accounts. She had brought sweets on her birthday. One day last year her chair had been empty. Everybody said she had found a better job.
+“Rekha? What is this place?”
+“Do not sit down,” she said quickly. “Whatever they say. The chair is very comfortable.”
+Behind her somebody stopped typing. Then the next one. Then the whole room was quiet. And thirty faces, pale in the green light, turned to him at the same time.
+“Welcome,” they said. “There is so much to do.”`,
+    `They were not all from now. One man wore a coat with a high collar, and dipped a pen. One had a typewriter. A boy in a tie had a laptop with a cracked corner.
+“What are they writing?” whispered Nikhil.
+“The same page,” said Rekha. “It is never finished. There is always one mistake left. You think: only this line, then I go home.” She looked at her hands. “I sat down for five minutes.”
+At the end of the room was a door with a glass window. Behind the glass stood a tall shape. It did not move, but it was a little nearer than before.
+“Who is that?”
+“The manager,” said Rekha. “He never shouts. He only asks if you have a minute.”
+The handle of the door began to turn.`,
+    `“Nikhil,” said the manager. He had a soft voice and a face that you forgot while you were looking at it. “I see you are still here. I like that. Do you have a minute?”
+And the terrible thing was that Nikhil wanted to say yes. He had said it a thousand times. His legs hurt. The chair was right behind him, and somebody had put a cushion on it.
+“Just one line,” said the manager. “Then you can go.”
+On the paper was one sentence. There was a mistake in it, a small one, a missing dot. Nikhil’s hand was already moving to the pen.
+His phone buzzed in his pocket. A message from his mother. It said: “Food is on the table. I am not angry. Only come.”
+He put down the pen. “No,” he said. “I have no minute.”
+The green lamps flickered, all of them.`,
+    `“No?” said the manager, as if it was a word from another country.
+“The stairs!” cried Rekha. “Behind the shelf! He does not know the stairs. Nobody here ever took them!”
+Nikhil pushed the shelf. Files came down like snow. Behind it was a narrow door and a smell of dust and old air. He took Rekha’s hand. It was cold, but it was a hand.
+“I cannot,” she said. “I sat down.”
+“Then stand up.”
+She looked at him. Then she looked at her chair, and at the page with one mistake. Slowly, as if she was lifting the whole building, she took a step.
+Behind them thirty chairs moved back at once.
+“You are walking out,” said the soft voice, and it was right behind Nikhil’s ear. “In the middle of the work?”`,
+    `The stairs went down and down. There was no light. Nikhil counted. After six floors there should have been a door. After nine there was none. After twelve he heard steps above them, calm steps, without any hurry.
+“He is counting too,” said Rekha. “It is as long as you think it is. That is how he keeps us. He makes you look at how much is left.”
+Nikhil understood. He stopped counting. He thought about dal, and about the blue bowl with the chip in it. He thought about the next step. Only that one. Then the next.
+The steps above became quieter. They sounded unsure.
+“Excuse me,” called the soft voice from far away. “Could somebody tell me which floor this is?”
+Nobody told him.
+Under Nikhil’s foot there was suddenly no more step. There was a door, and under the door a line of yellow light.`,
+    `The guard jumped up from his chair. “Sir! Madam! From where did you come? That door has been locked for years.”
+Behind them, on the stairs, there were others. A boy in a tie. A man in a coat with a high collar, who looked at the street lamps with his mouth open. One after another they came out, breathed in, and walked away into the night. Some of them became lighter with every step, until there was only the road.
+Rekha stayed solid. She cried a little, and then she was very hungry.
+On Friday Nikhil went home at six. His manager, the ordinary one, asked if he had a minute. “On Monday,” said Nikhil. Nothing happened. The building did not fall down.
+He never took that lift again. But sometimes, when he locks up late, he sees the number above its door. It goes up. Four, five, six. It waits a little.
+Then it comes down again, empty. So far.`,
+  ]),
+  t6: T('Horror', 'The well that answers', [
+    `Every village has a well where children shout. In Savita’s village near Deo the well shouted back, like all wells do. But it was a little late.
+You called “Hello!” and counted. One, two, three. Then it came: “Hello.” It sounded deeper than you, and more tired.
+“Never tell it your name,” said Savita’s grandmother. She said it as she said everything, while cutting vegetables. “You may ask it for water. You may not ask it anything else.”
+Savita was fourteen and did not believe in wells. But her cousin Monu came for the holidays, and Monu believed in jokes.
+He leaned over the edge, so far that Savita held his shirt.
+“My name is MONU!” he shouted.
+They counted. One, two, three. Four. Five. Nothing came back.
+Then, from far below, very friendly, the well said: “Come and see.”`,
+    `Monu laughed all the way home. In the evening he did not laugh any more. He sat on the bed and looked at the wall.
+“Do you want some roti?” asked Savita.
+She counted without wanting to. One, two, three.
+“Some roti,” said Monu.
+“Is something wrong?”
+One, two, three. “Something wrong,” said Monu. His voice was deeper than it should be.
+Grandmother put down her knife. She took Monu’s chin and turned his face to the lamp. His eyes were wet, and in the black part of them, very small and very far down, there was a round spot of light. As if you were looking up at the sky from the bottom of something.
+“He told it,” said Grandmother.
+Outside in the dark, from the direction of the well, a boy was calling for help. He had Monu’s real voice.`,
+    `They ran there with a lantern. The voice was clear now. “Savita! It is cold! I can see you, you are very small!”
+Savita leaned over. There was only black water, and the lantern in it like a second moon.
+“Who are you?” cried Grandmother into the well. “What do you want from the child?”
+One, two, three. This time it did not repeat. “Want?” it said slowly. “I want what he has. Somebody calls him, and he comes. Nobody calls me.”
+“And who are you?”
+It was quiet for a long time. The water moved, although there was no wind.
+“I have forgotten,” said the well. And then it began to cry. That was worse than everything before. It cried in many voices, and one of them was Savita’s own, from when she was small and had shouted “Hello”.`,
+    `Grandmother told her at night. “When my grandmother was a girl, they dug this well. There were five diggers. On the last day the wall came down. Four climbed out. The water came in the same hour, good sweet water. Everybody was so happy about the water.”
+“And the fifth?”
+“They said he must have gone home before. He was not from here. A poor man. Nobody had asked for his name.” She pulled the blanket around her. “We have been drinking there for a hundred years, and nobody ever told his family.”
+Monu sat in the corner. “His family,” he said, too late and too deep.
+“How long do we have?” asked Savita.
+“When the new moon comes, he will not say even that.” Grandmother looked out of the window. The moon was as thin as a cut nail.`,
+    `One day. Savita began at the temple, where the old books were. The priest had lists of gifts, of weddings, of cows. There was a line about the well. “Five men, eleven days, paid for four.”
+Paid for four. So somebody had known.
+She walked to the next village, and the next. She asked everybody who was old. At noon her feet were bleeding. A blind woman of ninety was sitting in front of a house in the sun, and she lifted her head when Savita said the word well.
+“My father’s brother went to dig one,” she said. “He sent a message: two more days, then I bring bangles. His mother put a plate out for him every evening until she died.”
+“What was his name?” whispered Savita.
+The old woman smiled. “Nobody has asked me that before,” she said. “Come close. I will say it only once. I want you to carry it properly.”`,
+    `It was dark when she came back. There was no moon at all. Monu was not in his bed.
+He was standing on the edge of the well with his arms hanging down. The whole village stood around him, and nobody dared to touch him. From below came a soft sound, like somebody patting a place beside him.
+“Come and see,” said the well. “Come and see,” said Monu.
+Savita pushed through the people. She leaned over the edge, much too far.
+“HARILAL!” she shouted. “Harilal, son of Budhni! Your mother kept your plate warm! We are sorry that we are so late!”
+One. Two. Three.
+The water became flat, like glass. And for the first time she saw a face in it that was not her own. A young man’s face, with mud on it. He looked like somebody who is called from very far, at last, and is trying to believe it.`,
+    `“Harilal,” said the well slowly. “Yes. That was it.”
+Monu took a deep breath, like after a long dive. He sat down hard on the ground. “I am hungry,” he said in his own thin voice, right away, without waiting. Savita hugged him until he complained.
+They put a stone beside the well, with the name on it and five lines for five diggers. On the first evening somebody placed a plate of food there. Nobody asked who it was. It was everybody, by turns.
+The water stayed sweet. And the well became an ordinary well. You called “Hello”, and “Hello” came back at once, as it should.
+Only once more, in the summer, Savita was alone there. She filled her pot, and turned to go.
+“Thank you, Savita,” said somebody behind her.
+She walked home a little faster. She had never told it her name.`,
+  ]),
+  t7: T('Horror', 'Night show at Chitra Talkies', [
+    `Chitra Talkies had been closed for twenty years. In ten days they would pull it down. Until then somebody had to sit there at night, so that nobody stole the copper wires.
+“Easy money,” said the contractor and gave Imran a torch. “Do not go up to the machine room. The floor is bad.”
+There were four hundred seats, all broken, and a grey screen with a tear in one corner. Imran sat down in the last row and opened his tiffin.
+At midnight he heard a sound above his head. Tk-tk-tk-tk-tk. A thin beam of light came out of the small window behind him. The dust danced in it.
+On the screen a picture appeared, black and white and shaking. It showed a cinema, seen from the front. Four hundred broken seats. And in the last row, very small, sat a man with a tiffin on his knees.`,
+    `Imran lifted his hand. On the screen, the man lifted his hand.
+He turned round to the little window. There was only light. When he looked at the screen again, something had changed. The other seats were not empty any more. In the first row sat a line of dark heads, looking away from the camera. Looking at him.
+In the hall itself, the first row was empty.
+At one o’clock the light went out, and the sound stopped. Imran ran outside and sat on the steps until the sun came up.
+“Rats,” said the contractor in the morning.
+“Rats do not make films,” said Imran. But his mother needed medicine, and there were nine more nights.
+On the second night he sat near the exit. At midnight it began again. And this time, on the screen, they were sitting in the second row.`,
+    `Third night, third row. Fourth night, fourth row. They never moved while he looked. But each night the picture showed them nearer. They were people in old-fashioned clothes. A woman had flowers in her hair. A child was eating something out of a paper cone.
+On the fifth day Imran asked the tea seller at the corner.
+“Chitra?” The old man stirred for a long time. “I was there on the last evening. House full. In the middle of the last reel the film stopped. We waited. We whistled. Then we went home. In the morning they found Das babu in the machine room. He was the operator, for forty years. His heart. He still had his hand on the wheel.”
+“And the film?”
+“Nobody saw the end,” said the tea seller. “I still think about it sometimes. Whether she got on the train.”`,
+    `“But if everybody went home,” asked Imran, “then who are they?”
+“Who?” said the tea seller. Then he saw Imran’s face, and his spoon stopped. “Many of them are gone now. It was a long time ago. An old lady told my wife, on her last day: I only want to know how it ended.” He wiped his hands. “Perhaps a person does not leave before the end. Perhaps that is manners.”
+On the ninth night they were one row in front of him. On the screen he could see the pearls in the woman’s ear. In the hall the air was full of jasmine and warm peanuts.
+Then the child on the screen turned round. It looked over the back of the seat, straight at him, with round serious eyes. It put one finger on its lips.
+And with the other hand it pointed up. To the machine room.`,
+    `The floor was bad. Imran went on his hands and knees. The torch showed a big black machine and a chair. On the wheel lay a pair of glasses.
+On the wall hung a card, written in a careful hand. How to put in the film. First lift the gate. Then the loop, not too tight, like a sari on the line. At the bottom it said: “For my son, if he wants to learn.” The dust on it was twenty years thick. Nobody had wanted to.
+There were eight round tins on the shelf. Seven were open. The eighth was closed, and on it somebody had written: LAST.
+Behind Imran the chair creaked, as it does when somebody makes room.
+“I have never done this,” he said into the dark. “You will have to help me.”
+It was three minutes to midnight. It was the tenth night. And from outside, too early, came the sound of the machines that had come to pull down the house.`,
+    `“Stop!” shouted Imran from the window. “One hour! Give me one hour!”
+The contractor shouted something back. An iron arm rose up in front of the stars. Then an old voice was there as well, down in the street. It was the tea seller, in his slippers. He stood in front of the machine with his kettle, and he did not move.
+Imran’s hands were shaking. Lift the gate. The loop. It was too tight, and it slipped. And then, very lightly, he felt cold fingers on his fingers. They did not pull. They showed him. A little looser. Yes. Like a sari on the line.
+Tk-tk-tk-tk-tk.
+The light went out into the hall. This time the screen did not show any broken seats. It showed a railway platform, and rain. A woman stood there with a suitcase, and a train was blowing its whistle.
+In the dark below, four hundred people held their breath.`,
+    `She got on the train. Then she got off again, on the other side, because he had been standing there all the time, wet to the bone, with the wrong umbrella. It was a silly ending. It was perfect.
+THE END, it said on the screen, and Imran heard it. First one pair of hands, then all of them. A noise like heavy rain, whistling, a child laughing. Then the seats went up, row after row, clap, clap, clap, as they do when people go home.
+When he turned on the torch, the hall was empty. In the dust there were footprints, hundreds of them. They all went out.
+The house was pulled down in the morning. The tea seller cried a little and gave everybody free tea.
+Imran kept the card with the careful writing. He learned the work and drives a small cinema on a van from village to village now. He is always on time.
+And he always leaves one seat free, at the back, next to the machine. There is a pair of glasses on it. After every show they are clean.`,
+  ]),
+  t8: T('Romance', 'Half a seat to Bengaluru', [
+    `The ticket said RAC 43. That means half a seat. For two nights and one day Aarav would share a side berth with a stranger, all the way from Patna to Bengaluru.
+He had prayed for a quiet old uncle. He got a girl with a yellow bag, two books and a steel tiffin. She sat down, looked at the seat, and drew a line in the middle with her finger.
+“This is the border,” she said. “Your knees are in my country.”
+“Sorry,” said Aarav and moved his knees.
+“First rule,” she said. “No names. In trains people tell each other everything, and then they never meet again, and it is sad. Without names it is only a journey.”
+“And the second rule?”
+She opened the tiffin. It was full of litti. “The second rule is that you must not look at it like that,” she said. “Take one.”`,
+    `By Mughalsarai he called her 43B, and she called him 43A. By Prayagraj they had fought about the window, about cricket, and about whether a person can like both tea and coffee.
+“You cannot,” said 43B. “It shows a weak character.”
+He was going to his first job. He told her that he was afraid of it. He had not told that to anybody, not to his father, who had sold a piece of land for the college.
+She was quiet for a while. “I am going for an interview,” she said. “My family thinks I am going to a wedding.”
+“Whose wedding?”
+“Mine is what they are planning,” she said, “if I do not get the job.” She laughed, but she looked out of the window while she did it.
+Outside it became dark. He noticed that the border on the seat had moved. It was now somewhere behind him.`,
+    `At two in the night the train stood still in the middle of nowhere. No lights, only frogs.
+“Teach me your interview,” said Aarav. “I ask, you answer.”
+He asked her why she wanted the job. She gave a beautiful answer, full of big words.
+“Now the true one,” he said.
+She thought about it. “Because my mother can do sums in her head faster than any shopkeeper,” she said slowly, “and nobody ever paid her for it.”
+The frogs were very loud.
+“Say that one,” said Aarav. “Tomorrow, say exactly that one.”
+She looked at him in the dark, for a second too long. Then the train started with a jerk, and her book fell on his foot, and both of them were very busy with picking it up.
+“Third rule,” she said, not quite steady. “No looking either.”`,
+    `The second night went too fast. They did not sleep, and they did not say why.
+“I could break the first rule,” said Aarav at five in the morning. “I could tell you my name.”
+“And then?”
+“Then you could tell me yours.”
+“And then we have phone numbers, and we write good morning, and then less, and then only at Diwali.” She shook her head. “Let us do it differently. If I get the job, I will be on this same train in one year. Same date. If you are there too, I will tell you my name. If not, it was a good journey.”
+“That is a crazy plan.”
+“It is a very good plan,” she said. “It has a train in it.”
+In Bengaluru there were a thousand people on the platform. He turned round to pick up his bag. When he turned back, there was only a yellow spot, far away, getting smaller. On the seat lay one of her books.`,
+    `The job was not terrible. The city was big and wet and full of people who said “tell me”. Aarav learned to cook one dish. He read her book four times. It was a love story, and she had written in the margin in pencil: “Nonsense. Nobody waits like this.” And further back: “All right. Maybe.”
+In the front of the book was half a stamp from a library. “...RVA PUBLIC LIB...” Nothing more.
+“You could search for her,” said his flatmate. “In a week we would find her. It is the internet, yaar.”
+“That would be cheating,” said Aarav.
+“You are an idiot.”
+“Yes,” said Aarav.
+In December he booked the ticket, for the same date. He asked for the same coach. And then, nine days before, the message came: Train cancelled due to work on the line.`,
+    `He stared at it. If the train did not run, what would she do? Would she stay at home and think: he would not have come either?
+He looked at the book again. RVA. He took out a map and went through Patna with his finger, street by street. And in the old part of the city he found it, so small that the letters touched: Purva Public Library.
+It was not cheating, he told himself. It was only going to the right platform.
+Two days in three other trains, once on the floor next to a sack of onions. Then a narrow street, and a green door. An old man sat behind the counter.
+“I would like to give back a book,” said Aarav. “It is one year late.”
+The old man looked at the stamp. He looked at Aarav. Then he called over his shoulder: “Beti! There is somebody here with knees.”`,
+    `She came out from between the shelves with a pencil behind her ear. She stopped. For once she had nothing to say.
+“The train was cancelled,” said Aarav.
+“I know. I cried for an hour,” she said. “Then I went to the station anyway, yesterday, and sat on the platform like a fool until the last tea seller went home.”
+“I was on a sack of onions near Itarsi.”
+“I can smell it,” she said. And then she laughed, and wiped her eyes with her sleeve, and laughed again. “I got the job. I said the true one. They asked me when I can start.” She gave him her hand, very correctly. “I am here on leave. My name is Ira.”
+“Aarav,” he said.
+“That is a terrible name,” said Ira happily. “I like 43A much better.”
+On the way back they had two full seats, confirmed, one beside the other. They used only one and a half. In the middle there was a line. Neither of them could have said where.`,
+  ]),
+  t9: T('Thriller', 'The code at 2:14', [
+    `The SIM card was new. Kabir had bought it on Monday. On Monday night at 2:14 his phone lit up.
+“Your code is 4471. Do not share it with anyone.”
+There was no name of a bank and no company. A mistake, he thought, and slept again.
+On Tuesday at 2:14: “Your code is 4488. Do not share it with anyone.”
+On Wednesday he was awake and waited for it, he did not know why. 2:12. 2:13. The phone lit up. 4505.
+And then, for the first time, it rang.
+“Good evening, sir,” said a man’s voice, very polite. “A code was sent to you by mistake. Could you please read it to me?”
+“It says I should not share it,” said Kabir.
+“That is quite right, sir. You are a careful person.” There was a little pause. “You should also put on the blue shirt tomorrow. It suits you better than the grey one.”`,
+    `Kabir did not sleep. In the morning he put on neither the blue shirt nor the grey one.
+“Somebody is making a joke,” said Rohan, who shared the flat with him. “Read him the number, and it will stop.”
+At noon a delivery man called. “Madam, I am downstairs with your parcel.”
+“I am not madam.”
+“This is the number of Aditi madam, no? Third floor, Boring Road?”
+So that was it. Old numbers are given out again. Before it was his, it had belonged to somebody else. He wrote down the address.
+The door on the third floor was closed, and a paper from the court was stuck on it. An old neighbour opened hers, just a hand’s width.
+“Are you from them?” she asked.
+“No. I have her phone number.”
+She turned very pale. “Then throw it away,” she said. “She has been missing for forty days.”`,
+    `The neighbour had a key. “She gave it to me on the last evening,” she whispered. “She said: only for the person with my number.”
+The flat had been searched. Drawers lay on the floor, and even the pillows were cut open. But on the kitchen wall hung a cheap calendar from a medicine shop, and nobody looks at those.
+Kabir turned the pages. On one of them somebody had written in tiny letters, along the edge.
+“If you have my number, you now have my problem. I am sorry. I checked the books of a company that sells medicine to hospitals. The medicine is chalk. The proof is in a safe place. It opens at 2:14, with the code, for one minute. If nobody opens it for seven nights, it is deleted.
+Do not trust the polite one. And do not answer the call on the seventh night.”
+Kabir counted. Tonight was the fourth.`,
+    `He told nobody. On the fourth night the code came, 4522, and then the call. He did not pick it up. It rang for a long time.
+On the fifth night he sat in the dark kitchen with a glass of water. 4539. The phone began to ring. He put it on silent and held it in both hands like a frog.
+And then he noticed something strange. It was quiet in the flat, and he could hear a voice. Very low, very polite. It was not coming from the phone.
+It came from Rohan’s room.
+“No, sir. He does not pick up,” said the voice behind the door. “Yes, sir. I told you about the shirts, what more can I do? No. Please. Leave my sister out of this. Two more days, sir. I will get it. I will get the phone.”
+The floor creaked under Kabir’s foot. The voice stopped.
+Slowly the handle went down.`,
+    `They looked at each other. Rohan was crying. That was the worst thing.
+“I owe them three lakh,” he said. “I played on one of those apps. They came to our house, Kabir. To my mother. They said they only want a number. One number, and all is paid.”
+“People are swallowing chalk, Rohan. In hospitals.”
+“I did not know that! Today I know it.” He wiped his face. “They are coming on the seventh night. They said they do not want to wait for me any longer.”
+“Then we have one night,” said Kabir.
+But they did not have one night. Downstairs a car door closed, softly, like doors do when somebody does not want to be heard. Then a second one.
+“There is the kitchen balcony,” said Rohan. He had stopped crying. “And a pipe. Give me your phone. If they find it here, they will stop looking for you.”
+Kabir looked at him. It was the oldest trick in the world. Or it was a friend.
+He gave him the phone.`,
+    `He slid down the pipe and ran through three back yards. A dog chased him for a while, for its own reasons.
+All day he hid in the station, among a thousand people. Did Rohan sell him? Did they have Rohan? He did not know. He knew only this: tonight was the last code, and it would go to a phone that he did not have.
+He was sitting on the steps, writing on his hand to stay awake. The old codes. 4471. 4488. 4505. 4522. 4539.
+He looked at his hand. He looked again. From 4471 to 4488 was seventeen. From 4488 to 4505 was seventeen.
+“Oh, you clever woman,” he said aloud.
+She had known that a phone can be taken away. A pattern cannot.
+Last night, 4556. Tonight, 4573. It was ten minutes to two. The only internet café that was open had one free computer, and in the chair next to it sat a very polite-looking man.`,
+    `“Bad line today,” said the polite man, without turning his head.
+“Yes,” said Kabir. His heart was so loud that he thought it must show on the screen. 2:13. The page was white, with one small box.
+“Are you waiting for something?”
+“For my girlfriend,” said Kabir. “She is always late.”
+2:14. He typed 4573. The box turned green. Forty files, bills, tests, names. Under them there was one button: SEND TO ALL. Eleven newspapers and a judge.
+The man had stood up. “Sir,” he said softly, “I would not press that.”
+“You are quite right,” said Kabir. “You are a careful person.” And he pressed it.
+By six it was on every television. By noon the factory was closed. Rohan was found at the police station, with a black eye and the phone. He had walked in there by himself, and had talked for nine hours.
+In spring a woman with short hair sat down next to Kabir at the tea stall. “Thank you for not throwing away my number,” said Aditi, and paid for his tea.
+That night he slept like a stone. At 2:14 his phone lit up.
+“4590,” it said. “Only joking. Good night.”`,
   ]),
 };
