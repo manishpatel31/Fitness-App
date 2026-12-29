@@ -85,6 +85,11 @@ Three small MIT libraries are bundled in: Motion (the 5 KB build, for springs), 
 - **The ghost**: the same weekday one week ago (or the average of the last 7 days), spread evenly between 6:00 and 22:00. The app does not save steps by the hour, so its place during the day is an estimate; its total is real.
 - **The shelf** (`src/shelf.js`): everyday things as heavy as the weight lost, by the 7-day average. Nothing is ever taken off it. With an eating disorder history there is no ghost and no shelf, and when weight falls too fast the next thing is not shown.
 
+### The Halfstep Times
+- **Five envelopes a day** (`src/news.js`, `src/press.js`), opened by steps: a fact at 500, gossip at 1,500, a story chapter at 3,000, a surprise at 4,000 and a secret of the road at the step goal. With a goal under 5,000 they sit closer together. What a day brought is saved in that day (`news.a` to `news.e`, `news.ao` = opened), so all devices show the same.
+- **The Sunday paper** is worked out from the seven days before it. It can be saved as a picture, which is drawn on the device. Weight and the race are left out with an eating disorder history.
+- **The texts** are in `src/news-data.js`. Add new ones only at the end of a list. When stories or colony gossip run low and an AI key is saved, the coach writes more, at most once a day, and no personal data is sent for it. Facts are never written by AI.
+
 ## Safety rules in the code (`src/plan.js`)
 - At most 500 kcal, 20% of what you burn, or 0.75% of body weight a week, whichever is gentlest. Never under 1,500 kcal (men) or 1,200 (women).
 - No goal below BMI 20. At the goal, the target switches to keeping the weight.
@@ -101,4 +106,4 @@ Three small MIT libraries are bundled in: Motion (the 5 KB build, for springs), 
 ```bash
 npm install && npm run build && npm test
 ```
-Browser tests: `node test/look.browser.cjs`, `test/play.browser.cjs`, `test/coach.browser.cjs`, `test/progress.browser.cjs`, `test/workouts.browser.cjs`, `test/flow.browser.cjs`, `test/road.browser.cjs` and `test/android.browser.cjs` need only Playwright. `node test/browser.test.cjs` also needs the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).
+Browser tests: `node test/look.browser.cjs`, `test/play.browser.cjs`, `test/coach.browser.cjs`, `test/progress.browser.cjs`, `test/workouts.browser.cjs`, `test/flow.browser.cjs`, `test/road.browser.cjs`, `test/news.browser.cjs` and `test/android.browser.cjs` need only Playwright. `node test/browser.test.cjs` also needs the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).
