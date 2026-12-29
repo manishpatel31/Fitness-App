@@ -1,5 +1,5 @@
 // Workout tab, the guided player, and the workout tile on Today. The moves and the rules live in moves.js.
-import { MOVES, moveById, drawMove, buildPlan, allowed, careText, easierMove, afterSession, clampLevel, isGentle, FIT, NEED } from './moves.js';
+import { beat } from './scene.js'; import { MOVES, moveById, drawMove, buildPlan, allowed, careText, easierMove, afterSession, clampLevel, isGentle, FIT, NEED } from './moves.js';
 
 export default H => {
   const { P, S, store, I, $, esc, uid, buzz, ui, ls, day, prof, save, toast, sheet, close, head, confetti, ring, tile, isToday, render, A } = H;
@@ -32,7 +32,8 @@ export default H => {
     const row = s => { const m = moveById[s.id]; return `<button class="item wk-row" data-a="wkMove" data-id="${s.id}">${`<span class="wk-th">${fig(s.id)}</span>`}<span class="col grow"><b>${m.name}</b><span class="soft sm">${s.s} seconds${m.sides ? ', both sides' : ''}</span></span>${I('next', 18)}</button>`; };
     const block = part => `<div class="row sp wk-part"><span class="eye">${PART[part]}</span>${part === 'main' && pl.rounds > 1 ? `<span class="soft sm">${pl.rounds} rounds</span>` : ''}</div>${pl.steps.filter(s => s.part === part && s.round <= 1).map(row).join('')}`;
     let days = 0; for (let i = 1; doneOn(P.addDays(P.today(), -i)).length; i++) days++;
-    return `<div class="stack"><div class="col" style="gap:5px"><span class="eye">Level ${L}, ${FIT[L - 1].n}</span><h1>${done.length ? 'Done for today' : WORD[f.min]}</h1>${done.length ? `<div class="soft">${mins(done)} minutes. Another set is optional.</div>` : days >= 3 ? '<div class="soft">Three days or more in a row. A rest day or five easy minutes is just as good today.</div>' : ''}</div>
+    const star = pl.steps.find(s => s.part === 'main') || pl.steps[0], c = H.dark() ? ['#3A1650', '#7A2C6B', '#FFFFFF'] : ['#FF8A5B', '#FFC76B', '#3A1300'];
+    return `<div class="stack">${H.stage(`<div class="gym" style="${beat()};background:linear-gradient(160deg,${c[0]},${c[1]})"><i class="ringout"></i><i class="ringout r2"></i><div class="act">${fig(star.id, true)}</div></div>`, [c[0], , , , , , , c[2]], `<span class="eye">Level ${L}, ${FIT[L - 1].n}</span><h1>${done.length ? 'Done for today' : WORD[f.min]}</h1>${done.length ? `<div class="soft">${mins(done)} minutes. Another set is optional.</div>` : days >= 3 ? '<div class="soft">Three days or more in a row. A rest day or five easy minutes is just as good today.</div>' : `<div class="soft">${moveById[star.id].name}, and ${pl.steps.filter(s => s.round <= 1).length - 1} more</div>`}`, 'move')}
     <div class="g2 stack"><div class="stack">
     ${care.length ? `<div class="note">${I('shield')}<div class="col" style="gap:8px">${care.map(c => `<div>${c}</div>`).join('')}${ask ? '<button class="btn line" data-a="wkDoc" style="align-self:flex-start">My doctor said it is fine</button>' : ''}</div></div>` : ''}
     <section class="card"><div class="seg" role="group" aria-label="Length">${[10, 20, 30].map(m => `<button data-a="wkMin" data-v="${m}" aria-pressed="${f.min === m}">${m} min</button>`).join('')}</div>
@@ -151,7 +152,7 @@ export default H => {
   function workoutTile(d) {
     const l = P.vals(d.workouts).filter(Boolean), m = mins(l), f = fit();
     if (!isToday() || l.length) return tile('work', 'Workout', `<button class="num" data-a="workout">${m} <small>min</small></button>`, l.length ? esc(l[l.length - 1].n) : 'Nothing logged', l.length ? `<button class="btn tint" data-a="workout">${I('check', 18)}Done</button>` : '<button class="btn line" data-a="workout">I did one</button>');
-    return tile('work', 'Workout', `<button class="num" data-a="tab" data-v="work">${f.min} <small>min</small></button>`, `Level ${lvl()}${lowOn() ? ', low impact' : ''}`, `<div class="two" style="gap:8px"><button class="btn main" style="padding:0 16px" data-a="wkGo" data-v="${f.min}">Start</button><button class="btn" style="padding:0 16px" data-a="workout">Log</button></div>`);
+    return tile('work', 'Workout', `<button class="num" data-a="tab" data-v="work">${f.min} <small>min</small></button>`, `Level ${lvl()}${lowOn() ? ', low impact' : ''}`, `<div class="two" style="gap:8px"><button class="btn main" style="padding:0 16px" data-a="wkGo" data-v="${f.min}">Start</button><button class="btn" style="padding:0 16px" data-a="workout">Log</button></div>`, '', `<div class="act">${fig((planFor(f.min).steps.find(s => s.part === 'main') || planFor(f.min).steps[0]).id, true)}</div>`);
   }
   /** If the app was closed in the middle of a set, the minutes done are saved the next time it opens. */
   let looked = false;
@@ -161,5 +162,5 @@ export default H => {
     const m = Math.max(1, Math.round(l.active / 60000)); save({ ['workouts.' + l.id]: { min: m, n: l.easy ? '5 easy minutes' : 'Home workout, level ' + (+l.lvl || 1), src: 'guided', t: Date.now(), lvl: +l.lvl || 1, full: false } }, l.d); toast(`Your last workout is saved: ${m} min`);
   }
   document.addEventListener('keydown', e => { if (e.key === ' ' && run && run.screen === 'go' && dlg.open && !/BUTTON|INPUT|A/.test(e.target.tagName)) { e.preventDefault(); actions.wkPause(); } });
-  return { tab: { id: 'work', label: 'Workout', view }, actions, workoutTile, after: rescue };
+  return { tab: { id: 'work', label: 'Workout', view }, actions, workoutTile, after: tab => { rescue(); if (document.querySelector('#view .fig[data-live]')) animate(); } };
 };

@@ -58,6 +58,11 @@ A scan looks in your own dishes first, then in [Open Food Facts](https://world.o
 ## The look
 The colours are at the top of `src/style.css`: two colourways, **Fresh** and **Violet**, each light and dark. The direction (flat blocks, bento tiles, one colour per habit, Outfit with Work Sans) was picked with the [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) design skill.
 
+### Pictures and movement
+- `src/pics.js` draws the Indian dishes as small SVGs and finds the right picture for a dish from its id, name or group. `src/pics-data.js` holds fruit, snacks and medals from [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (© Microsoft Corporation, MIT licence). `tools/pics.mjs` makes that file again.
+- `src/scene.js` draws the sky and walker, the thali, the mountain, the water, the coach and the tape body. `src/motion.js` animates from the old values to the new ones after each drawing. `src/alive.css` has the loops.
+- Loops use only `transform` and `opacity`, pause off screen, and are all off when the phone asks for less motion.
+
 ## Safety rules in the code (`src/plan.js`)
 - At most 500 kcal, 20% of what you burn, or 0.75% of body weight a week, whichever is gentlest. Never under 1,500 kcal (men) or 1,200 (women).
 - No goal below BMI 20. At the goal, the target switches to keeping the weight.
@@ -74,4 +79,4 @@ The colours are at the top of `src/style.css`: two colourways, **Fresh** and **V
 ```bash
 npm install && npm run build && npm test
 ```
-Browser tests: `node test/coach.browser.cjs`, `test/progress.browser.cjs`, `test/workouts.browser.cjs` and `test/android.browser.cjs` need only Playwright. `node test/browser.test.cjs` also needs the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).
+Browser tests: `node test/look.browser.cjs`, `test/coach.browser.cjs`, `test/progress.browser.cjs`, `test/workouts.browser.cjs` and `test/android.browser.cjs` need only Playwright. `node test/browser.test.cjs` also needs the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).

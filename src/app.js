@@ -7,7 +7,7 @@ import { FIREBASE_CONFIG } from './config.js';
 import workouts from './workouts.js';
 import coach from './coach.js';
 import progress from './progress.js';
-import reminders from './reminders.js'; import barcode from './barcode.js';
+import reminders from './reminders.js'; import barcode from './barcode.js'; import * as Sc from './scene.js'; import { pic, foodPic, picOf } from './pics.js'; import { settle, fly, start as startMotion } from './motion.js';
 import android from './android.js';
 const { S, DEL } = store;
 
@@ -45,11 +45,13 @@ function save(fields, d = ui.date) {
 // ---------- look ----------
 const FONTS = 'Outfit:wght@500;600;700;800&family=Work+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500';
 const look = () => ({ theme: /violet|indigo/.test(ls.get('theme')) ? 'violet' : 'fresh', mode: ls.get('mode') || 'auto' });
+/** Colours the phone's own top bar: the scene's colour while a picture is under it. Android app 1.0.0 always draws white icons there, so it keeps a dark bar. */
+let sceneTop = '';
+function tint(c = sceneTop) { sceneTop = c; const app = window.HalfstepApp, v = app && !app.check ? '' : c, m = $('meta[name=theme-color]'), x = v || getComputedStyle(document.body).getPropertyValue(app && !app.check ? '--hero' : '--bg').trim(); if (m.content !== x) m.content = x; }
 function paintLook() {
-  const { theme, mode } = look(), dark = mode === 'dark' || (mode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches), app = window.HalfstepApp;
+  const { theme, mode } = look(), dark = mode === 'dark' || (mode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   ['fresh', 'violet'].forEach(c => document.body.classList.toggle('theme-' + c, c === theme)); document.body.classList.toggle('dark', dark);
-  // Android app 1.0.0 always draws white icons in the phone's top bar, so it keeps a dark bar
-  $('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue(app && !app.check ? '--hero' : '--bg').trim();
+  tint();
   if (!$('#fonts')) { const l = document.createElement('link'); l.id = 'fonts'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + FONTS + '&display=swap'; document.head.appendChild(l); }
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintLook);
@@ -107,15 +109,15 @@ const SYNC = { none: ['off', 'On this device'], out: ['off', 'Not signed in'], o
 function shell() {
   const [ic, tx] = store.saveState.memory() || store.saveState.failed ? ['off', 'Not saving'] : navigator.onLine === false && ui.sync.state !== 'none' ? SYNC.offline : SYNC[ui.sync.state] || SYNC.none, s = `<button class="sync" data-a="tab" data-v="gear">${I(ic, 17)}<span>${tx}</span></button>`;
   $('#top').innerHTML = `<div class="brand"><i>Half</i>step</div>${document.body.classList.contains('setup') ? '' : s + `<button class="icb" data-a="tab" data-v="gear" aria-label="Settings"${ui.tab === 'gear' ? ' aria-current="page"' : ''}>${I('gear', 22)}</button>`}`;
-  $('#nav').innerHTML = `<div class="brand"><i>Half</i>step</div>` + [...tabs(), ['gear', 'Settings']].map(([id, n]) => `<button data-a="tab" data-v="${id}"${id === 'gear' ? ' class="navgear"' : ''}${ui.tab === id ? ' aria-current="page"' : ''}>${I(id, 21)}${n}</button>`).join('') + s;
+  $('#nav').innerHTML = `<div class="brand"><i>Half</i>step</div><i class="pill"></i>` + [...tabs(), ['gear', 'Settings']].map(([id, n]) => `<button data-a="tab" data-v="${id}"${id === 'gear' ? ' class="navgear"' : ''}${ui.tab === id ? ' aria-current="page"' : ''}>${I(id, 21)}${n}</button>`).join('') + s;
 }
 let drawn = '';
 function render(keep) {
   const y = scrollY, setup = !prof() || !!ui.ob; document.body.classList.toggle('setup', setup); document.body.classList.toggle('nok', noK());
   const a = document.activeElement, typing = a && a.id && a.closest('#view') && /INPUT|TEXTAREA/.test(a.tagName) ? { id: a.id, v: a.value, s: a.selectionStart } : null;
-  shell(); const page = setup ? 'setup' + (ui.ob ? ui.ob.step : 0) : ui.tab; $('#view').classList.toggle('go-in', page !== drawn); drawn = page; $('#view').innerHTML = setup ? vSetup() : (({ today: vToday, food: vFood, gear: vSet })[ui.tab] || (F.find(f => f.tab && f.tab.id === ui.tab) || { tab: { view: vToday } }).tab.view)();
+  shell(); const was = drawn, page = setup ? 'setup' + (ui.ob ? ui.ob.step : 0) : ui.tab; $('#view').classList.toggle('go-in', page !== drawn); drawn = page; $('#view').innerHTML = setup ? vSetup() : (({ today: vToday, food: vFood, gear: vSet })[ui.tab] || (F.find(f => f.tab && f.tab.id === ui.tab) || { tab: { view: vToday } }).tab.view)();
   if (typing) { const e = document.getElementById(typing.id); if (e) { e.value = typing.v; e.focus(); try { e.setSelectionRange(typing.s, typing.s); } catch (x) {} } }
-  if (ui.tab === 'food' && !setup) paintFound(); F.forEach(f => f.after && !setup && f.after(ui.tab)); scrollTo(0, keep ? y : 0);
+  if (ui.tab === 'food' && !setup) paintFound(); F.forEach(f => f.after && !setup && f.after(ui.tab)); scrollTo(0, keep ? y : 0); settle(ui.tab + ui.date + (setup ? 's' : ''), page !== was);
 }
 let queued = false;
 store.onChange(why => { if (why === 'queued') { cloud && cloud.push(); return; } if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; if (ui.ob && (why === 'wipe' || (!ui.ob.edit && prof()))) ui.ob = null; if (!ui.ob) { render(true); celebrate(); } }); });
@@ -130,6 +132,8 @@ function headline(d) {
   const s = nowSlot(); if (s !== 's' && has(s)) return SLOT[s] + ' is logged';
   return { b: 'Good morning', l: 'Good afternoon', s: 'Good evening', d: 'Good evening' }[s];
 }
+let plated = {};   // what the thali showed last time, so only a new dish drops in
+const some = (its, n = 2, w = 34) => `<span class="pile">${[...new Map(its.map(f => [picOf(f), f])).values()].slice(0, n).map(f => foodPic(f, w)).join('')}</span>`;
 function kcalCard(d) {
   const t = targetFor(ui.date), sum = P.totals(d), m = slot(), us = usuals(m), left = t.kcal - sum.k, done = P.foodOf(d, m).length > 0;
   const meals = ['b', 'l', 'd'].filter(x => P.foodOf(d, x).length).length;
@@ -137,47 +141,46 @@ function kcalCard(d) {
   if (sum.k > t.hi) say = 'A bigger day. That happens. Tomorrow’s target stays exactly the same.';
   else if (meals === 3 && sum.k < t.kcal * 0.7) say = 'That is on the low side. If you are hungry, please eat something more.';
   else if (sum.k >= t.lo && meals >= 2) say = 'You are in today’s range.';
-  const pic = { b: 'rise', l: 'sun', s: 'cup', d: 'moon' }, cal = f => n0(f.reduce((a, x) => a + P.kcalOf(x), 0));
-  const mid = noK() ? `<span class="num">${meals}</span><span>of 3 meals</span>` : left >= 0 ? `<span class="num">${n0(left)}</span><span>kcal left</span>` : `<span class="num">${n0(sum.k)}</span><span>kcal eaten</span>`;
-  return `<div class="stack"><section class="hero">${gauge(noK() ? meals / 3 : sum.k / t.kcal, mid, !noK() && sum.k > t.hi)}
+  const icon = { b: 'rise', l: 'sun', s: 'cup', d: 'moon' }, cal = f => n0(f.reduce((a, x) => a + P.kcalOf(x), 0));
+  const mid = noK() ? `<span class="num">${meals}</span><span>of 3 meals</span>` : left >= 0 ? `<span class="num" data-n="left">${n0(left)}</span><span>kcal left</span>` : `<span class="num" data-n="left">${n0(sum.k)}</span><span>kcal eaten</span>`;
+  const items = Object.entries(d.food || {}).filter(x => x[1]).sort((a, b) => a[1].t - b[1].t).map(([id, f]) => ({ ...f, id })), had = plated.d === ui.date ? plated.ids : {}; plated = { d: ui.date, ids: Object.fromEntries(items.map(f => [f.id, 1])) };
+  return `<div class="stack"><section class="hero">${Sc.thali(items, noK() ? meals / 3 : sum.k / t.kcal, mid, !noK() && sum.k > t.hi, had)}
   ${noK() ? '<div style="text-align:center"><b>Regular meals matter most</b><div class="soft sm">Calorie numbers are hidden. A doctor or dietitian can guide amounts.</div></div>' : `<div class="soft" style="text-align:center;text-wrap:balance">${say}</div>`}
   ${noK() && !t.protein ? '' : `<div class="duo"${noK() || !t.protein ? ' style="grid-template-columns:1fr"' : ''}>${noK() ? '' : `<div><span>Eaten</span><b>${n0(sum.k)} <small style="font-size:.7em;font-weight:500">kcal</small></b><div class="bar"><i style="width:${Math.min(100, sum.k / t.kcal * 100)}%"></i></div></div>`}${t.protein ? `<div><span>Protein</span><b>${n0(sum.p)} <small style="font-size:.7em;font-weight:500">of ${t.protein} g</small></b><div class="bar"><i style="width:${Math.min(100, sum.p / t.protein * 100)}%"></i></div></div>` : ''}</div>`}
-  <div class="meals only-ph">${P.MEALS.map(x => { const f = P.foodOf(d, x); return `<button data-a="food" data-v="${x}" class="${f.length ? 'on' : ''}" aria-label="${SLOT[x]}, ${f.length ? 'logged' : 'not logged'}"><span>${I(pic[x], 23)}</span><b>${SLOT[x]}</b>${f.length ? noK() ? 'Logged' : cal(f) : 'Add'}</button>`; }).join('')}</div></section>${isToday() ? `<div class="only-ph">${halfCard(d)}</div>` : ''}
+  <div class="meals only-ph">${P.MEALS.map(x => { const f = P.foodOf(d, x); return `<button data-a="food" data-v="${x}" class="${f.length ? 'on' : ''}" aria-label="${SLOT[x]}, ${f.length ? 'logged' : 'not logged'}"><span>${f.length ? foodPic(f[0], 46) : I(icon[x], 23)}</span><b>${SLOT[x]}</b>${f.length ? noK() ? 'Logged' : cal(f) : 'Add'}</button>`; }).join('')}</div></section>${isToday() ? `<div class="only-ph">${halfCard(d)}</div>` : ''}
   <section class="card"><h2>${done ? SLOT[m] + ' is logged' : 'Your usual ' + (m === 's' ? 'snacks' : SLOT[m].toLowerCase())}</h2>
-  ${done ? `<div class="soft">${esc(plateText(P.foodOf(d, m)))}</div><button class="btn line" data-a="food" data-v="${m}">Change or add</button>` : us.map(u => `<button class="pick" data-a="usual" data-id="${esc(u.id)}" data-m="${m}"><span class="grow">${esc(u.last ? 'Same as yesterday: ' + u.n : u.n)}</span><span class="k kc">${n0(sumK(u.items))}</span><span class="plus">${I('plus', 18, 2.4)}</span></button>`).join('') + `<button class="txt" data-a="food" data-v="${m}">Something else</button>`}</section></div>`;
+  ${done ? `<div class="row">${some(P.foodOf(d, m), 3, 46)}<div class="soft grow">${esc(plateText(P.foodOf(d, m)))}</div></div><button class="btn line" data-a="food" data-v="${m}">Change or add</button>` : us.map(u => `<button class="pick" data-a="usual" data-id="${esc(u.id)}" data-m="${m}">${some(u.items.map(x => ({ ...x, fid: x.id })))}<span class="grow">${esc(u.last ? 'Same as yesterday: ' + u.n : u.n)}</span><span class="k kc">${n0(sumK(u.items))}</span><span class="plus">${I('plus', 18, 2.4)}</span></button>`).join('') + `<button class="txt" data-a="food" data-v="${m}">Something else</button>`}</section></div>`;
 }
-/** The half-circle in the big block. 270 degrees of a circle, open at the bottom. */
-const gauge = (part, inner, over) => { const r = 92, c = 2 * Math.PI * r, v = Math.max(0.002, Math.min(1, part)) * c * 0.75; return `<div class="gauge${over ? ' over' : ''}"><svg width="204" height="204" viewBox="0 0 204 204" aria-hidden="true"><g transform="rotate(135 102 102)" stroke-width="18"><circle cx="102" cy="102" r="${r}" stroke-dasharray="${c * 0.75} ${c}"/><circle class="f" cx="102" cy="102" r="${r}" stroke-dasharray="${v} ${c}"/></g></svg><div>${inner}</div></div>`; };
 /** The last seven days. Each ring shows how much of the target was logged; a tap opens that day. */
 function weekStrip() {
   const now = P.today(), r = 18, c = 2 * Math.PI * r; return `<div class="week" role="group" aria-label="Last seven days">${Array.from({ length: 7 }, (_, i) => { const d = P.addDays(now, i - 6), x = S.days[d], k = x ? P.totals(x).k : 0, n = x ? ['b', 'l', 'd'].filter(m => P.foodOf(x, m).length).length : 0, t = targetFor(d), v = Math.min(1, noK() || !t ? n / 3 : k / t.kcal), D = P.toDate(d); return `<button data-a="openday" data-v="${d}" aria-pressed="${d === ui.date}" aria-label="${niceDate(d, true)}, ${n ? n + ' of 3 meals logged' : 'no meals logged'}">${D.toLocaleDateString('en-IN', { weekday: 'short' })}<span><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="${r}"/>${v ? `<circle class="f" cx="20" cy="20" r="${r}" stroke-dasharray="${v * c} ${c}" transform="rotate(-90 20 20)"/>` : ''}</svg>${D.getDate()}</span></button>`; }).join('')}</div>`;
 }
 const HUE = { scale: 't-kilo', water: 't-water', steps: 't-steps', work: 't-move' };
-const tile = (ic, name, val, sub, act, extra = '') => `<section class="card tile ${HUE[ic] || ''}"><div class="row" style="gap:8px"><span class="ic">${I(ic, 22)}</span><b>${name}</b></div><div class="col" style="gap:5px">${val}<div class="soft sm">${sub}</div>${extra}</div>${act}</section>`;
+const tile = (ic, name, val, sub, act, extra = '', back = '') => `<section class="card tile ${HUE[ic] || ''}"><div class="row" style="gap:8px"><span class="ic">${I(ic, 22)}</span><b>${name}</b></div><div class="col" style="gap:5px">${val}<div class="soft sm">${sub}</div>${extra}</div>${act}${back}</section>`;
 function tiles(d) {
   const g = goals(), tr = P.trend(P.weights(S.days)), last = tr[tr.length - 1], w = d.weight && d.weight.v, st = P.stepsOf(d), wk = P.vals(d.workouts).filter(Boolean), wmin = wk.reduce((a, x) => a + (x.min || 0), 0), start = prof().startKg;
   const diff = last ? P.r1(start - last.avg) : 0;
-  const av = tr.slice(-14).map(x => x.avg), lo = Math.min(...av), hi = Math.max(...av, lo + 0.5), line = av.length > 1 ? `<svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="M${av.map((v, i) => P.r1(i / (av.length - 1) * 100) + ' ' + P.r1(28 - (v - lo) / (hi - lo) * 26)).join('L')}"/></svg>` : '';
-  const cups = waterByDoctor() ? '' : `<div class="cups" aria-hidden="true">${Array.from({ length: g.water }, (_, i) => `<i${i < (d.water || 0) ? ' class="on"' : ''}></i>`).join('')}</div>`;
+  const av = tr.slice(-14).map(x => x.avg), lo = Math.min(...av), hi = Math.max(...av, lo + 0.5), line = av.length > 1 ? (p => `<svg class="spark" viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden="true"><path class="under" d="M0 36L${p}L100 36z"/><path d="M${p}"/></svg>`)(av.map((v, i) => P.r1(i / (av.length - 1) * 100) + ' ' + P.r1(32 - (v - lo) / (hi - lo) * 28)).join('L')) : '';
+  const wet = waterByDoctor() ? '' : Sc.sea((d.water || 0) / g.water);
   return `<div class="tiles">
-  ${tile('water', 'Water', `<button class="num" data-a="waterset">${d.water || 0} <small>${waterByDoctor() ? 'glasses' : 'of ' + g.water + ' glasses'}</small></button>`, waterByDoctor() ? 'Follow your doctor’s limit' : (d.water || 0) >= g.water ? 'Done for today' : '1 glass is about 250 ml', `<button class="btn main" data-a="water">${I('plus', 18)}One glass</button>`, cups)}
+  ${tile('water', 'Water', `<button class="num" data-a="waterset"><span data-n="water">${d.water || 0}</span> <small>${waterByDoctor() ? 'glasses' : 'of ' + g.water + ' glasses'}</small></button>`, waterByDoctor() ? 'Follow your doctor’s limit' : (d.water || 0) >= g.water ? 'Done for today' : '1 glass is about 250 ml', `<button class="btn main" data-a="water">${I('plus', 18)}One glass</button>`, '', wet)}
   ${tile('scale', 'Weight', `<button class="num" data-a="weight">${w ? n1(w) : last ? n1(last.v) : n1(start)} <small>kg</small></button>`, last ? `Average ${n1(last.avg)}` + (diff > 0 && !noK() ? `, down ${n1(diff)}` : '') : 'Starting weight', w ? `<button class="btn" data-a="weight">${I('check', 18)}Logged</button>` : `<button class="btn" data-a="weight">Add today’s</button>`, line)}
-  ${tile('steps', 'Steps', `<button class="num" data-a="steps">${n0(st.v)}</button>`, st.src === 'healthconnect' ? 'From your phone' : st.v >= g.steps ? 'Goal reached' : 'Goal ' + n0(g.steps), `<div class="two" style="gap:8px"><button class="btn" style="padding:0 6px" data-a="steps">Total</button><button class="btn" style="padding:0 6px" data-a="walk">Walk</button></div>`, `<div class="bar" style="margin-top:6px"><i style="width:${Math.min(100, st.v / g.steps * 100)}%"></i></div>`)}
+  ${tile('steps', 'Steps', `<button class="num" data-a="steps" data-n="steps">${n0(st.v)}</button>`, st.src === 'healthconnect' ? 'From your phone' : st.v >= g.steps ? 'Goal reached' : 'Goal ' + n0(g.steps), `<div class="two" style="gap:8px"><button class="btn" style="padding:0 6px" data-a="steps">Total</button><button class="btn" style="padding:0 6px" data-a="walk">Walk</button></div>`, Sc.path(st.v / g.steps))}
   ${over('workoutTile', () => tile('work', 'Workout', `<button class="num" data-a="workout">${wmin} <small>min</small></button>`, wk.length ? wk.map(x => esc(x.n)).slice(-1)[0] : 'Even 5 minutes counts', wk.length ? `<button class="btn tint" data-a="workout">${I('check', 18)}Done</button>` : `<button class="btn line" data-a="workout">I did one</button>`), d)}</div>`;
 }
 function halfCard(d) {
   if (!isToday()) return '';
   const s = P.smallStep(S.days, ui.date);
-  if (P.wonSmall(d)) return `<section class="card"><div class="row"><span class="ic gold">${I('half', 22)}</span><div class="col grow"><b>Half step taken</b><div class="soft sm">${esc((P.SMALL[d.win.id] || [s.t])[0])}. That is a real win.</div></div></div></section>`;
-  return `<section class="card half"><div class="row"><div class="col grow"><span class="eye">Today’s half step</span><b style="font:700 20px/1.2 var(--fd)">${s.t}</b><div class="soft sm">${s.s}</div></div><button class="btn" data-a="win" data-v="${s.id}">Did it</button></div></section>`;
+  if (P.wonSmall(d)) return `<section class="card"><div class="row"><span class="sway">${pic('sprout', 54)}</span><div class="col grow"><b>Half step taken</b><div class="soft sm">${esc((P.SMALL[d.win.id] || [s.t])[0])}. That is a real win.</div></div></div></section>`;
+  return `<section class="card half"><div class="row"><span class="sway">${pic('sprout', 54)}</span><div class="col grow"><span class="eye">Today’s half step</span><b style="font:700 20px/1.2 var(--fd)">${s.t}</b><div class="soft sm">${s.s}</div></div><button class="btn" data-a="win" data-v="${s.id}">Did it</button></div></section>`;
 }
 function streakCard(st) {
   const lv = st.level;
-  return `<section class="card"><div class="row"><span class="ic gold">${I('flame', 22)}</span><div class="col grow"><b>${st.n ? st.n + '-day streak' : st.best ? 'A fresh start' : 'Your streak starts today'}</b><div class="soft sm">${st.n || !st.best ? 'One log a day keeps it. Two rest days a week never break it.' : 'Your best so far is ' + st.best + ' days. Any log starts a new one.'}</div></div></div>
+  return `<section class="card"><div class="row">${Sc.flame(58)}<div class="col grow"><b style="font:700 20px/1.2 var(--fd)">${st.n ? st.n + '-day streak' : st.best ? 'A fresh start' : 'Your streak starts today'}</b><div class="soft sm">${st.n || !st.best ? 'One log a day keeps it. Two rest days a week never break it.' : 'Your best so far is ' + st.best + ' days. Any log starts a new one.'}</div></div></div>
   <button class="col" data-a="badges" style="border:0;background:none;padding:0;text-align:left;gap:7px;width:100%;min-height:44px;justify-content:center"><span class="row sp sm" style="width:100%"><b>Level ${lv.n}: ${lv.name}</b><span class="soft">${lv.next ? lv.next - lv.points + ' to ' + lv.nextName : 'Top level'}</span></span><span class="bar" style="width:100%"><i style="width:${Math.round(lv.part * 100)}%"></i></span></button></section>`;
 }
 function eatenCard(d) {
-  return `<section class="card only-pc" style="gap:0"><div class="row sp" style="margin-bottom:8px"><h2>Eaten</h2><button class="btn tint" data-a="food" data-v="${slot()}">${I('plus', 18)}Add food</button></div>${P.MEALS.map(m => { const f = P.foodOf(d, m); return `<button class="item" data-a="food" data-v="${m}" style="background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;width:100%"><span class="col grow"><b>${SLOT[m]}</b><span class="soft sm">${f.length ? esc(plateText(f)) : 'Not logged'}</span></span><b class="kc">${f.length ? n0(f.reduce((a, x) => a + P.kcalOf(x), 0)) : ''}</b></button>`; }).join('')}</section>`;
+  return `<section class="card only-pc" style="gap:0"><div class="row sp" style="margin-bottom:8px"><h2>Eaten</h2><button class="btn tint" data-a="food" data-v="${slot()}">${I('plus', 18)}Add food</button></div>${P.MEALS.map(m => { const f = P.foodOf(d, m); return `<button class="item" data-a="food" data-v="${m}" style="background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;width:100%">${f.length ? some(f, 2, 40) : ''}<span class="col grow"><b>${SLOT[m]}</b><span class="soft sm">${f.length ? esc(plateText(f)) : 'Not logged'}</span></span><b class="kc">${f.length ? n0(f.reduce((a, x) => a + P.kcalOf(x), 0)) : ''}</b></button>`; }).join('')}</section>`;
 }
 function planNotes(t) {
   const p = prof(), out = [], has = k => (S.main.seen || {})[k];
@@ -189,34 +192,47 @@ function planNotes(t) {
   if (l14.length >= 8 && g.steps < 8000 && l14.reduce((a, b) => a + b, 0) / l14.length >= g.steps && !has('st' + g.steps)) out.push(`<section class="card"><div class="col"><b>Ready for ${n0(g.steps + 500)} steps?</b><div class="soft sm">You have averaged ${n0(l14.reduce((a, b) => a + b, 0) / l14.length)} lately.</div></div><div class="two"><button class="btn" data-a="stepup">Yes, raise it</button><button class="btn line" data-a="stepno">Stay here</button></div></section>`);
   return out.join('');
 }
+const dark = () => document.body.classList.contains('dark');
+/** The picture that fills the top of a page, edge to edge, with its title. c: the scene's colours, [0] at the top and [7] for text. */
+const stage = (back, c, inner, cls = '') => `<header class="stage ${cls}" data-top="${c[0]}" style="--sky:${c[0]};--on:${c[7]}">${back}<div class="stage-in">${inner}</div></header>`;
 function vToday() {
   const d = day(), t = targetFor(ui.date), st = P.stats(S.days, P.today(), goals(), mine().length), pr0 = isToday() ? P.proof(S.days, ui.date) : null, pr = pr0 && noK() ? (x => x.length ? x : null)(pr0.filter(x => x[0] !== 'Weight')) : pr0;
-  return `<div class="stack"><div class="row sp wrap" style="align-items:flex-end"><div class="col" style="gap:4px"><span class="eye">${isToday() ? niceDate(ui.date, true) : 'Editing a past day'}</span><h1>${headline(d)}</h1>${isToday() ? `<div class="soft">${esc(over('checkin', () => P.checkin(S.days, ui.date, t), t))}</div>` : ''}</div>${isToday() ? '' : `<button class="btn tint" data-a="backtoday">Back to today</button>`}</div>${weekStrip()}
+  const h = new Date().getHours() + new Date().getMinutes() / 60;
+  return `<div class="stack">${stage(Sc.landscape(h, dark(), P.stepsOf(d).v / goals().steps), Sc.sky(h, dark()), `<span class="eye">${isToday() ? niceDate(ui.date, true) : 'Editing a past day'}</span><h1>${headline(d)}</h1>${isToday() ? `<div class="soft">${esc(over('checkin', () => P.checkin(S.days, ui.date, t), t))}</div>` : `<button class="btn" data-a="backtoday">Back to today</button>`}`, 'day')}${weekStrip()}
   ${isToday() ? planNotes(t) + part('today', d) : ''}
-  <div class="g3 stack">${kcalCard(d)}${eatenCard(d)}<div class="stack only-pc" style="flex-direction:column">${halfCard(d)}${streakCard(st)}${pr ? proofCard(pr) : ''}</div></div>
+  <div class="g3 stack">${kcalCard(d)}<div class="stack only-pc" style="flex-direction:column">${eatenCard(d)}${pr ? proofCard(pr) : ''}</div><div class="stack only-pc" style="flex-direction:column">${halfCard(d)}${streakCard(st)}</div></div>
   ${tiles(d)}<div class="stack only-ph">${streakCard(st)}${pr ? proofCard(pr) : ''}</div></div>`;
 }
 const proofCard = pr => `<section class="card"><span class="eye">Proof it is working</span>${pr.slice(0, 2).map(([a, b]) => `<div class="col"><b>${a}</b><div class="soft">${b}</div></div>`).join('')}</section>`;
 
+// Each meal has its own light: sunrise, noon, late afternoon, night.
+const MEALC = { b: ['#FFB56B', '#FFE0A8', '#3D1D00'], l: ['#FFD23F', '#FFF0A6', '#332400'], s: ['#FF8F7A', '#FFD0B0', '#3D0F08'], d: ['#3B2E8C', '#8B5FBF', '#FFFFFF'] }, MEALD = { b: ['#6B3410', '#A85F24', '#FFFFFF'], l: ['#5C4600', '#7D6410', '#FFFFFF'], s: ['#6B2418', '#A34A34', '#FFFFFF'], d: ['#1B1450', '#4A2F80', '#FFFFFF'] };
+function foodStage(m, its) {
+  const c = (dark() ? MEALD : MEALC)[m], hint = { b: ['paratha', 'chai', 'banana', 'egg'], l: ['roti', 'dal', 'rice', 'mixveg'], s: ['samosa', 'chai', 'apple', 'bhuja'], d: ['roti', 'chicken', 'dal', 'salad'] }[m], got = [...new Set(its.map(x => picOf(x[1])))], show = got.length ? got.slice(-4) : hint, k = its.reduce((a, [, f]) => a + P.kcalOf(f), 0);
+  return stage(`<div class="cloth" style="${Sc.beat()};background:linear-gradient(${c[0]},${c[1]})"><i class="sunray"></i><div class="float${got.length ? '' : ' hint'}">${show.map((p, i) => `<span style="--i:${i}">${pic(p, 92)}</span>`).join('')}</div></div>`, [c[0], , , , , , , c[2]], `<h1>${SLOT[m]}</h1><div class="soft">${got.length ? `${its.length} ${its.length === 1 ? 'thing' : 'things'}<span class="kc">, ${n0(k)} kcal</span>` : 'What did you have?'}</div>`, 'meal');
+}
+
 // ---------- Food ----------
+let tray = {};
 function vFood() {
   const d = day(), m = slot(), its = Object.entries(d.food || {}).filter(([, f]) => f && f.m === m).sort((a, b) => a[1].t - b[1].t), oil = its.some(([, f]) => f.k0), notes = Object.values(S.main.notes || {}).filter(Boolean).length, all = usuals(m, 99), us = all.slice(0, ui.allUsual === m ? 99 : 5);
-  const plate = `<section class="card" style="gap:0"><div class="row sp" style="margin-bottom:8px"><h2>${isToday() ? 'Today’s' : niceDate(ui.date)} ${SLOT[m].toLowerCase()}</h2><b class="kc">${n0(its.reduce((a, [, f]) => a + P.kcalOf(f), 0))} kcal</b></div>
-  ${its.length ? its.map(([id, f]) => `<div class="item"><div class="col grow"><b>${esc(f.n)}</b><span class="soft sm">${esc(f.u)}<span class="kc">, ${n0(f.k)} kcal</span></span></div><div class="step"><button data-a="less" data-id="${id}" aria-label="Less ${esc(f.n)}">${I(f.q <= stepBy(f.u) ? 'trash' : 'minus', 18)}</button><button class="q" data-a="qty" data-id="${id}" aria-label="Quantity of ${esc(f.n)}: ${f.q}">${qty(f.q)}</button><button data-a="more" data-id="${id}" aria-label="More ${esc(f.n)}">${I('plus', 18)}</button></div></div>`).join('') : `<div class="soft" style="padding:4px 0 2px">Nothing yet. Tap a usual, or search below. It saves by itself.</div>`}
+  const fresh = tray.k === ui.date + m ? tray.ids : Object.fromEntries(its.map(x => [x[0], 1])); tray = { k: ui.date + m, ids: Object.fromEntries(its.map(x => [x[0], 1])) };
+  const plate = `<section class="card" id="plate" style="gap:0"><div class="row sp" style="margin-bottom:8px"><h2>${isToday() ? 'Today’s' : niceDate(ui.date)} ${SLOT[m].toLowerCase()}</h2><b class="kc">${n0(its.reduce((a, [, f]) => a + P.kcalOf(f), 0))} kcal</b></div>
+  ${its.length ? its.map(([id, f]) => `<div class="item${fresh[id] ? '' : ' pop'}">${foodPic(f, 48)}<div class="col grow"><b>${esc(f.n)}</b><span class="soft sm">${esc(f.u)}<span class="kc">, ${n0(f.k)} kcal</span></span></div><div class="step"><button data-a="less" data-id="${id}" aria-label="Less ${esc(f.n)}">${I(f.q <= stepBy(f.u) ? 'trash' : 'minus', 18)}</button><button class="q" data-a="qty" data-id="${id}" aria-label="Quantity of ${esc(f.n)}: ${f.q}">${qty(f.q)}</button><button data-a="more" data-id="${id}" aria-label="More ${esc(f.n)}">${I('plus', 18)}</button></div></div>`).join('') : `<div class="soft" style="padding:4px 0 2px">Nothing yet. Tap a usual, or search below. It saves by itself.</div>`}
   ${oil ? `<div class="col" style="gap:6px;padding-top:12px;border-top:1px dashed var(--rule)"><span class="soft sm">Oil in this meal</span><div class="seg">${[['less', 'Less'], ['normal', 'Normal'], ['more', 'More']].map(([v, n]) => `<button data-a="oil" data-v="${v}" aria-pressed="${oilOf(d, m) === v}">${n}</button>`).join('')}</div></div>` : ''}
   ${its.length ? `<div class="row" style="padding-top:12px"><button class="btn line grow" data-a="keep">Save as a usual</button>${isToday() ? '' : '<button class="btn grow" data-a="backday">Done</button>'}</div>` : ''}</section>`;
-  const usual = `<section class="card"><h2>One tap ${m === 's' ? 'snacks' : SLOT[m].toLowerCase()}</h2>${us.map(u => `<div class="row" style="gap:6px"><button class="pick" data-a="usual" data-id="${esc(u.id)}" data-m="${m}"><span class="grow">${esc(u.last ? 'Same as yesterday: ' + u.n : u.n)}</span><span class="k kc">${n0(sumK(u.items))}</span><span class="plus">${I('plus', 18, 2.4)}</span></button>${/^p:/.test(u.id) ? '' : `<button class="icb soft" data-a="unusual" data-id="${esc(u.id)}" aria-label="Remove ${esc(u.n)} from usuals">${I('x', 18)}</button>`}</div>`).join('')}${all.length > us.length ? `<button class="txt" data-a="allusual">Show ${all.length - us.length} more</button>` : ''}</section>`;
-  const book = `<section class="card" id="book"><div class="row"><span class="ic gold">${I('book', 21)}</span><div class="col grow"><h2 style="font-size:18px">Food notebook</h2><span class="soft sm">Jot dishes now. Claude turns them into data later.</span></div></div>
+  const usual = `<section class="card"><h2>One tap ${m === 's' ? 'snacks' : SLOT[m].toLowerCase()}</h2>${us.map(u => `<div class="row" style="gap:6px"><button class="pick" data-a="usual" data-id="${esc(u.id)}" data-m="${m}">${some(u.items.map(x => ({ ...x, fid: x.id })))}<span class="grow">${esc(u.last ? 'Same as yesterday: ' + u.n : u.n)}</span><span class="k kc">${n0(sumK(u.items))}</span><span class="plus">${I('plus', 18, 2.4)}</span></button>${/^p:/.test(u.id) ? '' : `<button class="icb soft" data-a="unusual" data-id="${esc(u.id)}" aria-label="Remove ${esc(u.n)} from usuals">${I('x', 18)}</button>`}</div>`).join('')}${all.length > us.length ? `<button class="txt" data-a="allusual">Show ${all.length - us.length} more</button>` : ''}</section>`;
+  const book = `<section class="card" id="book"><div class="row"><span class="sway">${pic('packet', 48)}</span><div class="col grow"><h2 style="font-size:18px">Food notebook</h2><span class="soft sm">Jot dishes now. Claude turns them into data later.</span></div></div>
   <div class="row" style="gap:8px"><input class="in" id="note" placeholder="Like: office canteen thali" maxlength="200" aria-label="Dish to note"><button class="btn tint" data-a="noteadd">Note</button></div>
   ${notes ? `<div>${Object.entries(S.main.notes).filter(e => e[1]).map(([id, n]) => `<div class="item"><span class="col grow"><span>${esc(n.x)}</span>${n.bc ? `<span class="soft sm">Packet, barcode ${esc(n.bc)}</span>` : ''}</span><button class="icb soft" data-a="notedel" data-id="${id}" aria-label="Remove ${esc(n.x)}">${I('x', 18)}</button></div>`).join('')}</div>` : ''}
   <div class="two"><button class="btn line" style="padding:0 8px" data-a="prompt"${notes ? '' : ' disabled'}>${I('copy', 17)}Copy prompt</button><button class="btn line" style="padding:0 8px" data-a="paste">Paste answer</button></div></section>`;
   const find = `<section class="stack" style="gap:12px"><button class="btn line full only-ph" data-a="gobook">${I('book', 18)}Food notebook${notes ? ', ' + notes + (notes === 1 ? ' note' : ' notes') : ''}</button><div class="row" style="gap:8px"><label class="find grow">${I('search')}<input id="q" type="search" autocomplete="off" placeholder="Search: sattu, litti" value="${esc(ui.q)}" aria-label="Search food"></label><button class="btn tint scan" data-a="pkscan" aria-label="Scan a packet barcode">${I('barcode', 20)}Scan</button></div><div class="chips scroll" id="groups"></div><section class="card" style="gap:0" id="found"></section></section>`;
-  return `<div class="stack">${isToday() ? '' : `<div class="row sp wrap"><b>Editing ${niceDate(ui.date, true)}</b><button class="btn tint" data-a="backtoday">Back to today</button></div>`}<div class="seg">${P.MEALS.map(x => `<button data-a="slot" data-v="${x}" aria-pressed="${x === m}">${SLOT[x]}</button>`).join('')}</div>
+  return `<div class="stack">${foodStage(m, its)}${isToday() ? '' : `<div class="row sp wrap"><b>Editing ${niceDate(ui.date, true)}</b><button class="btn tint" data-a="backtoday">Back to today</button></div>`}<div class="seg">${P.MEALS.map(x => `<button data-a="slot" data-v="${x}" aria-pressed="${x === m}">${SLOT[x]}</button>`).join('')}</div>
   <div class="g2 stack"><div class="stack">${plate}<div class="only-ph stack">${usual}</div>${find}</div><div class="stack"><div class="only-pc stack" style="flex-direction:column">${usual}</div>${book}</div></div></div>`;
 }
 function paintFound() {
   const el = $('#found'); if (!el) return; const q = ui.q.trim();
-  $('#groups').innerHTML = q ? '' : [['usual', 'Recent'], ...(mine().length ? [['mine', 'My dishes']] : []), ...GROUPS].filter(g => !(g[0] === 'nonveg' && diet() === 'v')).map(([id, n]) => `<button class="chip" data-a="group" data-v="${id}" aria-pressed="${ui.group === id}">${n}</button>`).join('');
+  $('#groups').innerHTML = q ? '' : [['usual', 'Recent'], ...(mine().length ? [['mine', 'My dishes']] : []), ...GROUPS].filter(g => !(g[0] === 'nonveg' && diet() === 'v')).map(([id, n]) => `<button class="chip" data-a="group" data-v="${id}" aria-pressed="${ui.group === id}">${pic({ usual: 'plate', mine: 'aloo', bread: 'roti', rice: 'rice', dal: 'dal', sabzi: 'mixveg', bihari: 'litti', nonveg: 'chickenleg', breakfast: 'poha', snack: 'samosa', drink: 'chai', dairy: 'dahi', fruit: 'apple', sweet: 'gulabjamun' }[id], 26)}${n}</button>`).join('');
   $('#groups').style.display = q ? 'none' : '';
   let list;
   if (q) list = search(q, allFoods(), diet()).slice(0, 30);
@@ -225,11 +241,12 @@ function paintFound() {
     list = Object.keys(c).sort((a, b) => c[b] - c[a]).map(foodById).filter(Boolean).slice(0, 14);
     if (list.length < 8) list = [...new Set([...list, ...['roti', 'rice', 'arhardal', 'aloobhujia', 'dahi', 'salad', 'chai', 'sattuparatha', 'egg', 'banana'].map(i => byId[i])])].filter(f => search(f.n, [f], diet()).length).slice(0, 12);
   } else list = search('', allFoods(), diet()).filter(f => f.g === ui.group);
-  el.innerHTML = `<div class="found">${list.map(f => `<div class="item"><div class="col grow"><b>${esc(f.n)} <span class="hi soft">${esc(f.hi || '')}</span></b><span class="soft sm">${esc(f.u)}<span class="kc">, ${n0(f.k)} kcal</span></span></div>${f.g === 'mine' ? `<button class="icb soft" data-a="editfood" data-id="${esc(f.id)}" aria-label="Edit ${esc(f.n)}">${I('edit', 18)}</button>` : ''}<button class="plus" style="width:44px;height:44px" data-a="add" data-id="${esc(f.id)}" aria-label="Add ${esc(f.n)}">${I('plus', 20, 2.4)}</button></div>`).join('')}</div>`
+  el.innerHTML = `<div class="found">${list.map(f => `<div class="item">${foodPic(f, 50)}<div class="col grow"><b>${esc(f.n)} <span class="hi soft">${esc(f.hi || '')}</span></b><span class="soft sm">${esc(f.u)}<span class="kc">, ${n0(f.k)} kcal</span></span></div>${f.g === 'mine' ? `<button class="icb soft" data-a="editfood" data-id="${esc(f.id)}" aria-label="Edit ${esc(f.n)}">${I('edit', 18)}</button>` : ''}<button class="plus" style="width:44px;height:44px" data-a="add" data-id="${esc(f.id)}" aria-label="Add ${esc(f.n)}">${I('plus', 20, 2.4)}</button></div>`).join('')}</div>`
     + (q ? `<div class="item wrap" style="padding-top:12px"><span class="grow soft">${list.length ? 'Not the one?' : 'No dish called “' + esc(q) + '” yet.'}</span><button class="btn line" data-a="newfood">Add it myself</button><button class="btn line" data-a="noteq">Note it for Claude</button>${part('searchFoot', q)}</div>` : '');
 }
 
-const badgesHtml = st => `<div class="badges">${P.BADGES.map(b => `<div class="badge${st.badges.includes(b[0]) ? '' : ' off'}"><span>${I({ walk10: 'steps', work10: 'work', win10: 'half', w10: 'scale', dish: 'food', back: 'star', first: 'check' }[b[0]] || 'flame', 22)}</span>${b[1]}</div>`).join('')}</div>`;
+const PRIZE = { first: 'star', d3: 'fire', d7: 'medal', d14: 'gold', d30: 'trophy', d100: 'trophy', back: 'sprout', w10: 'target', walk10: 'shoe', work10: 'biceps', win10: 'sprout', dish: 'chole' };
+const badgesHtml = st => `<div class="badges">${P.BADGES.map((b, i) => `<div class="badge${st.badges.includes(b[0]) ? '' : ' off'}"><span style="--d:${i * 60}ms">${pic(PRIZE[b[0]] || 'star', 46)}</span>${b[1]}</div>`).join('')}</div>`;
 
 // ---------- Settings ----------
 function vSet() {
@@ -253,7 +270,7 @@ function vSetup() {
   const o = ui.ob || (ui.ob = { step: 0, p: { activity: 'desk', diet: 'n', cond: [], inj: [] } }), p = o.p, s = o.step;
   const titles = ['Small steps, every day', 'About you', 'Your weight', 'How you spend the day', 'What you eat', 'Your health', 'Your plan'];
   let b = '', next = 'Next';
-  if (s === 0) { b = `<div class="soft" style="font-size:16px">Halfstep helps you lose weight slowly and safely. Logging takes under a minute a day.</div><section class="card">${[['food', 'One tap for the meals you repeat', 'Roti, dal, litti, sattu, all in home portions'], ['half', 'One half step a day', 'Small enough for the days you do not feel like it'], ['shield', 'Never punishes a missed day', 'Your target does not drop, whatever happened yesterday']].map(([i, t, u]) => `<div class="row"><span class="ic">${I(i, 21)}</span><div class="col"><b>${t}</b><span class="soft sm">${u}</span></div></div>`).join('')}</section>`; next = 'Start'; }
+  if (s === 0) { b = `<div class="soft" style="font-size:16px">Halfstep helps you lose weight slowly and safely. Logging takes under a minute a day.</div><section class="card">${[['roti', 'One tap for the meals you repeat', 'Roti, dal, litti, sattu, all in home portions'], ['sprout', 'One half step a day', 'Small enough for the days you do not feel like it'], ['star', 'Never punishes a missed day', 'Your target does not drop, whatever happened yesterday']].map(([i, t, u]) => `<div class="row">${pic(i, 48)}<div class="col"><b>${t}</b><span class="soft sm">${u}</span></div></div>`).join('')}</section>`; next = 'Start'; }
   if (s === 1) b = `<label class="f">Age<input class="in" id="ob-age" inputmode="numeric" maxlength="3" value="${p.age || ''}" placeholder="Years"></label><div class="col" style="gap:6px"><span class="f soft sm b">Sex, for the calorie formula</span><div class="seg">${[['m', 'Male'], ['f', 'Female']].map(([v, n]) => `<button data-a="obset" data-k="sex" data-v="${v}" aria-pressed="${p.sex === v}">${n}</button>`).join('')}</div></div><label class="f">Height in cm<input class="in" id="ob-cm" inputmode="decimal" maxlength="5" value="${p.cm || ''}" placeholder="Like 172"></label><div class="soft sm">5 feet 6 inches is 168 cm. Each inch is 2.5 cm.</div>`;
   if (s === 2) b = `<label class="f">Weight now, in kg<input class="in" id="ob-kg" inputmode="decimal" maxlength="5" value="${p.kg || ''}" placeholder="Like 84"></label><div class="soft sm">Morning, after the toilet, before breakfast is the most steady time.</div>`;
   if (s === 3) b = [['desk', 'Mostly sitting', 'Desk job, short walks'], ['light', 'On my feet a little', 'Desk job plus a daily walk or housework'], ['active', 'Moving most of the day', 'Or exercise 3 to 5 days a week'], ['heavy', 'Hard physical work', 'Most days']].map(([v, a, c]) => opt('activity', v, a, c, p.activity === v)).join('');
@@ -266,7 +283,8 @@ function vSetup() {
     ${hold ? `<div class="note">${I('shield')}<div>${why}</div></div>` : ''}<section class="card"><span class="eye">What that means each day</span><div class="two" style="gap:16px 12px" id="obplan">${planGrid(t, p)}</div></section>
     <section class="card"><div class="row"><span class="ic gold">${I('shield', 21)}</span><b>Safety limits, always on</b></div><div class="soft sm">Never more than 500 kcal below what you burn. Never under 1,500 kcal for men or 1,200 for women. At your goal it switches to keeping the weight. A missed day never lowers your target.</div></section>`; next = o.edit ? 'Save' : 'Start with this plan';
   }
-  return `<div class="start"><div class="col" style="gap:6px">${s ? `<span class="eye">Step ${s} of 6</span>` : ''}<h1>${titles[s]}</h1></div><div class="stack">${b}${o.err ? `<div class="err" role="alert">${o.err}</div>` : ''}</div>${s === 0 && cfg() && !ui.sync.email ? `<button class="txt" data-a="signin">I already use Halfstep. Sign in</button>${ui.sync.err ? `<div class="err">${esc(ui.sync.err)}</div>` : ''}` : ''}<div class="foot">${s || o.edit ? `<button class="btn line big" data-a="obback">${s > (o.edit ? 1 : 0) ? 'Back' : 'Cancel'}</button>` : ''}<button class="btn big grow" data-a="obnext">${next}</button></div></div>`;
+  const hr = new Date().getHours(), c = Sc.sky(hr, dark());
+  return `<div class="start">${s === 0 ? stage(Sc.landscape(hr, dark(), .45), c, '', 'day hello') : `<div class="trek">${Sc.path(s / 6)}</div>`}<div class="col" style="gap:6px">${s ? `<span class="eye">Step ${s} of 6</span>` : ''}<h1>${titles[s]}</h1></div><div class="stack">${b}${o.err ? `<div class="err" role="alert">${o.err}</div>` : ''}</div>${s === 0 && cfg() && !ui.sync.email ? `<button class="txt" data-a="signin">I already use Halfstep. Sign in</button>${ui.sync.err ? `<div class="err">${esc(ui.sync.err)}</div>` : ''}` : ''}<div class="foot">${s || o.edit ? `<button class="btn line big" data-a="obback">${s > (o.edit ? 1 : 0) ? 'Back' : 'Cancel'}</button>` : ''}<button class="btn big grow" data-a="obnext">${next}</button></div></div>`;
 }
 const planGrid = (t, p) => (p.cond.includes('eating') ? [['3', 'regular meals'], [t.protein ? t.protein + ' g' : '–', 'protein, about']] : [[n0(t.kcal), 'kcal a day, about'], t.mode === 'lose' ? [t.perWeek.toFixed(1) + ' kg', 'a week, about'] : ['Steady', 'weight'], [t.protein ? t.protein + ' g' : '–', t.protein ? 'protein a day' : 'protein: ask your doctor'], ['5,000', 'steps, built up slowly']]).map(([a, b]) => `<div class="col" style="gap:4px"><span class="num">${a}</span><span class="soft sm">${b}</span></div>`).join('');
 function readSetup() {
@@ -329,6 +347,7 @@ const A = {
   food(b) { ui.tab = 'food'; ui.slot = b.dataset.v; render(); }, slot(b) { ui.slot = b.dataset.v; render(true); }, group(b) { ui.group = b.dataset.v; paintFound(); },
   // food
   usual(b) {
+    if (b.querySelector) fly(b.querySelector('.pic'), ui.tab === 'food' ? '.float' : '.thali');
     const m = b.dataset.m, u = findUsual(b.dataset.id, m); if (!u) return; const d = ui.date, f = {}, ids = [];
     u.items.forEach((i, n) => { const id = uid('f'); ids.push(id); f['food.' + id] = { ...entry({ id: i.id || '', n: i.n, u: i.u, k: i.k, p: i.p, oil: i.oil }, i.q, m), t: Date.now() + n }; });
     buzz(12); save(f, d); if (u.id.startsWith('u:')) store.main({ ['usuals.' + u.id.slice(2) + '.uses']: ((S.main.usuals[u.id.slice(2)] || {}).uses || 0) + 1 });
@@ -337,6 +356,7 @@ const A = {
   allusual() { ui.allUsual = slot(); render(true); },
   unusual(b) { const id = b.dataset.id; if (id.startsWith('u:')) { const k = 'usuals.' + id.slice(2), old = S.main.usuals[id.slice(2)]; store.main({ [k]: DEL }); toast('Removed from usuals', 'Undo', () => store.main({ [k]: old })); } else { const k = 'seen.' + id.slice(2); store.main({ [k]: 1 }); toast('Hidden', 'Undo', () => store.main({ [k]: DEL })); } },
   add(b) {
+    if (b.closest) fly(b.closest('.item') && b.closest('.item').querySelector('.pic'), '.float');
     const f = foodById(b.dataset.id); if (!f) return; const m = slot(), d = ui.date, same = Object.entries(day().food || {}).find(([, x]) => x && x.m === m && x.fid === f.id); buzz(12);
     if (same) { save({ ['food.' + same[0]]: { ...same[1], q: same[1].q + stepBy(f.u) } }, d); toast(`${f.n}: ${qty(same[1].q + stepBy(f.u))}`, 'Undo', () => save({ ['food.' + same[0]]: same[1] }, d)); }
     else { const id = uid('f'); save({ ['food.' + id]: entry(f, 1, m) }, d); toast(`${f.n} added to ${SLOT[m].toLowerCase()}`, 'Undo', () => save({ ['food.' + id]: DEL }, d)); }
@@ -409,7 +429,7 @@ const A = {
 /** Notes that went into the last copied prompt. A packet note can also hold the day and meal it was eaten. */
 function askedNotes() { let a = []; try { a = JSON.parse(ls.get('asked') || '[]'); } catch (e) {} const n = S.main.notes || {}; return (a.length ? a.map(i => n[i]) : Object.values(n)).filter(Boolean); }
 const waits = bc => Object.values(S.main.notes || {}).find(n => n && n.bc === bc && n.d && SLOT[n.m]);
-const H = { P, store, S, DEL, FOODS, byId, search, safeK, I, $, $$, esc, n0, n1, uid, qty, ls, buzz, ui, SLOT, niceDate, isToday, day, prof, goals, noK, waterByDoctor, target, targetFor, slot, nowSlot, save, look, toast, sheet, close, head, confetti, ring, tile, numIn, val, download, mine, allFoods, foodById, diet, entry, plateText, usuals, sumK, badgesHtml, proofCard, render, foodForm, readFood, A };
+const H = { P, store, S, DEL, FOODS, byId, search, safeK, I, $, $$, esc, n0, n1, uid, qty, ls, buzz, ui, SLOT, niceDate, isToday, day, prof, goals, noK, waterByDoctor, target, targetFor, slot, nowSlot, save, look, toast, sheet, close, head, confetti, ring, tile, numIn, val, download, mine, allFoods, foodById, diet, entry, plateText, usuals, sumK, badgesHtml, proofCard, render, foodForm, readFood, stage, dark, A };
 F = [workouts, coach, progress, barcode, reminders, android].map(f => f(H)); F.forEach(f => Object.assign(A, f.actions));
 const walkList = () => { const w = Object.entries(day().walks || {}).filter(e => e[1]); return w.length ? `<div>${w.map(([id, x]) => `<div class="item"><span class="grow">${x.min} min walk</span><button class="icb soft" data-a="walkrm" data-k="walks" data-id="${id}" aria-label="Remove">${I('trash', 18)}</button></div>`).join('')}</div>` : ''; };
 
@@ -431,7 +451,7 @@ addEventListener('online', shell); addEventListener('offline', shell);
 window.Halfstep = { importHealth: async r => { const p = P.healthPatches(r); for (const x of p) await store.day(x.date, x.fields); return p.length; }, back: () => F.some(f => f.back && f.back()), _test: { store, csv, get cloud() { return cloud; }, ui, render } };
 
 (async () => {
-  paintLook(); await store.start(); render(); startCloud(); render(true);
+  startMotion(tint); paintLook(); await store.start(); startCloud(); render();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').then(r => { const go = () => (r.active || navigator.serviceWorker.controller) && (navigator.serviceWorker.controller || r.active).postMessage('keep'); go(); setTimeout(go, 4000); }).catch(() => {});
     navigator.serviceWorker.addEventListener('message', e => { if (e.data === 'new') toast('A new version is ready', 'Reload', () => location.reload()); });

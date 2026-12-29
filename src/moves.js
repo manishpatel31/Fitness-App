@@ -52,8 +52,8 @@ export function drawMove(m, phase = m.still) {
   const b = frameAt(m, phase), front = m.v === 'f', path = k => `M${pt(b[k].from)}L${pt(b[k].mid)}L${pt(b[k].end)}`;
   const foot = (k, ang) => { const e = b[k].end, g = ang * rad; return front ? `L${pt([e[0] + (k === 'l' ? -4.5 : 4.5), e[1] + 2])}` : `L${pt([e[0] + 7 * Math.cos(g), e[1] + 7 * Math.sin(g) + (ang === 0 ? 1.8 : 0)])}`; };
   const { hip, sh, head, sl, sr, hl, hr, c, s } = b.j, bow = [(hip[0] + sh[0]) / 2 - b.o.c * c * 2, (hip[1] + sh[1]) / 2 - b.o.c * s * 2], torso = front ? `M${pt(sl)}L${pt(sr)}L${pt(hr)}L${pt(hl)}Z` : `M${pt(hip)}Q${pt(bow)} ${pt(sh)}`;
-  const far = front ? '' : ' class="far"';
-  return `<path class="prop" d="M4 ${FLOOR + 1.5}H116${m.prop ? PROPS[m.prop[0]](m.prop[1]) : ''}"/>${m.pos === 'fl' ? `<path class="mat" d="M8 ${FLOOR + .5}H112"/>` : ''}<path${far} d="${path('l')}${foot('l', b.o.fl)}"/><path${far} d="${path('L')}"/><path class="tor${front ? ' front' : ''}" d="${torso}"/><path d="${path('r')}${foot('r', b.o.fr)}"/><path d="M${pt(sh)}L${pt([mix(sh[0], head[0], .5), mix(sh[1], head[1], .5)])}"/><circle cx="${n1(head[0])}" cy="${n1(head[1])}" r="6.4"/><path d="${path('R')}"/>`;
+  const far = front ? '' : ' far';
+  return `<path class="prop" d="M4 ${FLOOR + 1.5}H116${m.prop ? PROPS[m.prop[0]](m.prop[1]) : ''}"/>${m.pos === 'fl' ? `<path class="mat" d="M8 ${FLOOR + .5}H112"/>` : ''}<path class="leg${far}" d="${path('l')}${foot('l', b.o.fl)}"/><path class="arm${far}" d="${path('L')}"/><path class="tor${front ? ' front' : ''}" d="${torso}"/><path class="leg" d="${path('r')}${foot('r', b.o.fr)}"/><path class="arm" d="M${pt(sh)}L${pt([mix(sh[0], head[0], .5), mix(sh[1], head[1], .5)])}"/><circle cx="${n1(head[0])}" cy="${n1(head[1])}" r="6.4"/><path class="arm" d="${path('R')}"/>`;
 }
 
 // ---------- the moves ----------
