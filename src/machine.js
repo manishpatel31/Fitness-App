@@ -1,0 +1,38 @@
+// The time machine on the Progress tab: a slider through the coming months. The thinking is in future.js. While dragging, only words and a marker change.
+import { future, on } from './future.js'; import { reports } from './body.js'; import { roughDate } from './measure.js'; import { THINGS, thingUrl } from './shelf.js'; import { pic } from './pics.js';
+
+export default H => {
+  const { P, S, $, I, esc, n0, n1, prof, noK, target } = H, what = { steps: 0, roti: 0 }; let at = null, f = null, base = null, K = 0, HGT = 128, frame = 0;
+  const cap = s => s[0].toUpperCase() + s.slice(1), span = (a, b, d = 0) => { const r = d ? n1 : n0; return r(a) === r(b) ? r(a) : `${r(a)} to ${r(b)}`; }, SD = d => P.toDate(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' }), year = d => d.slice(0, 4) === P.today().slice(0, 4) ? '' : ' ' + d.slice(0, 4);
+  /** "10 April to 5 May" when the two are near, "mid April to early July" when they are far apart. */
+  const dates = r => !r.b ? `not before ${roughDate(r.a, P.today())}` : r.db - r.da <= 60 ? `${SD(r.a)}${year(r.a) === year(r.b) ? '' : year(r.a)} to ${SD(r.b)}${year(r.b)}` : `${roughDate(r.a, P.today()).replace(year(r.a) === year(r.b) ? year(r.a) : ' ', m => m === ' ' ? m : '')} to ${roughDate(r.b, P.today())}`;
+  const sooner = () => { if (!base.reach || !f.reach) return ''; const d = [base.reach.da - f.reach.da, ...(base.reach.db && f.reach.db ? [base.reach.db - f.reach.db] : [])], m = d.reduce((a, b) => a + b, 0) / d.length; return m < 4 ? '' : m < 25 ? `about ${Math.round(m)} days sooner` : `about ${Math.round(m / 7)} weeks sooner`; };
+  function view(day) {
+    const x = on(f, day), d = P.addDays(P.today(), day), wk = Math.round(day / 7), lo = K - x.hi, hi = K - x.lo, there = x.lo <= f.goal + .05, mid = (lo + hi) / 2, th = THINGS.filter(t => t.kg <= mid + .05).pop();
+    return { date: day ? cap(roughDate(d, P.today())) : 'Today', inn: day < 7 ? 'Drag the slider' : `in ${wk} ${wk === 1 ? 'week' : 'weeks'}`, kg: n0(x.lo) === n0(x.hi) ? n1((x.lo + x.hi) / 2) : span(x.lo, x.hi), fat: x.fl === undefined ? '' : span(x.fl, x.fh), less: hi < .05 ? '0' : span(Math.max(0, lo), hi, hi < 2), x,
+      say: there ? [pic('target', 44), `The goal of ${n1(f.goal)} kg could be reached by now${x.hi <= f.goal + .3 ? '' : ', if the weeks go well'}.`] : th ? [`<img src="${thingUrl(th)}" width="44" height="44" alt="">`, `That is about ${th.n} less to carry, on every stair.`] : [pic('sprout', 44), day < 14 ? 'Two weeks are too short to see much. Drag further.' : f.hold ? 'The last weeks were level. Holding on counts too. Flip a switch below and watch the line move.' : 'Small, but on its way.'] };
+  }
+  const place = v => { const y = q => 14 + (view.top - q) / (view.top - view.low) * (HGT - 30); return { a: y(v.hi), b: y(v.lo) }; };
+  function card() {
+    if (noK() || !prof()) return ''; const p = prof(), T = target(); if (T.mode !== 'lose') return ''; K = P.currentKg(S.days, p.startKg); const ws = P.weights(S.days), reps = reports(S.days), now = P.today(); base = future(p, K, ws, now, reps, {}); if (!base) return '';
+    f = what.steps || what.roti ? future(p, K, ws, now, reps, what) : base; const n = f.weeks.length - 1; if (at === null) at = Math.min(n * 7, Math.max(28, Math.min(84, f.reach ? f.reach.da : 84))); at = Math.min(at, n * 7);
+    const lows = f.weeks.map(w => w.lo), highs = f.weeks.map(w => w.hi); view.top = K + .4; view.low = Math.min(f.goal, ...lows) - .4; const X = i => (i / n * 100).toFixed(2), pts = (l, k) => l.map((w, i) => `${X(k ? n - i : i)} ${place({ hi: w, lo: w }).a.toFixed(1)}`).join('L'), v = view(at), m = place(v.x), g = place({ hi: f.goal, lo: f.goal }).a, ends = P.addDays(now, n * 7), sn = sooner(), on1 = what.steps || what.roti;
+    const q = (k, t) => `<button class="chip" data-a="tmif" data-v="${k}" aria-pressed="${!!what[k]}">${t}</button>`;
+    return `<section class="card tm" id="tm"><div class="row sp"><div class="col grow"><span class="eye">Time machine</span><h2 id="tm-d" class="tm-d">${v.date}</h2></div><span class="soft sm" id="tm-i">${v.inn}</span></div>
+    <div class="tm-n${v.fat ? '' : ' two'}"><div><span>Weight</span><b id="tm-k">${v.kg}</b><span>kg</span></div>${v.fat ? `<div><span>Fat</span><b id="tm-f">${v.fat}</b><span>percent${f.rough ? ', roughly' : ''}</span></div>` : ''}<div><span>Lighter by</span><b id="tm-l">${v.less}</b><span>kg</span></div></div>
+    <div class="tm-b"><div class="tm-c" aria-hidden="true"><svg viewBox="0 0 100 ${HGT}" preserveAspectRatio="none" width="100%" height="${HGT}"><path d="M${pts(highs)}L${pts(lows.slice().reverse(), 1)}z" fill="var(--go)" opacity=".24"/><path d="M${pts(highs)}M${pts(lows)}" fill="none" stroke="var(--go)" stroke-width="2.5" vector-effect="non-scaling-stroke"/><path d="M0 ${g.toFixed(1)}H100" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/></svg><span class="tm-g" style="top:${(g - 21).toFixed(0)}px">Goal ${n1(f.goal)} kg</span><div class="tm-m" id="tm-m" style="transform:translateX(${(at / n / 7 * 100).toFixed(2)}%)"><i></i><u style="transform:translateY(${m.a.toFixed(1)}px)"></u><u style="transform:translateY(${m.b.toFixed(1)}px)"></u></div></div>
+    <input type="range" id="tm-r" min="0" max="${n * 7}" step="1" value="${at}" aria-label="Travel in time" aria-valuetext="${v.date}, ${v.kg} kg"><div class="row sp soft sm tm-e"><span>Today, ${n1(K)} kg</span><span>${cap(roughDate(ends, now))}</span></div></div>
+    <div class="row tm-t" id="tm-t">${v.say[0]}<span class="grow">${v.say[1]}</span></div>
+    <div class="col" style="gap:8px"><b>What if, every day …</b><div class="chips">${q('steps', '2,000 more steps')}${q('roti', 'One roti less')}</div></div>
+    <div class="tm-r" role="status">${f.reach ? `Goal: <b>${dates(f.reach)}</b>${on1 && sn ? `, ${sn}` : ''}.` : 'At this pace no date for the goal can be seen yet.'}${what.roti && !base.room ? ' One roti less changes nothing here: your plan already takes as much from food as is healthy. Steps do help.' : ''}</div>
+    <div class="soft sm">${f.from === 'own' ? `From your ${f.n} weigh-ins of the last six weeks.` : `From your plan, because there are too few weigh-ins yet (${f.n} in six weeks, 8 over three weeks are needed). So the range is wide.`}${f.fatN ? f.rough ? ` The fat part is rough with ${f.fatN} scale ${f.fatN === 1 ? 'report' : 'reports'}, and gets better with each one.` : '' : ' Add a scale report, and fat joins in.'} A guess, not a promise.</div></section>`;
+  }
+  /** While the finger moves: nothing is built anew. */
+  function move() {
+    frame = 0; const r = $('#tm-r'); if (!r || !f) return; at = +r.value; const v = view(at), m = place(v.x), M = $('#tm-m'), u = M.querySelectorAll('u'), set = (id, t) => { const e = $('#' + id); if (e && e.textContent !== t) e.textContent = t; };
+    set('tm-d', v.date); set('tm-i', v.inn); set('tm-k', v.kg); set('tm-f', v.fat); set('tm-l', v.less); M.style.transform = `translateX(${(at / +r.max * 100).toFixed(2)}%)`; u[0].style.transform = `translateY(${m.a.toFixed(1)}px)`; u[1].style.transform = `translateY(${m.b.toFixed(1)}px)`; r.setAttribute('aria-valuetext', `${v.date}, ${v.kg} kg`);
+    const t = $('#tm-t'); if (t.lastChild.textContent !== v.say[1]) t.innerHTML = `${v.say[0]}<span class="grow">${v.say[1]}</span>`;
+  }
+  document.addEventListener('input', e => { if (e.target.id === 'tm-r' && !frame) frame = requestAnimationFrame(move); });
+  return { futureCard: card, actions: { tmif(b) { const k = b.dataset.v; what[k] = what[k] ? 0 : 1; const el = $('#tm'); if (el) { el.outerHTML = card(); const n = $(`#tm [data-v=${k}]`); if (n) n.focus({ preventScroll: true }); } } } };
+};

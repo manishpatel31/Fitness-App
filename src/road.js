@@ -56,6 +56,8 @@ export default H => {
   /** One more thing for the daily celebrations. */
   function wins() { const g = noK() ? null : ghost(S.days, P.today(), 24), v = P.stepsOf(S.days[P.today()]).v; return g && v > g.total ? [['ghost', 'shoe', 'You passed your ghost', `More steps than ${who(g)}`]] : []; }
 
-  return { roadCard, roadScene, shelfCard, tell, wins,
+  /** One line for the short Today. */
+  const todayLines = d => { if (!hasSteps(S.days)) return { road: { img: photo('golghar', 44, 34), t: 'Walk out of Patna', s: 'Your steps move you along' } }; const j = walk(), e = j.next || j.last, f = unopened(), g = spirit(), me = P.stepsOf(d).v; return { road: { img: photo(e.id, 44, 34), t: f ? `A postcard from ${f.n.split(',')[0]}` : j.next ? `${e.n.split(',')[0]} in ${far(j.left)}` : `You reached ${e.n.split(',')[0]}`, s: f ? 'Tap to open it' : g ? me >= g.now ? 'You are ahead of your ghost' : 'Your ghost is a little ahead' : 'The long walk', news: !!f } }; };
+  return { todayLines, roadCard, roadScene, shelfCard, tell, wins,
     actions: { road: roadSheet, postcard(b) { cardSheet(b.dataset.v); if (ui.tab === 'today') H.render(true); }, thing(b) { const t = shelf(S.days, prof().startKg).on.find(x => x.id === b.dataset.v); if (t) sheet(`${head(n1(t.kg) + ' kg', 'On your shelf since ' + niceDate(t.d))}<div style="text-align:center"><img src="${thingUrl(t)}" width="190" height="190" alt=""></div><p class="tale" style="text-align:center">By then you had lost as much as <b>${t.n}</b> weighs.</p>`); } } };
 };

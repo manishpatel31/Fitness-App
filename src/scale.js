@@ -100,8 +100,10 @@ export default H => {
   /** Picks up a report that the phone has read. */
   async function pull() {
     if (!canRead() || busy) return; busy = true; let r = null; try { r = await app.report(); } catch (e) {} busy = false; if (!r || (!r.words && !r.error)) return;
-    if (!prof() || ui.ob) return toast('Finish the setup first, then share the report again'); if (noK()) return toast('Body reports are turned off in your plan');
-    if (r.error) return sorry('The picture could not be read', 'Please share the report again, or choose it from your pictures.'); const list = all(), o = readReport({ ...r, my: { age: prof().age }, last: list.length ? list[list.length - 1].v : null }); if (!num(o.v.kg) || o.found < 4) return sorry('This does not look like a body report', o.found ? `Only ${o.found} ${o.found === 1 ? 'value was' : 'values were'} found. Share the whole report from the Dr Trust app, not a part of it.` : 'Share the body report from the Dr Trust app as a picture.');
+    if (!prof() || ui.ob) return toast('Finish the setup first, then share the picture again');
+    if (r.error) return sorry('The picture could not be read', 'Please share it again, or choose it from your pictures.'); const list = all(), o = readReport({ ...r, my: { age: prof().age }, last: list.length ? list[list.length - 1].v : null }); const report = num(o.v.kg) && o.found >= 4;
+    if (!report && o.found < 6 && H.menuFrom && H.menuFrom(r)) return; if (noK()) return toast('Body reports are turned off in your plan');   // not a report: a menu or an order?
+    if (!report) return sorry(o.found > 2 ? 'This does not look like a whole body report' : 'Halfstep could not use this picture', o.found > 2 ? `Only ${o.found} ${o.found === 1 ? 'value was' : 'values were'} found. Share the whole report from the Dr Trust app, not a part of it.` : 'It reads the body report from the Dr Trust app, and menus or food orders written in English. A clear, straight picture works best.');
     check(o, 'read');
   }
   if (app && app.on) { app.on('report', pull); app.on('hello', () => setTimeout(pull, 300)); setTimeout(pull, 900); }

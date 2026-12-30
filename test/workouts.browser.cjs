@@ -6,7 +6,7 @@ let ok = 0, bad = 0; const errs = [], it = async (n, f) => { try { await f(); ok
 (async () => {
   const b = await chromium.launch();
   const open = async (w, h, o = {}) => {
-    const c = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: o.still ? 'reduce' : 'no-preference', serviceWorkers: 'block' }); c.setDefaultTimeout(5000); const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); await p.clock.install({ time: new Date(2026, 11, 28, 7, 0) });
+    const c = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: o.still ? 'reduce' : 'no-preference', serviceWorkers: 'block' }); await c.addInitScript(() => { try { localStorage.setItem('halfstep.today.full', '1'); } catch (e) {} }); c.setDefaultTimeout(5000); const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); await p.clock.install({ time: new Date(2026, 11, 28, 7, 0) });
     await p.addInitScript(([t, m]) => { localStorage.setItem('halfstep.theme', t); localStorage.setItem('halfstep.mode', m); }, [o.theme || 'fresh', o.mode || 'light']); await p.goto(`http://localhost:${PORT}/`);
     await p.evaluate(o => Halfstep._test.store.main({ profile: { age: 30, sex: 'm', cm: 172, goalKg: 67, startKg: 84, activity: 'desk', diet: 'n', cond: o.cond || [], inj: o.inj || [] }, ...(o.fit ? { fit: o.fit } : {}) }), o); await run(p, 300); await p.waitForSelector('.tiles'); return p;
   };

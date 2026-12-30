@@ -32,6 +32,7 @@ In the app: **Settings**, AI coach. Add at least one free key from Gemini, Groq 
 - **A home-screen widget**: calories left, water with a one-tap **+**, and steps. Add it from **Settings, Android app**.
 - **A barcode scanner** for packets (**Food, Scan**). In a browser you type the number instead.
 - **Scale reports**: share the body report picture from the Dr Trust app to **Halfstep** in the share menu. The phone reads it itself (ML Kit, inside the app, no internet needed).
+- **Menus and food orders**: share a screenshot from a food app, or a photo of a printed menu in English, the same way. Halfstep finds the dishes and tells what fits today.
 - The phone's own Google sign-in, files saved to Downloads, voice, and the back button.
 
 It shows the live website, so new versions of Halfstep arrive by themselves. A new APK is only needed when something in `android/` changes.
@@ -102,6 +103,19 @@ Three small MIT libraries are bundled in: Motion (the 5 KB build, for springs), 
 - The coach sees the newest and the first report, unless **Share my scale report** is off in the coach settings. With an eating disorder history the tab is left out.
 - `test/report-words.json` holds the layout of a report with made-up numbers. Never put a real report in this public repository.
 
+### What fits today
+- **From words to dishes** (`src/menu.js`): the phone reads the words (nothing is uploaded), `readMenu` joins names that go over two lines, finds prices and amounts (`2 x`), skips headings and buttons, and `dishFor` looks for the dish. A dish it only half knows is marked "Looks like". 96 restaurant dishes are in `MORE`; home dishes count 20% more when they come from a restaurant. All have the 10% extra.
+- **The verdict** (`fits`): fits, half fits, or a big one today. Never a word about good or bad food. The screen is `src/orders.js`. In a browser the names are typed or pasted.
+- **Corrections** are saved in `menu.<name of the dish>` on main, and used the next time. `test/menu-words.json` holds what the phone read from made-up pictures.
+
+### The detective, the time machine and the check-up
+- **The case** (`src/case.js`) is part of the Sunday paper: the biggest step on the scale in the last week, suspects from the log (salt, late dinner, water, a big meal, steps, workout and more), and the guess of the reader first (`seen.case_<sunday>`). A good guess, not a proof. Left out with an eating disorder history.
+- **The time machine** (`src/future.js`, `src/machine.js`) is a card on Progress. With 8 weigh-ins over three weeks it uses the real pace (`pace` in `src/measure.js`), before that the plan. It always shows a range, and never goes faster than the safety rules below.
+- **The monthly check-up** (`src/checkup.js`, `src/doctor.js`) compares a month with the one before. The PDF and the picture are made on the device, without name or email.
+
+### Today, short on a phone
+- Open is what fits the hour (`FIRST` in `src/app.js`): the meal that is not logged yet and two cards. The rest is one line each in `#rest`, done things at the end, and a tap opens the full card there. The order is set when the page opens and stays while it is touched. **Open everything** brings the long page back (kept on the device as `today.full`). On a PC and for earlier days nothing is folded.
+
 ## Safety rules in the code (`src/plan.js`)
 - At most 500 kcal, 20% of what you burn, or 0.75% of body weight a week, whichever is gentlest. Never under 1,500 kcal (men) or 1,200 (women).
 - No goal below BMI 20. At the goal, the target switches to keeping the weight.
@@ -112,10 +126,10 @@ Three small MIT libraries are bundled in: Motion (the 5 KB build, for springs), 
 - Dish calories carry a 10% safety margin (`MARGIN` in `src/foods.js`).
 
 ## Data layout
-`users/{uid}/app/main` holds profile, goals, dishes and usual meals. `users/{uid}/days/{yyyy-mm-dd}` holds one day: food, water, weight, steps, walks, workouts, and `scale` (one body report). Steps are stored per source, so the Android app adds Health Connect data with `window.Halfstep.importHealth([{type:'steps', date, value, source:'healthconnect'}])`. Google Fit is not used.
+`users/{uid}/app/main` holds profile, goals, dishes, usual meals and corrected restaurant dishes (`menu`). `users/{uid}/days/{yyyy-mm-dd}` holds one day: food, water, weight, steps, walks, workouts, and `scale` (one body report). Steps are stored per source, so the Android app adds Health Connect data with `window.Halfstep.importHealth([{type:'steps', date, value, source:'healthconnect'}])`. Google Fit is not used.
 
 ## For development
 ```bash
 npm install && npm run build && npm test
 ```
-Browser tests: `node test/look.browser.cjs`, `test/play.browser.cjs`, `test/coach.browser.cjs`, `test/progress.browser.cjs`, `test/workouts.browser.cjs`, `test/flow.browser.cjs`, `test/road.browser.cjs`, `test/news.browser.cjs`, `test/body.browser.cjs` and `test/android.browser.cjs` need only Playwright. `node test/browser.test.cjs` also needs the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).
+Browser tests: `node test/look.browser.cjs`, `test/play.browser.cjs`, `test/coach.browser.cjs`, `test/progress.browser.cjs`, `test/workouts.browser.cjs`, `test/flow.browser.cjs`, `test/road.browser.cjs`, `test/news.browser.cjs`, `test/body.browser.cjs`, `test/five.browser.cjs` and `test/android.browser.cjs` need only Playwright. Most of them set `today.full` to test the full cards; the short Today is tested in `five`. `node test/browser.test.cjs` also needs the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).

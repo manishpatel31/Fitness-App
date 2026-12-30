@@ -241,7 +241,7 @@ export const FOODS = RAW.trim().split('\n').map(l => {
   const [id, n, hi, g, u, k, p, diet, oil, al] = l.split('|');
   return { id, n, hi, g, u, k: safeK(+k), p: +p, diet, oil: oil === 'o', al: al || '' };
 });
-const NORM = s => String(s).toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{M}\p{N} ]/gu, ' ').replace(/aa/g, 'a').replace(/ee/g, 'i').replace(/oo/g, 'u').replace(/([bcdgjkpt])h+/g, '$1').replace(/n(?=[bcdgjkpt])/g, '').replace(/(.)\1+/g, '$1').replace(/v/g, 'w').replace(/y\b/g, 'i').trim();
+export const NORM = s => String(s).toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{M}\p{N} ]/gu, ' ').replace(/aa/g, 'a').replace(/ee/g, 'i').replace(/oo/g, 'u').replace(/([bcdgjkpt])h+/g, '$1').replace(/n(?=[bcdgjkpt])/g, '').replace(/(.)\1+/g, '$1').replace(/v/g, 'w').replace(/y\b/g, 'i').trim();
 /** Search that forgives Hinglish spelling: "chokha", "choka", "paratha", "parantha". Veg users don't see non-veg. */
 export function search(q, list, diet) {
   const words = NORM(q).split(/\s+/).filter(Boolean), allow = diet === 'v' ? 'v' : diet === 'e' ? 've' : 'ven';

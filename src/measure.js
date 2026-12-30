@@ -62,14 +62,18 @@ export function nextMilestone(startKg, goalKg, nowKg) {
  * null when there are too few readings, or when the line is too flat or too jumpy to say anything honest.
  */
 export function reachRange(ws, kg, now) {
+  const q = pace(ws, now); if (!q) return null; const { my, rate, give, w } = q, slow = rate - give, fast = Math.min(rate + give, my * 0.01 / 7);
+  const left = P.trend(w).pop().avg - kg; if (left <= 0 || slow * 7 < 0.05) return null;
+  const a = Math.max(3, Math.floor(left / fast)), b = Math.ceil(left / slow); if (b > 400 || a >= b) return null;
+  return { from: P.addDays(now, a), to: P.addDays(now, b) };
+}
+/** How fast the weight falls now, in kg a day, with how much that can be off. From the weigh-ins of the last six weeks; null when they are too few. */
+export function pace(ws, now) {
   const w = ws.filter(x => P.dayGap(x.d, now) <= 42 && P.dayGap(x.d, now) >= 0);
   if (w.length < 8 || P.dayGap(w[0].d, w[w.length - 1].d) < 21 || P.dayGap(w[w.length - 1].d, now) > 10) return null;
   const x = w.map(p => P.dayGap(w[0].d, p.d)), mx = mean(x), my = mean(w.map(p => p.v)); let sxy = 0, sxx = 0; x.forEach((v, i) => { sxy += (v - mx) * (w[i].v - my); sxx += (v - mx) ** 2; });
   const slope = sxy / sxx, sse = w.reduce((a, p, i) => a + (p.v - (my + slope * (x[i] - mx))) ** 2, 0), se = Math.sqrt(sse / (w.length - 2) / sxx);
-  const rate = -slope, give = Math.max(rate * 0.3, se * 2), slow = rate - give, fast = Math.min(rate + give, my * 0.01 / 7);
-  const left = P.trend(w).pop().avg - kg; if (left <= 0 || slow * 7 < 0.05) return null;
-  const a = Math.max(3, Math.floor(left / fast)), b = Math.ceil(left / slow); if (b > 400 || a >= b) return null;
-  return { from: P.addDays(now, a), to: P.addDays(now, b) };
+  const rate = -slope; return { rate, give: Math.max(rate * 0.3, se * 2), my, w, n: w.length };
 }
 const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export function roughDate(d, now) { const [y, m, n] = d.split('-').map(Number); return (n <= 10 ? 'early ' : n <= 20 ? 'mid ' : 'late ') + MONTH[m - 1] + (String(y) === now.slice(0, 4) ? '' : ' ' + y); }

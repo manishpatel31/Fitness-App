@@ -177,5 +177,5 @@ export default H => {
     const m = Math.max(1, Math.round(l.active / 60000)); save({ ['workouts.' + l.id]: { min: m, n: l.easy ? '5 easy minutes' : 'Home workout, level ' + (+l.lvl || 1), src: 'guided', t: Date.now(), lvl: +l.lvl || 1, full: false } }, l.d); toast(`Your last workout is saved: ${m} min`);
   }
   document.addEventListener('keydown', e => { if (e.key === ' ' && run && run.screen === 'go' && dlg.open && !/BUTTON|INPUT|A/.test(e.target.tagName)) { e.preventDefault(); actions.wkPause(); } });
-  return { tab: { id: 'work', label: 'Workout', view }, actions, workoutTile, after: tab => { rescue(); if (document.querySelector('#view .fig[data-live]')) animate(); } };
+  return { tab: { id: 'work', label: 'Workout', view }, actions, workoutTile, workoutLine: d => { const l = P.vals(d.workouts).filter(Boolean), f = fit(); return l.length ? { s: `${mins(l)} min, ${l[l.length - 1].n}` } : { s: `${f.min} min, level ${lvl()}`, btn: `<button class="btn" data-a="wkGo" data-v="${f.min}">Start</button>` }; }, after: tab => { rescue(); if (document.querySelector('#view .fig[data-live]')) animate(); } };
 };
