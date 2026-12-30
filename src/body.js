@@ -72,12 +72,37 @@ function off(a, b) { if (Math.abs(a.length - b.length) > 3) return 9; let p = Ar
 const LABEL = { weight: 'kg', bodyscore: 'score', bmi: 'bmi', obesity: 'ob', bodyage: 'age', bodyfat: 'fat', fatmass: 'fatKg', subcutaneousfat: 'sub', visceralfat: 'visc', obesitylevel: 'lvl', musclemass: 'mus', musclerate: 'musP', skeletalmuscle: 'skP', skeletalmusclemass: 'skKg', bonemass: 'bone', weightwithoutfat: 'lean', fatfreemass: 'lean', bodywater: 'wat', waterweight: 'watKg', proteinmass: 'proKg', protein: 'proP', bmr: 'bmr', idealbodyweight: 'ideal', recommendedtargetweight: 'tgt', recommendedtargetwei: 'tgt', recommendedtarget: 'tgt', targetweight: 'tgt', weightcontrol: 'wC', fatcontrol: 'fC', musclecontrol: 'mC', carbs: 'nC', fats: 'nF' };
 const keyOf = t => { const p = plain(t); if (LABEL[p]) return [LABEL[p], 0]; let best = ['', 9]; if (p.length > 4) for (const l in LABEL) if (l.length > 4) { const n = off(p, l); if (n < best[1]) best = [LABEL[l], n]; } return best[1] <= (p.length > 9 ? 3 : 1) ? best : ['', 9]; };
 /** A number at the start of a piece of text. The reader sometimes sees O for 0, or l for 1. */
-function numOf(s) { const m = /^\s*([-–−]?)\s*([\dOoIl|][\dOoIl|.,]*)(.*)$/.exec(s); if (!m || !/\d/.test(m[2])) return null; const t = m[2].replace(/[Oo]/g, '0').replace(/[Il|]/g, '1').replace(/,(?=\d{3}(\D|$))/g, '').replace(',', '.').replace(/\.$/, ''); return /^\d+(\.\d+)?$/.test(t) && !/^\s*(?!kcal|years|grams)[a-z]{4,}/i.test(m[3]) && !/^y\b/.test(m[3]) ? { v: (m[1] ? -1 : 1) * +t, unit: m[3].trim() } : null; }
+function numOf(s) { const m = /^\s*([-–−]?)\s*([\dOoIl|][\dOoIl|.,]*)(.*)$/.exec(s); if (!m || !/\d/.test(m[2])) return null; const t = m[2].replace(/[Oo]/g, '0').replace(/[Il|]/g, '1').replace(/,(?=\d{3}(\D|$))/g, '').replace(',', '.').replace(/\.$/, ''); return /^\d+(\.\d+)?$/.test(t) && !/^\s*(?!kcal|years|grams)[a-z]{4,}/i.test(m[3]) && !/^\s*y\b|older|younger/i.test(m[3]) ? { v: (m[1] ? -1 : 1) * +t, unit: m[3].trim() } : null; }
 const RATE = ['excellent', 'standard', 'normal', 'good', 'high', 'low', 'obese', 'overweight', 'insufficient', 'adequate', 'healthy', 'poor', 'average', 'fat', 'thin', 'veryhigh', 'alert', 'lean'];
 const grade = s => { const m = /^\s*([Il1|]{1,3})\s*[- ]?\s*obes/i.exec(s); return m ? 'I'.repeat(m[1].length) + ' Obesity' : s.replace(/[^A-Za-z ]/g, '').trim().slice(0, 24); };
 
-/** words: [[text, x, y, w, h, line]] on a picture w wide. Returns { v, r: the report's own words like "High", who, calc, flags, found }. */
-export function readReport({ words = [], w = 1000, name = '' } = {}) {
+/** "5y older" is 5 and "2y younger" is -2. The small line can come out as "Sy older", so letters that look like a digit count as that digit. */
+function gapOf(s) { const m = /^\s*([\dOoIl|SsZzBgq]{1,2})\s*y[a-z]*\s*(o[l1I|]d|y?oun)/i.exec(s); if (!m) return null; const n = +[...m[1]].map(c => /\d/.test(c) ? c : 'Oo'.includes(c) ? 0 : 'Il|'.includes(c) ? 1 : 'Ss'.includes(c) ? 5 : 'Zz'.includes(c) ? 2 : c === 'B' ? 8 : 9).join(''); return /^o/i.test(m[2]) ? n : -n; }
+/** The report gives the body age twice: as a number, and as "5y older" than the age at the top. Both must agree. my: the age in Halfstep. */
+function checkAge(v, who, gap, my, why, calc) {
+  const near = n => !my || Math.abs(n - my) <= 1, A = v.age, W = who.age;
+  if (gap === null) { if (A !== undefined && A !== W) why.age = 'Please compare with the report'; if (W && !near(W)) delete who.age; return; }
+  if (A !== undefined && W && W + gap === A) return;
+  if (A !== undefined && my && near(A - gap)) { who.age = A - gap; return; }
+  const own = W && near(W) ? W : my || W; if (!own) { if (A !== undefined) who.age = A - gap; return; } const x = own + gap; if (own !== W) delete who.age;
+  if (x < byKey.age.lo || x > byKey.age.hi) { if (A !== undefined) why.age = 'Please compare with the report'; return; }
+  if (A === undefined) { v.age = x; calc.push('age'); why.age = `Worked out from "${Math.abs(gap)}y ${gap < 0 ? 'younger' : 'older'}". Please compare`; } else why.age = `The report says ${Math.abs(gap)} years ${gap < 0 ? 'younger' : 'older'} than ${own}, which makes ${x}`;
+}
+/** Values without an exact sum are held against what they must be close to, and against the report before. */
+const JUMP = { age: 6, score: 15, sub: 4, visc: 3 };
+function doubts(v, who, kcal, last, why, proven) {
+  const say = (k, x) => { if (!why[k]) why[k] = `The other numbers say about ${show(k, x)}`; }, away = (k, x, part) => { if (has(v, k) && Math.abs(v[k] - x) > Math.abs(x) * part) say(k, x); };
+  if (has(v, 'lean')) { const x = 370 + 21.6 * v.lean; if (kcal && has(v, 'bmr') && Math.abs(kcal - v.bmr) > 1 && Math.abs(kcal - x) < Math.abs(v.bmr - x)) v.bmr = kcal; if (!(kcal && Math.abs(kcal - v.bmr) <= 1)) away('bmr', x, .03); }
+  if (has(v, 'kg') && who.cm) away('bmi', v.kg / (who.cm / 100) ** 2, .04); if (has(v, 'kg', 'bmi') && !why.bmi) away('ideal', 22 * v.kg / v.bmi, .03);
+  if (has(v, 'wC', 'fC', 'mC') && Math.abs(v.fC + v.mC - v.wC) > .15) { say('fC', v.wC - v.mC); say('mC', v.wC - v.fC); }
+  if (has(v, 'bmr', 'nP', 'nC', 'nF') && Math.abs(4 * v.nP + 4 * v.nC + 9 * v.nF - v.bmr) > v.bmr * .03) for (const [k, x] of [['nP', (v.bmr - 4 * v.nC - 9 * v.nF) / 4], ['nC', (v.bmr - 4 * v.nP - 9 * v.nF) / 4], ['nF', (v.bmr - 4 * v.nP - 4 * v.nC) / 9]]) say(k, x);
+  if (has(v, 'fat', 'sub') && v.sub > v.fat) why.sub = why.sub || 'This should be less than your body fat';
+  if (last) for (const k in JUMP) if (has(v, k) && has(last, k) && Math.abs(v[k] - last[k]) > JUMP[k] && !(k === 'age' && proven)) why[k] = why[k] || `Your last report said ${show(k, last[k])}`;
+}
+
+/** words: [[text, x, y, w, h, line]] on a picture w wide. my: { age } from the plan and last: the values of the report before, both only for checking.
+ *  Returns { v, r: the report's own words like "High", who, calc, flags, why: a line for each doubtful value, found }. */
+export function readReport({ words = [], w = 1000, name = '', my = {}, last = null } = {}) {
   const lines = {}; for (const [s, x, y, ww, h, l] of words) (lines[l] = lines[l] || []).push({ s: String(s), x, y, w: ww, h });
   // pieces: words of one line, cut where the gap is wide, because two boxes can stand side by side
   const T = []; for (const l of Object.values(lines)) { l.sort((a, b) => a.x - b.x); let o = null; for (const p of l) { if (o && p.x - (o.x + o.w) < Math.max(o.h, p.h) * 1.6) { o.s += ' ' + p.s; const y = Math.min(o.y, p.y); o.h = Math.max(o.y + o.h, p.y + p.h) - y; o.y = y; o.w = p.x + p.w - o.x; } else { o = { ...p }; T.push(o); } } }
@@ -95,7 +120,9 @@ export function readReport({ words = [], w = 1000, name = '' } = {}) {
   // who the scale thinks you are: the number stands above its name
   const mid = t => t.x + t.w / 2, over = q => T.filter(t => t !== q && Math.abs(mid(t) - mid(q)) < w * .05 && end(t) <= q.y + q.h * .4 && q.y - end(t) < w * .04).sort((a, b) => b.y - a.y)[0];
   for (const t of T) { const p = plain(t.s), o = /^(age|height|gender)/.test(p) && over(t); if (!o) continue; if (p === 'age' && o.n && o.n.v > 4 && o.n.v < 110) who.age = o.n.v; if (/^height/.test(p) && o.n) { const m = /^(\d)\D+(\d{1,2})/.exec(o.s.trim()); if (/ft/.test(p) && m && +m[2] < 12) who.cm = P.r1((+m[1] * 12 + +m[2]) * 2.54); else if (o.n.v > 90 && o.n.v < 230) who.cm = o.n.v; } if (/^gender/.test(p) && /^(fe)?male$/.test(plain(o.s))) who.sex = plain(o.s)[0]; }
-  const found = VALUES.filter(x => v[x.k] !== undefined).length, m = mend(v); return { v: m.v, r, who, calc: m.calc, flags: m.flags, found, ...whenOf(name) };
+  const found = VALUES.filter(x => v[x.k] !== undefined).length, m = mend(v), why = {}, gap = T.map(t => gapOf(t.s)).find(g => g !== null), day = T.find(t => t.n && /^kcal\s*\/?\s*day/i.test(t.n.unit));
+  checkAge(m.v, who, gap === undefined ? null : gap, my.age, why, m.calc); doubts(m.v, who, day && day.n.v, last, why, gap !== undefined);
+  return { v: m.v, r, who, gap: gap === undefined ? null : gap, calc: m.calc, flags: [...new Set([...m.flags, ...Object.keys(why)])], why, found, ...whenOf(name) };
 }
 /** "DrTrust-11-20-2026_071500.jpeg": month, day, year and the time. Other names: { date: '' }. */
 export function whenOf(name) {

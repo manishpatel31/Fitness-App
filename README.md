@@ -97,6 +97,8 @@ Three small MIT libraries are bundled in: Motion (the 5 KB build, for springs), 
 - **A report from a smart scale** comes as a shared picture, a picture chosen in the app, or typed numbers. `android/.../WebActivity.kt` turns the picture into words with their places. `src/body.js` finds the 29 values, repairs a lost decimal point when the sums prove it, fills gaps, and marks what does not fit. Nothing is saved before **Save**. The picture is never uploaded or kept.
 - **Each value** has a graph, what it is, what it means for you, how to change it, and tips (`src/body-data.js`). Ranges are shown only where independent sources agree. The screen is `src/scale.js`, the charts are in `src/charts.js`.
 - **Insights** tell fat from muscle and water, and ignore changes smaller than the scale's own noise (`same` in `VALUES`). The calorie target never comes from the scale.
+- The picture has no date, so the app asks for the day each time. One day holds one report. A second one for the same day replaces it only after a question, and a report can be moved to another day.
+- Numbers are proven by each other: the sums, the BMR that is printed twice, and the body age with "5y older" and the own age. What cannot be proven or jumps far from the last report is marked.
 - The coach sees the newest and the first report, unless **Share my scale report** is off in the coach settings. With an eating disorder history the tab is left out.
 - `test/report-words.json` holds the layout of a report with made-up numbers. Never put a real report in this public repository.
 

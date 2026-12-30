@@ -42,3 +42,17 @@ test('coach: sees the report only when it may', () => {
   const days = { '2027-01-01': rep(90, 27.1), '2027-02-01': rep(87, 24.9) }, o = { days, p: { sex: 'm', age: 31, cm: 173, activity: 'desk', diet: 'n' }, t: { ...T, lo: 1800, hi: 2000 }, goals: { steps: 6000 }, now: '2027-02-01' }; assert.match(summary(o), /Body report .* body fat 24.9%.*First report, 31 days ago: weight 90 kg/); assert.doesNotMatch(summary(o), /undefined/);
   for (const x of [{ share: { body: false } }, { share: { weight: false } }, { noK: true }]) assert.doesNotMatch(summary({ ...o, ...x }), /Body report|body fat/);
 });
+test('the body age is proven by "4y older" and the own age, or it is marked', () => {
+  const go = (swap, more = {}) => B.readReport({ words: page.phone.map(w => swap[w[0]] === null ? null : [swap[w[0]] || w[0], ...w.slice(1)]).filter(Boolean), w: page.w, my: { age: 31 }, ...more }), at = r => [r.v.age, r.who.age, r.flags.includes('age')];
+  assert.deepEqual(at(go({})), [35, 31, false]); assert.deepEqual(at(go({ 31: '37' })), [35, 31, false], 'own age misread'); assert.deepEqual(at(go({ 31: null })), [35, 31, false]);
+  const bad = go({ 35: '85' }); assert.deepEqual(at(bad), [85, 31, true]); assert.match(bad.why.age, /4 years older than 31, which makes 35/);
+  const gone = go({ 35: null }); assert.deepEqual(at(gone), [35, 31, true], 'only one proof, so it is marked'); assert.ok(gone.calc.includes('age'));
+  for (const t of ['4 y', '4y.', '14 y']) { const r = go({ 35: null, '4y': t }); assert.ok(r.v.age === 35 || r.v.age === undefined || r.flags.includes('age'), t + ' became ' + r.v.age); }
+  assert.deepEqual(at(go({ '4y': null })), [35, 31, true], 'nothing to prove it with'); assert.deepEqual(at(go({ '4y': '2y', older: 'younger', 35: '29' })), [29, 31, false]); assert.deepEqual(at(go({ 31: '36', '4y': 'Sy', 35: '41' }, { my: { age: 36 } })), [41, 36, false], 'S is a 5');
+  assert.equal(go({ 31: '81', '4y': null }).who.age, undefined, 'an own age that cannot be right is dropped');
+});
+test('values without an exact sum are held against their neighbours and the last report', () => {
+  const go = (swap, more = {}) => B.readReport({ words: page.phone.map(w => [swap[w[0]] || w[0], ...w.slice(1)]), w: page.w, my: { age: 31 }, ...more }), last = go({}).v;
+  assert.deepEqual(go({}, { last }).flags, []); assert.equal(go({ '1787.00': '1737.00' }).v.bmr, 1787, 'the report says it twice'); assert.deepEqual(go({ '30.17': '36.17' }).flags, ['bmi']); assert.deepEqual(go({ '65.60': '85.60' }).flags, ['ideal']); assert.deepEqual(go({ 223: '228' }).flags, []); assert.deepEqual(go({ 223: '273' }).flags, ['nP', 'nC', 'nF']);
+  const far = go({ '13.40': '18.40', '74no0': '14no0' }, { last }); assert.deepEqual(far.flags.sort(), ['score', 'visc']); assert.match(far.why.visc, /last report said 13\.4/); assert.deepEqual(go({ '23.10': '28.10' }).flags, ['sub']);
+});
