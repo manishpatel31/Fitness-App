@@ -1,0 +1,69 @@
+// Lab reports: reading any layout, units, doubtful numbers, the review and its limits. All reports here are made up.
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
+import { readLab, camWords, pdfWords, norm, state, numb, cleanUnit, labs, history, ownKey, said } from '../src/lab.js'; import { TESTS, UNITS, labBy, LGROUPS } from '../src/lab-data.js'; import { LINFO } from '../src/lab-info.js'; import { review, bundle, forCoach, forCheckup, tips, life, addMonths } from '../src/lab-look.js';
+
+const NOW = '2027-02-14', my = { sex: 'm', age: 31 }, json = f => JSON.parse(fs.readFileSync(new URL('./' + f, import.meta.url)));
+/** Rows of cells -> words with places, like a PDF has them. xs: where the columns begin. */
+const lay = (rows, xs = [40, 230, 300, 390], y0 = 60, p = 1) => rows.flatMap((r, i) => r.flatMap((c, k) => { let x = xs[k]; return String(c).split(' ').filter(Boolean).map(s => { const w = { s, x, y: y0 + i * 20, w: s.length * 6, h: 11, p }; x += w.w + 3.5; return w; }); }));
+const HEAD = ['Test Name', 'Result', 'Unit', 'Bio. Ref. Range'], TOP = [['Name : Test Person'], ['Age/Gender : 31 Y /M'], ['Collected : 20/01/2027'], ['Reported : 22/01/2027']], read = (rows, xs) => readLab({ words: lay(rows, xs), my, now: NOW }), by = r => Object.fromEntries(r.rows.map(e => [e.id || e.n, e]));
+
+test('every test has names, a group, a text, and no name belongs to two tests', () => {
+  assert.ok(TESTS.length > 100); const seen = {}, g = new Set(LGROUPS.map(q => q[0])); for (const t of TESTS) { const i = LINFO[t.id]; assert.ok(g.has(t.g), t.id); assert.ok(i && i.what && i.up.length && i.help.length, t.id); assert.ok(!/\bstop taking|start taking|mg a day\b/i.test(JSON.stringify(i)), t.id + ' changes no medicine'); assert.ok(!/you have (diabetes|cancer|anaemia|hepatitis|kidney disease)/i.test(JSON.stringify(i)), t.id + ' names no disease'); if (t.g === 'urine') continue; for (const a of t.al) { assert.ok(!seen[a] || seen[a] === t.id, `${a}: ${seen[a]} and ${t.id}`); seen[a] = t.id; } }
+  assert.deepEqual(Object.keys(LINFO).filter(k => !labBy[k]), []);
+});
+test('a plain table with a head: value, unit, range, day, age', () => {
+  const r = read([...TOP, HEAD, ['HAEMOGLOBIN', '14.6', 'g/dL', '13.0 - 17.0'], ['Total Leucocyte Count', '7,200', '/cumm', '4000 - 10000'], ['HbA1c', '5.9', '%', '4.0 - 5.6'], ['HDL Cholesterol', '37', 'mg/dL', '> 40'], ['Triglycerides', '188', 'mg/dL', '< 150'], ['Free T4', '15.4', 'pmol/L', '12 - 22'], ['Mystery Factor Z', '12', 'mg/dL', '1 - 20']]), v = by(r);
+  assert.equal(r.kind, 'lab'); assert.equal(r.date, '2027-01-20'); assert.deepEqual(r.who, { age: 31, sex: 'm' }); assert.deepEqual([v.hb.v, v.hb.lo, v.hb.hi], [14.6, 13, 17]); assert.equal(v.wbc.v, 7200); assert.equal(v.hdl.lo, 40); assert.equal(v.hdl.hi, undefined); assert.equal(v.tg.hi, 150); assert.equal(v['Mystery Factor Z'].v, 12); assert.ok(r.rows.every(e => !e.d), 'nothing doubtful');
+});
+test('no head, other order, short names, H and L stuck to the number, dots', () => {
+  let v = by(read([['LABORATORY REPORT 02-11-2026'], ['Hb%', '11.9L', 'gm%', '13 - 17'], ['T.L.C.', '12800H', '/cumm', '4000 - 11000'], ['S.G.P.T.', '71H', 'U/L', 'upto 40'], ['S. Uric Acid', '7.9', 'mg/dl', '3.4 - 7.0']])); assert.equal(v.hb.v, 11.9); assert.equal(v.wbc.v, 12800); assert.equal(v.alt.v, 71); assert.equal(v.alt.hi, 40); assert.equal(v.uric.v, 7.9);
+  v = by(read([['BIOCHEMISTRY REPORT 18/10/2026'], ['Fasting Blood Glucose .........', '104.0', 'mg/dl', '(70 - 100)'], ['Post Prandial Glucose .........', '151.0', 'mg/dl', '(80 - 140)'], ['Serum Bilirubin Direct .......', '0.40', 'mg/dl', '(0.0 - 0.3)'], ['HBsAg ......', 'NON REACTIVE']])); assert.equal(v.fbs.v, 104); assert.equal(v.ppbs.v, 151); assert.equal(v.dbil.v, .4); assert.match(v.hbsag.x, /non reactive/i);
+});
+test('two tables side by side are read one after the other', () => {
+  const X = [30, 120, 170, 300, 400, 450], r = readLab({ words: lay([...TOP, ['Test', 'Result', 'Normal Range', 'Test', 'Result', 'Normal Range'], ['Hb', '14.1', '13 - 17', 'Blood Urea', '31', '15 - 45'], ['Neutrophils', '62', '40 - 75', 'S. Creatinine', '1.02', '0.6 - 1.4'], ['Lymphocytes', '30', '20 - 45', 'S. Sodium', '139', '135 - 150'], ['Monocytes', '4', '1 - 10', 'S. Potassium', '4.2', '3.5 - 5.5'], ['ESR', '12', '0 - 15', 'S.G.O.T.', '36', '0 - 40']], X), my, now: NOW }), v = by(r); assert.equal(r.known, 10); assert.deepEqual([v.hb.v, v.neut.v, v.esr.v, v.urea.v, v.creat.v, v.na.v, v.k.v, v.ast.v], [14.1, 62, 12, 31, 1.02, 139, 4.2, 36]);
+});
+test('a range below the name, and bands instead of a range', () => {
+  const v = by(read([...TOP, ['TEST NAME', 'VALUE', 'UNITS'], ['25-OH VITAMIN D (TOTAL)', '14.2', 'ng/mL'], ['Bio. Ref. Interval. : 30 - 100'], ['VITAMIN B-12', '176', 'pg/mL'], ['Bio. Ref. Interval. : 197 - 771'], ['LDL Cholesterol', '156.4', 'mg/dL', 'Optimal: < 100, Near optimal: 100 - 129, High: 160 - 189'], ['TSH', '2.1', 'uIU/mL', '0.4 - 4.5']])); assert.deepEqual([v.vitd.lo, v.vitd.hi, v.b12.lo], [30, 100, 197]); assert.equal(v.ldl.hi, 100); assert.equal(v.ldl.lo ?? null, null);
+});
+test('a lost decimal point is put back and marked, a possible number never is changed silently', () => {
+  let v = by(read([...TOP, HEAD, ['Haemoglobin', '135', 'g/dL', '13.0 - 17.0'], ['Creatinine', '0.92', 'mg/dL', '0.7 - 1.3'], ['Glucose Fasting', '96', 'mg/dL', '70 - 100']])); assert.equal(v.hb.v, 13.5); assert.equal(v.hb.d, 'point'); assert.equal(v.hb.was, 135); assert.equal(v.creat.d, '');
+  v = by(read([...TOP, HEAD, ['Bilirubin Total', '1.9', 'mg/dL', '0.2 - 1.2'], ['Bilirubin Direct', '0.4', 'mg/dL', '0.0 - 0.3'], ['Bilirubin Indirect', '0.2', 'mg/dL', '0.2 - 0.9']])); assert.ok([v.tbil, v.dbil, v.ibil].some(e => e.d === 'sum'), 'parts that do not add up are marked');
+});
+test('a report inside a long file: only its own pages count; spelling mistakes of labs are understood', () => {
+  const P1 = lay([['Percentage of share payable on each condition of this policy'], ['Club Foot', '50', '%'], ['Uterine Rupture', '50', '%'], ['Helpline number', '1860', '120 - 5577'], ['Date of issue : 02/02/2027']], undefined, 60, 1), P2 = lay([...TOP, HEAD, ['TOTAL CHOLESTROL', '183.4', 'mg/dl', '50-200'], ['TC/HDL CHOLESTROL RATIO', '3.61', 'Ratio', '1.0-4.4'], ['ALKALINE PHOSPHATSE', '97', 'IU/L', 'up to 280'], ['RDW%', '13.9', '%', '11-16'], ['HDL CHOLESTEROL DIRECT', '36', 'mg/dl', '35-60'], ['URINE COTININE TEST', "NEGATIVE'", 'ng/ml', '<200'], ['MYSTERY SPOT TEST', 'NEGATIVE']], undefined, 60, 2);
+  const r = readLab({ words: [...P1, ...P2, ...P1.map(w => ({ ...w, p: 3 }))], my, now: NOW }), v = by(r); assert.deepEqual(r.rows.map(e => e.id || e.n).sort(), ['MYSTERY SPOT TEST', 'alp', 'hdl', 'rdw', 'tc', 'tchdl', 'ucot']); assert.equal(v.ucot.x, 'NEGATIVE'); assert.equal(r.date, '2027-01-20'); assert.equal(v.alp.d, '');
+});
+test('photo: a real text reader’s output, also when the paper lay sideways', () => {
+  const j = json('lab-words.json'), a = readLab({ words: camWords(j.photo), my, now: NOW }); assert.equal(a.rows.length, j.n); assert.equal(by(a).hb.v, 14.2); assert.equal(by(a).alt.v, 71); assert.equal(by(a).tsh.hi, 4.2);
+  for (const turn of [([s, x, y, w, h, l]) => [s, j.h - y - h, x, h, w, l], ([s, x, y, w, h, l]) => [s, y, j.w - x - w, h, w, l]]) { const b = readLab({ words: camWords(j.photo.map(turn)), my, now: NOW }); assert.deepEqual(b.rows.map(e => [e.id, e.v]).sort(), a.rows.map(e => [e.id, e.v]).sort()); }
+  const lost = readLab({ words: camWords(j.photo.filter(w => w[0] !== '14.2')), my, now: NOW }); assert.ok(!by(lost).hb); assert.equal(lost.lost.find(e => e.id === 'hb')?.lo, 13, 'a number that was not seen is asked for');
+});
+test('scale reports, menus and letters are not lab reports; an ultrasound gives its summary', () => {
+  const rep = json('report-words.json'), menu = json('menu-words.json'); for (const w of [rep.phone, rep.words, menu.app.words, menu.order.words, menu.print.words]) { const r = readLab({ words: camWords(w), my, now: NOW }); assert.ok(r.kind !== 'lab' || (r.known < 3 && !r.labby), `${r.kind} ${r.known}`); }
+  const u = read([['ULTRASOUND WHOLE ABDOMEN'], ['Date : 12/01/2027'], ['The liver is enlarged in size and shows increased echogenicity. No focal lesion is seen in it.'], ['Gall bladder is well distended, no calculus seen. Both kidneys are normal in size and in shape.'], ['The spleen, pancreas and urinary bladder are normal. There is no free fluid in the abdomen.'], ['IMPRESSION: Mild enlarged liver with grade I fatty changes.'], ['Dr. Sample']]); assert.equal(u.kind, 'text'); assert.equal(u.impression, 'Mild enlarged liver with grade I fatty changes.'); assert.equal(readLab({ words: [], my, now: NOW }).kind, 'none');
+});
+test('numbers and units: Indian commas, odd spellings, one scale', () => {
+  assert.equal(numb('2,34,000'), 234000); assert.equal(numb('7,450'), 7450); assert.equal(numb('5,9'), 5.9); for (const [s, u] of [['mg/dl', 'mg/dl'], ['gm%', 'g/dl'], ['µIU/mL', 'uiu/ml'], ['mmol/L', 'mmol/l']]) assert.equal(cleanUnit(s), u);
+  const near = (a, b) => assert.ok(Math.abs(a / b - 1) < .02, `${a} ${b}`); near(norm('ldl', 3.9, 'mmol/l'), 151); near(norm('fbs', 5.6, 'mmol/l'), 101); near(norm('a1c', 41, 'mmol/mol'), 5.9); near(norm('creat', 80, 'umol/l'), .905); near(norm('vitd', 62, 'nmol/l'), 24.8); near(norm('tg', 2, 'mmol/l'), 177); near(norm('hb', 146, 'g/l'), 14.6); for (const k in UNITS) assert.ok(labBy[k], k);
+});
+const R = (v, d = '2027-01-20') => ({ id: 'r', d, v }), c = (o = {}) => ({ days: {}, now: NOW, p: my, T: null, goals: {}, noK: false, waterDoc: false, kg: 87, date: NOW, ...o }), rev = (v, o) => { const r = R(v); return review(r, [r], c(o)); };
+test('the range on the own report decides, and dangerous values say: today', () => {
+  assert.equal(state('hb', { v: 12.8, u: 'g/dl', lo: 12, hi: 16 }, 'm').side, 0); assert.ok(state('hb', { v: 12.8, u: 'g/dl' }, 'm').side); for (const [k, v, u] of [['k', 6.9, 'mmol/l'], ['k', 2.4, 'mmol/l'], ['fbs', 420, 'mg/dl'], ['fbs', 48, 'mg/dl'], ['na', 118, 'mmol/l'], ['hb', 5.8, 'g/dl'], ['plt', 18, '10^3/ul'], ['tg', 1400, 'mg/dl']]) { const r = rev({ [k]: { v, u } }); assert.equal(r.urgent.length, 1, k + v); assert.equal(r.next, null, 'no date months away'); }
+  for (const [k, v, u] of [['k', 4.4, 'mmol/l'], ['fbs', 128, 'mg/dl'], ['hb', 11, 'g/dl']]) assert.equal(rev({ [k]: { v, u } }).urgent.length, 0, k);
+});
+test('inside the lab’s range but past the line of most guidelines: said kindly, and not counted as outside', () => {
+  let r = rev({ hdl: { v: 36, u: 'mg/dl', lo: 34, hi: 70 }, tg: { v: 101, u: 'mg/dl', lo: 40, hi: 190 }, uph: { v: 5.9, lo: 6.2, hi: 8 } }); assert.deepEqual(r.near.map(i => i.k), ['hdl']); assert.match(r.near[0].x, /40 or more for men/); assert.equal(r.out, 1); assert.ok(!r.ask.some(q => /test again/.test(q)), 'urine pH alone needs no new test'); r = rev({ tg: { v: 180, u: 'mg/dl', lo: 50, hi: 199 }, hdl: { v: 55, u: 'mg/dl' } }); assert.deepEqual(r.near.map(i => i.k), ['tg']); assert.equal(rev({ k: { v: 6.9, u: 'mmol/l' }, hdl: { v: 36, u: 'mg/dl', lo: 34 } }).near.length, 0);
+});
+test('patterns: small cells mean iron, large ones a vitamin; an urgent value is not told twice', () => {
+  const t = r => r.first.map(s => s.t + ' ' + s.x).join('\n'); let s = t(rev({ hb: { v: 11, u: 'g/dl' }, mcv: { v: 70, u: 'fl' }, ferr: { v: 8, u: 'ng/ml' }, b12: { v: 150, u: 'pg/ml' } })); assert.match(s, /iron/i); assert.doesNotMatch(s, /not to iron/); s = t(rev({ hb: { v: 11, u: 'g/dl' }, mcv: { v: 108, u: 'fl' } })); assert.match(s, /not to iron/); const r = rev({ k: { v: 6.9, u: 'mmol/l' } }); assert.equal(r.first.length + r.more.length, 0);
+  assert.equal(rev({ hb: { v: 15, u: 'g/dl' }, a1c: { v: 5.1, u: '%' } }).first.length, 0);
+});
+test('tips come from the own log, and none talks about weight when that is hidden', () => {
+  const days = {}; for (let i = 0; i <= 30; i++) { const d = new Date(Date.UTC(2027, 1, 14 - i)).toISOString().slice(0, 10), F = (id, m, k) => ({ fid: id, n: id, m, q: 1, k, p: 6, t: 1 }); days[d] = { food: { a: F('poha', 'b', 320), b: F('rice', 'l', 220), c: F('roti', 'd', 135) }, steps: { manual: { v: 4000, t: 1 } }, water: 5 }; } const l = life(days, NOW); assert.equal(l.days, 30); const a = tips(['a1c', 'tg'], c({ days }), 6); assert.ok(a.length >= 3); assert.match(JSON.stringify(a), /4,000/); assert.doesNotMatch(JSON.stringify(tips(['a1c', 'tg', 'alt'], c({ days, noK: true }), 9)), /\bkg\b|lose|calorie|weight/i);
+});
+test('reports of one visit count together, the coach and the check-up get short lines', () => {
+  const main = { labs: { a: { d: '2026-08-02', v: { a1c: { v: 6.2, u: '%', hi: 5.6 } } }, b: { d: '2027-01-20', v: { a1c: { v: 5.8, u: '%', hi: 5.6 } } }, c: { d: '2027-01-22', v: { vitd: { v: 13, u: 'ng/ml', lo: 30, hi: 100 } } }, n: { d: '2027-01-25', v: {}, note: 'Ultrasound' } } }, l = labs(main), b = bundle(l); assert.equal(l.length, 4); assert.deepEqual(Object.keys(b.v).sort(), ['a1c', 'vitd']); assert.equal(history(l, 'a1c').length, 2);
+  const s = forCoach(main, NOW, 'm'); assert.match(s, /HbA1c/); assert.match(s, /5\.8/); assert.ok(s.length < 1200); assert.equal(forCoach({}, NOW, 'm'), ''); const k = forCheckup(main, '2027-01-01', '2027-01-31', 'm'); assert.ok(k.some(r => /HbA1c/.test(r.n) && /5\.8/.test(r.a) && /6\.2/.test(r.b))); assert.deepEqual(forCheckup(main, '2026-01-01', '2026-01-31', 'm'), []);
+  assert.equal(addMonths('2027-01-31', 1), '2027-02-28'); assert.ok(!/[.]/.test(ownKey('Factor V. (Leiden) 1.5')), 'no dots in an id'); assert.equal(said('hb', { v: 13.5, u: 'g/dl' }), '13.5 g/dL');
+});
+test('words of a PDF get their places', () => { const [a, b] = pdfWords([{ s: 'Uric acid', x: 10, y: 700, w: 90, h: 10 }], 842, 1); assert.equal(a.s, 'Uric'); assert.equal(b.x, 60); assert.equal(a.y, 132); });

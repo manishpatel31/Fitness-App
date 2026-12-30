@@ -15,8 +15,8 @@ android {
         applicationId = "com.halfstep.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 5
-        versionName = "1.3.0"
+        versionCode = 6
+        versionName = "1.4.0"
         // phones only; -Pemu adds the chip of the emulator for tests
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") + if (project.hasProperty("emu")) listOf("x86_64") else listOf() }
     }

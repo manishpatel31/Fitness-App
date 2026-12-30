@@ -12,9 +12,11 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.media.AudioManager
+import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -83,6 +85,8 @@ class WebActivity : ComponentActivity() {
         const val ORIGIN = "https://manishpatel31.github.io"
         const val HOME = "$ORIGIN/Fitness-App/"
         /** The Firebase project's public "Web client" id. Google makes the sign-in token for it. */
+        /** How much of a shared PDF goes to the page at once. A multiple of 3, so the parts of Base64 fit together. */
+        const val PART = 600_000
         const val WEB_CLIENT = "439389730325-vn0oee3q8d0rnaipi9u1493nnbvcuksm.apps.googleusercontent.com"
         /** Where phone brands hide "Autostart". There is no official list; if none opens, the app's own settings page does. */
         val AUTOSTART = listOf(
@@ -103,6 +107,7 @@ class WebActivity : ComponentActivity() {
     private var files: ValueCallback<Array<Uri>>? = null
     private var saving: ByteArray? = null
     private var report: JSONObject? = null
+    private var pdf: ByteArray? = null
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var toSay: Triple<String, String, Float>? = null
@@ -194,6 +199,11 @@ class WebActivity : ComponentActivity() {
             "check" -> lifecycleScope.launch { back(Reminders.check(this@WebActivity).put("widgets", Widget.count(this@WebActivity)).put("bg", try { steps.backgroundState() } catch (e: Exception) { "no" })) }
             "scan" -> scan(::back)
             "report" -> { back(report ?: JSONObject()); report = null }
+            "pdfPart" -> { val b = pdf; val at = m.optInt("at"); if (b == null || at >= b.size) { pdf = null; back() } else back(JSONObject().put("data", Base64.encodeToString(b, at, minOf(PART, b.size - at), Base64.NO_WRAP))) }
+            "readPicture" -> lifecycleScope.launch {
+                val pic = withContext(Dispatchers.Default) { try { Base64.decode(m.optString("data").substringAfter(","), Base64.DEFAULT).let { BitmapFactory.decodeByteArray(it, 0, it.size) } } catch (e: Exception) { null } catch (e: OutOfMemoryError) { null } }
+                if (pic == null) back(JSONObject().put("error", "picture")) else words(pic, 0, ::back)
+            }
             "pickReport" -> try { pickReport.launch("image/*") } catch (e: Exception) { toast("This phone could not open your pictures") }
             "widget" -> Today.page(this, m.optString("json"))
             "glasses" -> back(JSONObject().put("glasses", Today.glasses(this)))
@@ -248,19 +258,48 @@ class WebActivity : ComponentActivity() {
         } catch (e: Exception) { back(JSONObject().put("error", "The scanner did not open")) }
     }
 
-    // ---------- a scale report, shared from another app ----------
-    /** Only a picture that another app hands over (content://). A file path is never opened, and opening from "recent apps" does not read it again. */
+    // ---------- a scale report, a lab report or a menu, shared from another app ----------
+    /** Only a picture or a PDF that another app hands over (content://). A file path is never opened, and opening from "recent apps" does not read it again. */
     private fun shared(i: Intent) {
-        if (i.action != Intent.ACTION_SEND || i.type?.startsWith("image/") != true || i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        val isPdf = i.type == "application/pdf"
+        if (i.action != Intent.ACTION_SEND || !(isPdf || i.type?.startsWith("image/") == true) || i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         val u = IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java) ?: return
-        if (u.scheme == "content") read(u)
+        if (u.scheme == "content") { if (isPdf) readPdf(u) else read(u) }
+    }
+
+    private suspend fun nameOf(u: Uri) = withContext(Dispatchers.IO) { try { contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } } catch (e: Exception) { null } } ?: u.lastPathSegment ?: ""
+    private fun ready(o: JSONObject) { report = o; try { page?.postMessage(JSONObject().put("type", "report").toString()) } catch (e: Exception) { } }
+
+    /** A shared PDF is handed to the page in parts (pdfPart). It stays in memory only until the page has it. */
+    private fun readPdf(u: Uri) = lifecycleScope.launch {
+        toast("Opening your report…"); val name = nameOf(u)
+        val b = withContext(Dispatchers.IO) {
+            try {
+                contentResolver.openInputStream(u)?.use { s ->
+                    val o = java.io.ByteArrayOutputStream(); val p = ByteArray(1 shl 16)
+                    while (true) { val n = s.read(p); if (n < 0) break; o.write(p, 0, n); if (o.size() > 40_000_000) return@use null }; o.toByteArray()
+                }
+            } catch (e: Exception) { null } catch (e: OutOfMemoryError) { null }
+        }
+        pdf = b; ready(if (b == null || b.isEmpty()) JSONObject().put("error", "pdf").put("name", name) else JSONObject().put("pdf", b.size).put("name", name))
+    }
+
+    /** The words in a picture and where they stand. turn: how far the camera held the picture, in degrees. */
+    private fun words(pic: Bitmap, turn: Int, done: (JSONObject) -> Unit) {
+        val reader = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS); val side = turn % 180 != 0
+        reader.process(InputImage.fromBitmap(pic, turn)).addOnSuccessListener { t ->
+            val words = JSONArray(); var line = 0
+            for (b in t.textBlocks) for (l in b.lines) { line++; for (e in l.elements) e.boundingBox?.let { words.put(JSONArray().put(e.text).put(it.left).put(it.top).put(it.width()).put(it.height()).put(line)) } }
+            done(JSONObject().put("words", words).put("w", if (side) pic.height else pic.width).put("h", if (side) pic.width else pic.height))
+        }.addOnFailureListener { done(JSONObject().put("error", "reader")) }.addOnCompleteListener { reader.close() }
     }
 
     /** Finds the words in the picture on the phone itself. The picture is not kept and not sent anywhere; the page only gets the words and where they stand. */
     private fun read(u: Uri) = lifecycleScope.launch {
         toast("Reading your report…")
-        val name = withContext(Dispatchers.IO) { try { contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } } catch (e: Exception) { null } } ?: u.lastPathSegment ?: ""
-        fun done(o: JSONObject) { report = o.put("name", name); try { page?.postMessage(JSONObject().put("type", "report").toString()) } catch (e: Exception) { } }
+        val name = nameOf(u); fun done(o: JSONObject) = ready(o.put("name", name))
+        // a photo of paper is often stored lying down, with a note how to turn it
+        val turn = withContext(Dispatchers.IO) { try { contentResolver.openInputStream(u)?.use { when (ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1)) { 6 -> 90; 3 -> 180; 8 -> 270; else -> 0 } } } catch (e: Exception) { null } } ?: 0
         val pic = withContext(Dispatchers.IO) {
             try {
                 val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -269,12 +308,11 @@ class WebActivity : ComponentActivity() {
                 contentResolver.openInputStream(u)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = n }) }
             } catch (e: Exception) { null } catch (e: OutOfMemoryError) { null }
         } ?: return@launch done(JSONObject().put("error", "picture"))
-        val reader = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-        reader.process(InputImage.fromBitmap(pic, 0)).addOnSuccessListener { t ->
-            val words = JSONArray(); var line = 0
-            for (b in t.textBlocks) for (l in b.lines) { line++; for (e in l.elements) e.boundingBox?.let { words.put(JSONArray().put(e.text).put(it.left).put(it.top).put(it.width()).put(it.height()).put(line)) } }
-            done(JSONObject().put("words", words).put("w", pic.width).put("h", pic.height))
-        }.addOnFailureListener { done(JSONObject().put("error", "reader")) }.addOnCompleteListener { reader.close() }
+        words(pic, turn) { o ->
+            // small print in a small picture: read it once more, enlarged. The page takes what it can use better.
+            val big = if (o.has("words") && maxOf(pic.width, pic.height) < 3200) try { Bitmap.createScaledBitmap(pic, pic.width * 3 / 2, pic.height * 3 / 2, true) } catch (e: Throwable) { null } else null
+            if (big == null) done(o) else words(big, turn) { b -> if (b.has("words")) o.put("big", b); done(o) }
+        }
     }
 
     private suspend fun signIn(): JSONObject {

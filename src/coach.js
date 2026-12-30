@@ -12,10 +12,13 @@ export default H => {
   const online = () => navigator.onLine !== false, floor = () => P.LIMITS.minKcal[prof().sex] || 1500, ctx = () => ({ floor: floor(), noK: noK() });
   // "Delete everything" and "remove from this device" take the keys with them
   store.onChange(why => { if (why === 'wipe') { ls.set('ai', null); st.busy = st.err = ''; } });
-  const sum = c => summary({ days: S.days, p: prof(), t: target(), goals: goals(), now: P.today(), share: c.share, noK: noK() });
+  const sum = c => summary({ days: S.days, p: prof(), t: target(), goals: goals(), now: P.today(), share: c.share, noK: noK(), lab: c.share.lab === true && H.labs ? H.labs.coach() : '' });
   const msgs = () => Object.entries(S.main.chat || {}).filter(e => e[1] && typeof e[1].x === 'string').sort((a, b) => a[1].t - b[1].t);
   const redraw = () => { if (ui.tab === 'coach' && !ui.ob && prof()) render(true); };
   const run = async (c, q) => { if (!online()) throw new Error('You are offline. Your logs still save. The coach will be here when the internet is back.'); return ask(c, q, { save: x => { const n = cfg(); keep({ ...x, keys: n.keys, share: n.share, morning: n.morning }); } }); };
+
+  // for the lab reports: unclear rows, and a question about the newest values
+  H.aiReady = () => ready(cfg()).length > 0; H.askAi = q => run(cfg(), q); H.shares = k => cfg().share[k] === true; H.share = k => { const c = cfg(); c.share[k] = true; keep(c); }; H.toCoach = q => { ui.tab = 'coach'; ui.slot = null; render(); send(q); };
 
   // ---------- chat ----------
   function add(m) {
@@ -84,7 +87,7 @@ export default H => {
     const c = cfg(), any = Object.keys(c.keys).length;
     return `<section class="card" id="co-set"><h2>AI coach</h2><div class="soft sm">Free keys, kept only on this device. If one runs out, the next takes over. Everything else works without a key.</div>${IDS.map(p => `<div class="item wrap"><div class="col" style="flex:1 1 105px"><b>${PROVIDERS[p].name}</b><span class="soft sm${c.bad[p] ? ' err' : ''}">${c.bad[p] ? 'Key not accepted' : c.keys[p] ? 'Key saved' : PROVIDERS[p].note}</span></div>${c.keys[p] ? `<span class="row" style="gap:8px"><button class="btn tint" data-a="coTest" data-p="${p}">Test</button><button class="btn red" data-a="coDel" data-p="${p}">Remove</button></span>` : `<button class="btn line" data-a="coKey" data-p="${p}">Add key</button>`}</div>`).join('')}
     ${!any && other() ? '<button class="btn line" data-a="coOther">Use my key from पाठShala</button>' : ''}<div class="soft sm">When you chat, that company receives your message and a summary of your last 14 days. On free plans it may also use this to improve its models. Your name and email are never sent.</div>
-    ${sw('weight', c.share.weight !== false, 'Share my weight', 'Weight trend and goal')}${noK() ? '' : sw('body', c.share.weight !== false && c.share.body !== false, 'Share my scale report', c.share.weight === false ? 'Needs “Share my weight” too' : 'Newest body report, and the first one')}${sw('health', c.share.health !== false, 'Share health conditions', 'Conditions and old injuries, so advice fits')}${sw('morning', c.morning, 'Morning line by AI', 'One short message a day')}</section>`;
+    ${sw('weight', c.share.weight !== false, 'Share my weight', 'Weight trend and goal')}${noK() ? '' : sw('body', c.share.weight !== false && c.share.body !== false, 'Share my scale report', c.share.weight === false ? 'Needs “Share my weight” too' : 'Newest body report, and the first one')}${sw('lab', c.share.lab === true, 'Share my lab values', 'Newest values from your lab reports, without lab or name')}${sw('health', c.share.health !== false, 'Share health conditions', 'Conditions and old injuries, so advice fits')}${sw('morning', c.morning, 'Morning line by AI', 'One short message a day')}</section>`;
   }
   const keyForm = p => sheet(`${head('Add a ' + PROVIDERS[p].name + ' key', esc(PROVIDERS[p].steps))}<a class="btn line" href="${PROVIDERS[p].url}" target="_blank" rel="noopener noreferrer">Open ${PROVIDERS[p].name}</a><label class="f">Paste the key<input class="in" id="co-k" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300" data-focus></label><div class="err" id="co-ke" role="alert"></div><button class="btn big" data-a="coKeyOk" data-p="${p}">Save and test</button><div class="soft sm">Do not turn on billing there. The free plan is enough.</div>`);
   async function test(p, key) { const m = await listModels(p, key); if (!m.length) throw new Error('The key works, but this account has no free text model.'); return m.slice(0, 12); }
@@ -121,7 +124,7 @@ export default H => {
     coTest(b) { const p = b.dataset.p; slow(b, async () => { const c = cfg(); try { c.models[p] = await test(p, c.keys[p]); c.at[p] = Date.now(); delete c.bad[p]; keep(c); toast(PROVIDERS[p].name + ' works'); } catch (e) { if (e.code === 'key') { c.bad[p] = 1; keep(c); } toast(failMsg(e)); } if (ui.tab === 'gear') render(true); }); },
     coDel(b) { const p = b.dataset.p, c = cfg(); delete c.keys[p]; delete c.models[p]; delete c.bad[p]; delete c.at[p]; keep(c); render(true); toast('Key removed from this device'); },
     coOther() { let o; try { o = JSON.parse(other()); } catch (e) {} const c = cfg(); let n = 0; IDS.forEach(p => { const k = cleanKey(o && o.keys && o.keys[p]); if (k) { c.keys[p] = k; n++; } }); if (!n) return toast('No key found there.'); keep(c); render(true); toast(n === 1 ? 'Key copied. Tap Test to check it.' : n + ' keys copied. Tap Test to check them.'); },
-    coSw(b) { const c = cfg(), k = b.dataset.k; if (k === 'morning') c.morning = !c.morning; else c.share[k] = c.share[k] === false; keep(c); render(true); },
+    coSw(b) { const c = cfg(), k = b.dataset.k; if (k === 'morning') c.morning = !c.morning; else if (k === 'lab') c.share.lab = c.share.lab !== true; else c.share[k] = c.share[k] === false; keep(c); render(true); },
   };
   const today = () => { const f = S.main.focus; return f && f.x && ui.date === P.today() && P.dayGap(f.d, P.today()) < 7 ? `<section class="card"><div class="row"><span class="ic gold">${I('coach', 21)}</span><div class="col grow"><b>This week’s one thing</b><div class="soft sm">${esc(f.x)}</div></div><button class="btn line" data-a="coKept">Done</button></div></section>` : ''; };
   return { tab: { id: 'coach', label: 'Coach', view }, actions, after, checkin, settings, today, searchFoot: () => `<button class="btn line" data-a="coEst">${I('spark', 17)}Estimate with AI</button>` };

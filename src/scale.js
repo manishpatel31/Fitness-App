@@ -61,13 +61,13 @@ export default H => {
     : `${app ? `<div class="note">${I('down')}<div class="grow">Sharing from Dr Trust needs the newest Halfstep app.<br><button class="txt" style="color:inherit;text-decoration:underline" data-a="anupdate">Update the app</button></div></div>` : `<div class="soft">On your phone, the Halfstep app reads a shared report by itself. Here you can type the numbers. Everything you add on the phone shows up here too.</div>`}<button class="btn big" data-a="bdtype">Type the numbers</button>`;
   function view() {
     C.clear(); const list = all(), last = list[list.length - 1], dk = H.dark(), c = dk ? ['#17335C', '#0C1C38', '#EAF2FF'] : ['#CFE4FF', '#9CC6FF', '#0A2A55'], top = (h, s, fig) => H.stage(`<div class="bd-sky" style="${beat()};background:linear-gradient(165deg,${c[0]},${c[1]})"><i class="bd-ring"></i><i class="bd-ring r2"></i>${fig}</div>`, [c[0], , , , , , , c[2]], `<h1>${h}</h1><div class="soft">${s}</div>`, 'bodyst');
-    if (!last) return `<div class="stack">${top('Your body, in numbers', 'Share a report from your smart scale. Halfstep saves all 29 values and explains each one.', bodyFill([], dk))}<div class="g2 stack"><div class="stack"><section class="card"><h2>Add your first report</h2>${steps()}</section></div><div class="stack">${howCard()}</div></div></div>`;
+    if (!last) return `<div class="stack">${top('Your body, in numbers', 'Share a report from your smart scale. Halfstep saves all 29 values and explains each one.', bodyFill([], dk))}${H.labs.sw()}<div class="g2 stack"><div class="stack"><section class="card"><h2>Add your first report</h2>${steps()}</section></div><div class="stack">${howCard()}</div></div></div>`;
     if (group !== 'all' && !VALUES.some(q => q.g === group && last.v[q.k] !== undefined)) group = 'all';
     const x = me(list), v = x.v, parts = num(v.watKg) && num(v.proKg) && num(v.bone) && num(v.fatKg) ? [[v.bone, 'var(--c2)'], [v.proKg, 'var(--c3)'], [v.watKg, 'var(--c4)'], [v.fatKg, 'var(--c1)']] : num(v.fatKg) ? [[v.kg - v.fatKg, 'var(--c4)'], [v.fatKg, 'var(--c1)']] : [], tabs = [['all', 'Overview'], ...GROUPS.filter(g => VALUES.some(q => q.g === g[0] && v[q.k] !== undefined))];
     const nav = `<div class="bd-nav"><div class="chips scroll bd-tabs" role="group" aria-label="Part of the report">${tabs.map(([id, n]) => `<button class="chip" data-a="bdgroup" data-v="${id}" aria-pressed="${group === id}">${n}</button>`).join('')}</div></div>`, hd = top(`${n1(v.kg)} kg, explained`, `${last.d === P.today() ? 'Today' : nice(last.d)}, ${list.length === 1 ? 'your first report' : 'report number ' + list.length}`, bodyFill(parts, dk));
-    if (group === 'all') return `<div class="stack">${hd}${nav}<div class="g2 stack"><div class="stack">${madeOf(x)}${insightCard(list, x)}${sinceCard(list)}${listCard(list)}</div><div class="stack">${rowsCard(list, x)}${howCard()}</div></div></div>`;
+    if (group === 'all') return `<div class="stack">${hd}${H.labs.sw()}${nav}<div class="g2 stack"><div class="stack">${madeOf(x)}${insightCard(list, x)}${sinceCard(list)}${listCard(list)}</div><div class="stack">${rowsCard(list, x)}${howCard()}</div></div></div>`;
     const ks = VALUES.filter(q => q.g === group && v[q.k] !== undefined).map(q => q.k), half = Math.ceil(ks.length / 2), i = tabs.findIndex(t => t[0] === group), nx = tabs[(i + 1) % tabs.length], extra = group === 'm' ? `<button class="btn tint" data-a="tab" data-v="work">Open my workouts</button>` : '';
-    return `<div class="stack">${hd}${nav}<div class="g2 stack"><div class="stack">${ks.slice(0, half).map(k => valueCard(list, k, x)).join('')}</div><div class="stack">${ks.slice(half).map(k => valueCard(list, k, x)).join('')}${extra}<button class="btn line" data-a="bdgroup" data-v="${nx[0]}">Next: ${nx[1]}${I('next', 17)}</button></div></div></div>`;
+    return `<div class="stack">${hd}${H.labs.sw()}${nav}<div class="g2 stack"><div class="stack">${ks.slice(0, half).map(k => valueCard(list, k, x)).join('')}</div><div class="stack">${ks.slice(half).map(k => valueCard(list, k, x)).join('')}${extra}<button class="btn line" data-a="bdgroup" data-v="${nx[0]}">Next: ${nx[1]}${I('next', 17)}</button></div></div></div>`;
   }
 
   // ---------- look over the numbers, then save ----------
@@ -96,14 +96,17 @@ export default H => {
     if (!a || !b) return { scale: b || DEL }; const f = { 'scale.t': b.t, 'scale.src': b.src };
     for (const m of ['v', 'r', 'who']) { const x = a[m] || {}, y = b[m] || {}; for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) f[`scale.${m}.${k}`] = y[k] === undefined ? DEL : y[k]; } return f;
   }
+  /** The tab has two parts: the scale, and lab reports (labs.js). Without calories only the lab part is there. */
+  const onLab = () => noK() || ui.bdPart === 'lab' || (!ui.bdPart && !all().length && H.labs.any());
   let busy = false;
   /** Picks up a report that the phone has read. */
   async function pull() {
-    if (!canRead() || busy) return; busy = true; let r = null; try { r = await app.report(); } catch (e) {} busy = false; if (!r || (!r.words && !r.error)) return;
+    if (!canRead() || busy) return; busy = true; let r = null; try { r = await app.report(); } catch (e) {} busy = false; if (!r || (!r.words && !r.error && !r.pdf)) return;
     if (!prof() || ui.ob) return toast('Finish the setup first, then share the picture again');
-    if (r.error) return sorry('The picture could not be read', 'Please share it again, or choose it from your pictures.'); const list = all(), o = readReport({ ...r, my: { age: prof().age }, last: list.length ? list[list.length - 1].v : null }); const report = num(o.v.kg) && o.found >= 4;
+    if (r.pdf || r.error === 'pdf') { const b = r.pdf && app.sharedPdf && await app.sharedPdf(r.pdf); return b ? H.labs.pdf(b) : sorry('The PDF could not be opened', 'Please share it again, or save it on the phone and choose it in Body, Lab reports.'); } if (H.labs.waits() && H.labs.photo(r)) return; if (r.error) return sorry('The picture could not be read', 'Please share it again, or choose it from your pictures.'); const list = all(), o = readReport({ ...r, my: { age: prof().age }, last: list.length ? list[list.length - 1].v : null }); const report = num(o.v.kg) && o.found >= 4;
+    if (!report && H.labs.photo(r)) return;
     if (!report && o.found < 6 && H.menuFrom && H.menuFrom(r)) return; if (noK()) return toast('Body reports are turned off in your plan');   // not a report: a menu or an order?
-    if (!report) return sorry(o.found > 2 ? 'This does not look like a whole body report' : 'Halfstep could not use this picture', o.found > 2 ? `Only ${o.found} ${o.found === 1 ? 'value was' : 'values were'} found. Share the whole report from the Dr Trust app, not a part of it.` : 'It reads the body report from the Dr Trust app, and menus or food orders written in English. A clear, straight picture works best.');
+    if (!report) return sorry(o.found > 2 ? 'This does not look like a whole body report' : 'Halfstep could not use this picture', o.found > 2 ? `Only ${o.found} ${o.found === 1 ? 'value was' : 'values were'} found. Share the whole report from the Dr Trust app, not a part of it.` : 'It reads the body report from the Dr Trust app, lab reports, and menus or food orders written in English. A clear, straight picture works best.');
     check(o, 'read');
   }
   if (app && app.on) { app.on('report', pull); app.on('hello', () => setTimeout(pull, 300)); setTimeout(pull, 900); }
@@ -111,14 +114,14 @@ export default H => {
   /** Another part of the report: the page is written anew, and the chosen name is brought into view. */
   const turn = () => { render(); const n = $('.bd-tabs'), on = n && n.querySelector('[aria-pressed=true]'); if (on) n.scrollLeft = on.offsetLeft - n.clientWidth / 2 + on.offsetWidth / 2; };
   /** For the Progress tab. */
-  const bodyCard = () => { if (noK()) return ''; const l = all(), b = l[l.length - 1]; return `<section class="card" style="gap:10px"><div class="row"><span class="ic s">${I('body', 20)}</span><div class="col grow"><b>Scale report</b><span class="soft sm">${b ? `${nice(b.d)}${num(b.v.fat) ? `, ${n1(b.v.fat)}% fat` : ''}${num(b.v.lean) ? `, ${n1(b.v.lean)} kg without fat` : ''}` : 'Fat, muscle, water and more from your smart scale'}</span></div></div><div class="two"><button class="btn tint" data-a="bdadd">Add report</button><button class="btn line" data-a="tab" data-v="body">Open</button></div></section>`; };
+  const bodyCard = () => { if (noK()) return ''; const l = all(), b = l[l.length - 1]; return `<section class="card" style="gap:10px"><div class="row"><span class="ic s">${I('body', 20)}</span><div class="col grow"><b>Scale report</b><span class="soft sm">${b ? `${nice(b.d)}${num(b.v.fat) ? `, ${n1(b.v.fat)}% fat` : ''}${num(b.v.lean) ? `, ${n1(b.v.lean)} kg without fat` : ''}` : 'Fat, muscle, water and more from your smart scale'}</span></div></div><div class="two"><button class="btn tint" data-a="bdadd">Add report</button><button class="btn line" data-a="lbpart" data-v="scale">Open</button></div></section>`; };
 
   return {
-    tab: { id: 'body', label: 'Body', view: () => noK() ? '' : view(), off: noK }, bodyCard,
+    tab: { id: 'body', get label() { return noK() ? 'Lab' : 'Body'; }, view: () => { if (!onLab()) return view(); C.clear(); return H.labs.view(); } }, bodyCard,
     csv(x, one) { const r = x.scale && x.scale.v; if (r) VALUES.forEach(q => r[q.k] !== undefined && one('Body report', r[q.k], q.u, q.n)); },
     /** The phone's back button goes from one value back to the overview. */
-    back() { if (ui.tab !== 'body' || group === 'all' || $('#sheet').open) return false; group = 'all'; turn(); scrollTo(0, was); return true; },
-    after(tab) { if (tab === 'body') C.after(Object.keys(C.charts)); },
+    back() { if (ui.tab !== 'body' || onLab() || group === 'all' || $('#sheet').open) return false; group = 'all'; turn(); scrollTo(0, was); return true; },
+    after(tab) { if (tab === 'body') onLab() ? H.labs.after() : C.after(Object.keys(C.charts)); },
     actions: {
       bdgroup(b) { const y = scrollY; group = b.dataset.v; turn(); const n = $('.bd-nav'); if (n) scrollTo(0, Math.min(y, n.getBoundingClientRect().top + scrollY - 76)); },
       bdopen(b) { const k = b.dataset.v; if (!byKey[k]) return; if (group === 'all') was = scrollY; group = byKey[k].g; turn(); const el = document.getElementById('bv-' + k); if (!el) return; el.scrollIntoView({ block: 'start', behavior: 'instant' }); if (!calm()) el.classList.add('bd-hit'); },
@@ -133,7 +136,7 @@ export default H => {
         if (Math.abs(t.v.kg - near) > 6 && cur.how !== 'edit' && b.dataset.far !== key) { b.dataset.far = b.dataset.sure = key; return no(`That is ${n1(Math.abs(t.v.kg - near))} kg from your last weight. Tap Save again if it is right.`); }
         const r = {}; for (const k in cur.r || {}) if (t.v[k] === cur.v[k]) r[k] = cur.r[k];
         const now = { v: m.v, r, who: cur.who || {}, t: cur.at && P.today(new Date(cur.at)) === d ? cur.at : Date.now(), src: cur.how === 'edit' ? ((S.days[cur.from] || {}).scale || {}).src || 'typed' : cur.how === 'type' ? 'typed' : 'drtrust' }, was = old.scale && JSON.parse(JSON.stringify(old.scale)), f = swap(was, now); if ($('#bi-w').checked) f.weight = { v: P.r1(t.v.kg), t: Date.now(), src: 'scale' };
-        const back = { ...swap(now, was), ...(f.weight ? { weight: old.weight || DEL } : {}) }; save(f, d); if (moved) save({ scale: DEL, ...((gone.weight || {}).src === 'scale' ? { weight: DEL } : {}) }, moved); close(); group = 'all'; ui.tab = 'body'; render();
+        const back = { ...swap(now, was), ...(f.weight ? { weight: old.weight || DEL } : {}) }; save(f, d); if (moved) save({ scale: DEL, ...((gone.weight || {}).src === 'scale' ? { weight: DEL } : {}) }, moved); close(); group = 'all'; ui.tab = 'body'; ui.bdPart = 'scale'; render();
         toast(`Report ${moved ? 'moved to' : was && cur.from !== d ? 'replaced for' : 'saved for'} ${dayName(d)}`, 'Undo', () => { save(back, d); if (moved) save({ scale: gone.scale, ...(gone.weight ? { weight: gone.weight } : {}) }, moved); });
       },
       bdrm(b) { const d = b.dataset.v, x = S.days[d], old = { scale: x.scale, weight: x.weight || DEL }; save({ scale: DEL, ...((x.weight || {}).src === 'scale' ? { weight: DEL } : {}) }, d); close(); toast('Report removed', 'Undo', () => save(old, d)); },

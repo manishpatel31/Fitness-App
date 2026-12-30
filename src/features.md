@@ -4,8 +4,8 @@
 - `tab: { id, label, view() }`: a tab. `off()`: true hides the tab. Ids `work`, `body`, `coach`, `prog` have a place in the tab order (and an icon of the same name).
 - `actions: { name(button) }`: run by `data-a="name"` on any button. Names are shared, so start them with the feature name.
 - `today(day)`: HTML added on Today under the plan notes. `settings()`: a Settings card. `after(tab)`: runs after every render.
-- `csv(day, add)`: more lines in the Excel export. `back()`: true when the phone's back button was used.
-- parts, joined from all features: `foodTop()` (under the food search), `roadCard(day)`, `newsCard(day)`, `bodyCard()`, `futureCard()`, `checkupCard()`.
+- `csv(day, add)`: more lines in the Excel export, `csvAll(rows)`: lines that belong to no day. `back()`: true when the phone's back button was used.
+- parts, joined from all features: `foodTop()` (under the food search), `roadCard(day)`, `newsCard(day)`, `bodyCard()`, `labCard()`, `futureCard()`, `checkupCard()`.
 - `todayLines(day)`: `{ key: { ic|pic|img, t, s, ready, btn, act } }`, one line for the short Today on a phone. `workoutLine(day)` does it for the workout.
 - overrides: `workoutTile(day)`, `checkin(target)` (plain text), `searchFoot(query)`.
 

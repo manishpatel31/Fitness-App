@@ -6,7 +6,7 @@ const COND = { diabetes: 'diabetes', bp: 'high blood pressure', heart: 'heart di
 const SLOT = { b: 'breakfast', l: 'lunch', s: 'snack', d: 'dinner' }, r0 = Math.round;
 
 /** What the AI gets to see: a short text about the last 14 days. Nothing here names you. share decides on weight and health. */
-export function summary({ days, p, t, goals, now, share = {}, noK }) {
+export function summary({ days, p, t, goals, now, share = {}, noK, lab = '' }) {
   const o = [], w = share.weight !== false;
   o.push(`About: ${p.sex === 'f' ? 'female' : 'male'}, ${p.age} years, ${p.cm} cm, ${{ desk: 'mostly sitting', light: 'lightly active', active: 'active', heavy: 'hard physical work' }[p.activity] || ''}, eats ${{ v: 'only veg', e: 'veg and egg', n: 'veg and non-veg' }[p.diet] || 'anything'}. Home workouts with a chair and mat.`);
   if (share.health !== false && !noK) { const c = (p.cond || []).map(x => COND[x]).filter(Boolean), i = (p.inj || []).map(x => clip(x, 20)); if (c.length) o.push('Health: ' + c.join(', ') + (p.doctorOk ? '. Doctor agreed to slow loss.' : '.')); if (i.length) o.push('Old injury or pain: ' + i.join(', ') + '.'); }
@@ -14,6 +14,7 @@ export function summary({ days, p, t, goals, now, share = {}, noK }) {
   else o.push(`Plan set by the app: ${t.mode === 'lose' ? `slow loss, ${t.lo} to ${t.hi} kcal a day` : `hold weight, about ${t.kcal} kcal a day`}${t.protein ? `, protein about ${t.protein} g` : ', protein as the doctor says'}. Steps goal ${goals.steps}.`);
   if (w && !noK) { const tr = P.trend(P.weights(days)), l = tr[tr.length - 1], b = tr.filter(x => l && P.dayGap(x.d, l.d) >= 13).pop(); if (l) o.push(`Weight: 7-day average ${P.r1(l.avg)} kg${b ? `, it was ${P.r1(b.avg)} kg two weeks before` : ''}. Goal ${P.r1(t.goal)} kg.`); }
   if (w && !noK && share.body !== false) { const b = forCoach(days, now); if (b) o.push(b); }
+  if (lab && share.lab === true) o.push(lab);
   o.push(`Today is ${P.toDate(now).toLocaleDateString('en-GB', { weekday: 'long' })}. Days, newest first:`);
   for (let i = 0; i < 14; i++) {
     const d = P.addDays(now, -i), x = days[d]; if (!P.hasLog(x)) continue; const s = P.totals(x), b = [i ? i === 1 ? 'yesterday' : `${i} days ago` : 'today so far'];

@@ -26,6 +26,11 @@
     scan: function () { return ask('scan'); }, widget: function (json) { send('widget', { json: json }); }, glasses: function () { return ask('glasses').then(function (m) { return m.glasses || {}; }); },
     haptic: function (kind) { send('haptic', { kind: kind }); }, quiet: function () { return silent; },   // quiet: the phone is on silent or vibrate
     report: function () { return ask('report'); }, pickReport: function () { send('pickReport'); },   // report: { words: [[text, x, y, w, h, line]], w, h, name } or {}
+    readPicture: function (data) { return ask('readPicture', { data: data }); },   // a page of a PDF that is only a photo: { words, w, h } or { error }
+    sharedPdf: function (size) {                                                  // the PDF from the share menu, as bytes
+      var out = new Uint8Array(size), at = 0;
+      return new Promise(function (ok) { (function next() { ask('pdfPart', { at: at }).then(function (m) { if (!m.data) return ok(at === size ? out : null); var s = atob(m.data); for (var i = 0; i < s.length; i++) out[at + i] = s.charCodeAt(i); at += s.length; next(); }); })(); });
+    },
     place: function () { return ask('place'); }, background: function () { return ask('background'); },
     check: function () { return ask('check'); }, testRing: function () { return ask('testRing'); }, battery: function () { send('battery'); }, autostart: function () { send('autostart'); },
     signIn: function () { return ask('signIn').then(function (m) { if (m.idToken) return m.idToken; throw new Error(m.error || 'Sign-in did not finish.'); }); },

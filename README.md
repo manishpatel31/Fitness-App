@@ -32,6 +32,7 @@ In the app: **Settings**, AI coach. Add at least one free key from Gemini, Groq 
 - **A home-screen widget**: calories left, water with a one-tap **+**, and steps. Add it from **Settings, Android app**.
 - **A barcode scanner** for packets (**Food, Scan**). In a browser you type the number instead.
 - **Scale reports**: share the body report picture from the Dr Trust app to **Halfstep** in the share menu. The phone reads it itself (ML Kit, inside the app, no internet needed).
+- **Lab reports**: share the PDF or a photo of it to **Halfstep** in the same way. A PDF that is only a photo of a page is read by the phone too.
 - **Menus and food orders**: share a screenshot from a food app, or a photo of a printed menu in English, the same way. Halfstep finds the dishes and tells what fits today.
 - The phone's own Google sign-in, files saved to Downloads, voice, and the back button.
 
@@ -100,8 +101,18 @@ Three small MIT libraries are bundled in: Motion (the 5 KB build, for springs), 
 - **Insights** tell fat from muscle and water, and ignore changes smaller than the scale's own noise (`same` in `VALUES`). The calorie target never comes from the scale.
 - The picture has no date, so the app asks for the day each time. One day holds one report. A second one for the same day replaces it only after a question, and a report can be moved to another day.
 - Numbers are proven by each other: the sums, the BMR that is printed twice, and the body age with "5y older" and the own age. What cannot be proven or jumps far from the last report is marked.
-- The coach sees the newest and the first report, unless **Share my scale report** is off in the coach settings. With an eating disorder history the tab is left out.
+- The coach sees the newest and the first report, unless **Share my scale report** is off in the coach settings. With an eating disorder history this part is left out.
 - `test/report-words.json` holds the layout of a report with made-up numbers. Never put a real report in this public repository.
+
+### Lab reports
+Under **Body, Lab reports**. No fixed format: any blood or urine report in English.
+- **Getting it in** (`src/labs.js`): a PDF is opened with pdf.js on the device (`openPdf`), with a password if it has one. A photo, or a PDF that is only a photo, is read by the phone's own text reader (Android app 1.4.0). Or the values are typed. Nothing is uploaded, and only values, day and an own name are saved: never the file, the name of a person or the name of the lab.
+- **Reading** (`src/lab.js`, no network, no page): words with places become rows (also on a tilted or turned photo and with two tables side by side), a row becomes test, value, unit and range. `src/lab-data.js` knows 137 tests by their many names, their units and what is possible at all. A lost decimal point is put back and marked, sums are checked, a number that a photo did not show is asked for. Nothing is saved before **Save**.
+- **AI for unclear rows** is asked first, shows exactly what is sent (only those rows), and may only move a decimal point, name a test from the list or say in one sentence what a test measures. Everything else in its answer is thrown away (`applyAi`).
+- **The review** (`src/lab-look.js`): the range printed on the own report decides, a usual one is used only when none is printed. Values are looked at together (`stories`), tips use the last 30 days of the own log (`life`, `tips`), and values far out say "Call a doctor today" (`TODAY` in `src/lab-data.js`). The texts are in `src/lab-info.js`. It names no disease and changes no medicine. Keep it like that.
+- **Over time**: other units are turned into one (`UNITS`), reports within 14 days count as one visit. Values are on the monthly check-up, in the Excel export and, only when **Share my lab values** is on, with the coach.
+- `test/lab-words.json` and all other test reports are made up. Never put a real report in this public repository.
+- **Where the facts come from:** ADA Standards of Care 2026 for sugar limits ([PMC12690183](https://pmc.ncbi.nlm.nih.gov/articles/PMC12690183)), [triglyceride levels](https://medlineplus.gov/ency/article/003493.htm) and [TSH](https://medlineplus.gov/ency/article/003684.htm) (MedlinePlus), [vitamin D](https://ods.od.nih.gov/factsheets/vitaminD-healthProfessional/) and [B12](https://ods.od.nih.gov/factsheets/VitaminB12-HealthProfessional/) (NIH), [too much vitamin D](https://www.merckmanuals.com/professional/nutritional-disorders/vitamin-deficiency%2C-dependency%2C-and-toxicity/vitamin-d-toxicity) (Merck Manual), [HDL](https://medlineplus.gov/ency/article/007810.htm) and [urine pH](https://medlineplus.gov/ency/article/003583.htm) (MedlinePlus), [iron](https://www.nhs.uk/conditions/iron-deficiency-anaemia/) (NHS), [fatty liver](https://niddk.nih.gov/health-information/liver-disease/nafld-nash/treatment) and the [Diabetes Prevention Program](https://www.niddk.nih.gov/about-niddk/research-areas/diabetes/diabetes-prevention-program-dpp) (NIDDK), [triglycerides and weight](https://www.health.harvard.edu/heart-health/taming-high-triglycerides) (Harvard), [hard exercise and liver values](https://pmc.ncbi.nlm.nih.gov/articles/PMC2291230). Ranges differ from lab to lab.
 
 ### What fits today
 - **From words to dishes** (`src/menu.js`): the phone reads the words (nothing is uploaded), `readMenu` joins names that go over two lines, finds prices and amounts (`2 x`), skips headings and buttons, and `dishFor` looks for the dish. A dish it only half knows is marked "Looks like". 96 restaurant dishes are in `MORE`; home dishes count 20% more when they come from a restaurant. All have the 10% extra.
@@ -126,7 +137,7 @@ Three small MIT libraries are bundled in: Motion (the 5 KB build, for springs), 
 - Dish calories carry a 10% safety margin (`MARGIN` in `src/foods.js`).
 
 ## Data layout
-`users/{uid}/app/main` holds profile, goals, dishes, usual meals and corrected restaurant dishes (`menu`). `users/{uid}/days/{yyyy-mm-dd}` holds one day: food, water, weight, steps, walks, workouts, and `scale` (one body report). Steps are stored per source, so the Android app adds Health Connect data with `window.Halfstep.importHealth([{type:'steps', date, value, source:'healthconnect'}])`. Google Fit is not used.
+`users/{uid}/app/main` holds profile, goals, dishes, usual meals, corrected restaurant dishes (`menu`), lab reports (`labs`) and the planned next blood test (`labNext`). `users/{uid}/days/{yyyy-mm-dd}` holds one day: food, water, weight, steps, walks, workouts, and `scale` (one body report). Steps are stored per source, so the Android app adds Health Connect data with `window.Halfstep.importHealth([{type:'steps', date, value, source:'healthconnect'}])`. Google Fit is not used.
 
 ## For development
 ```bash
