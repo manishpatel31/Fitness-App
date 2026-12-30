@@ -15,8 +15,10 @@ android {
         applicationId = "com.halfstep.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.2.1"
+        versionCode = 5
+        versionName = "1.3.0"
+        // phones only; -Pemu adds the chip of the emulator for tests
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") + if (project.hasProperty("emu")) listOf("x86_64") else listOf() }
     }
     signingConfigs {
         if (keyProps.isNotEmpty()) create("fixed") {
@@ -39,6 +41,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     lint { checkReleaseBuilds = false }
+    packaging { jniLibs { useLegacyPackaging = true } }   // packs the text reader smaller, so the download is about half the size
 }
 
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
@@ -58,6 +61,7 @@ dependencies {
     implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+    implementation("com.google.mlkit:text-recognition:16.0.1")   // reads a shared scale report on the phone itself, also offline
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     testImplementation("org.json:json:20240303")
     testImplementation("junit:junit:4.13.2")

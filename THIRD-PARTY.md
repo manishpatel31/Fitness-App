@@ -86,3 +86,6 @@ The texts of the twelve novels are in the public domain. They come from the edit
 
 ## PDF.js 6.5.438 (`books/pdf-6.5.438.js`, `books/pdf-worker-6.5.438.js`)
 Copyright Mozilla Foundation. Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0. The files are unchanged, only renamed.
+
+## ML Kit text recognition 16.0.1 (only in `Halfstep.apk`)
+Copyright Google. Used under the ML Kit Terms of Service, https://developers.google.com/ml-kit/terms. It reads the picture of a scale report on the phone. The picture is not sent to Google. ML Kit may send Google technical data about its own use, such as the app version and how fast it runs.

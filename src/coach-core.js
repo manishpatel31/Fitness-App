@@ -1,5 +1,5 @@
 // The coach's thinking that needs no screen: the summary it sends, the weekly review, prompts and answer checks.
-import * as P from './plan.js';
+import * as P from './plan.js'; import { forCoach } from './body.js';
 import { safeK } from './foods.js'; import { cleanPic, LOOK } from './pics.js';
 export const clip = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f<>{}]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 const COND = { diabetes: 'diabetes', bp: 'high blood pressure', heart: 'heart disease', kidney: 'kidney disease', liver: 'liver disease', thyroid: 'thyroid', asthma: 'asthma', pcos: 'PCOS', pregnant: 'pregnant or breastfeeding' };
@@ -13,6 +13,7 @@ export function summary({ days, p, t, goals, now, share = {}, noK }) {
   if (noK) o.push('Plan: regular meals. No calorie targets.');
   else o.push(`Plan set by the app: ${t.mode === 'lose' ? `slow loss, ${t.lo} to ${t.hi} kcal a day` : `hold weight, about ${t.kcal} kcal a day`}${t.protein ? `, protein about ${t.protein} g` : ', protein as the doctor says'}. Steps goal ${goals.steps}.`);
   if (w && !noK) { const tr = P.trend(P.weights(days)), l = tr[tr.length - 1], b = tr.filter(x => l && P.dayGap(x.d, l.d) >= 13).pop(); if (l) o.push(`Weight: 7-day average ${P.r1(l.avg)} kg${b ? `, it was ${P.r1(b.avg)} kg two weeks before` : ''}. Goal ${P.r1(t.goal)} kg.`); }
+  if (w && !noK && share.body !== false) { const b = forCoach(days, now); if (b) o.push(b); }
   o.push(`Today is ${P.toDate(now).toLocaleDateString('en-GB', { weekday: 'long' })}. Days, newest first:`);
   for (let i = 0; i < 14; i++) {
     const d = P.addDays(now, -i), x = days[d]; if (!P.hasLog(x)) continue; const s = P.totals(x), b = [i ? i === 1 ? 'yesterday' : `${i} days ago` : 'today so far'];

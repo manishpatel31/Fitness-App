@@ -8,7 +8,7 @@ import workouts from './workouts.js';
 import coach from './coach.js';
 import progress from './progress.js';
 import reminders from './reminders.js'; import road from './road.js'; import press from './press.js'; import barcode from './barcode.js'; import * as Sc from './scene.js'; import { pic, foodPic, picOf, ownDish, cleanPic, DISHES } from './pics.js'; import { hold, settle, fly, again, start as startMotion } from './motion.js'; import { feel, buzz } from './feel.js'; import { segs } from './liquid.js'; import { paint } from './morph.js'; import { look as lookWins, reached } from './cheer.js'; import play from './play.js'; import { picUrl } from './pics.js';
-import android from './android.js';
+import android from './android.js'; import scale from './scale.js';
 const { S, DEL } = store;
 
 // ---------- helpers ----------
@@ -104,8 +104,8 @@ const sumK = its => its.reduce((a, i) => a + i.k * i.q, 0);
 // Each feature file gets the helper object H and returns any of: tab {id,label,view}, actions, today(day), settings(),
 // after(view), and named overrides (workoutTile, checkin, searchFoot). See src/features.md.
 let F = []; const part = (name, ...a) => F.filter(f => f[name]).map(f => f[name](...a)).join(''), over = (name, own, ...a) => { const f = F.find(f => f[name]); return f ? f[name](...a) : own(); };
-const ORDER = ['today', 'food', 'work', 'coach', 'prog'];
-const tabs = () => { const t = { today: 'Today', food: 'Food', prog: 'Progress' }; F.forEach(f => { if (f.tab) t[f.tab.id] = f.tab.label; }); return ORDER.filter(k => t[k]).map(k => [k, t[k]]); };
+const ORDER = ['today', 'food', 'work', 'body', 'coach', 'prog'];
+const tabs = () => { const t = { today: 'Today', food: 'Food', prog: 'Progress' }; F.forEach(f => { if (f.tab && !(f.tab.off && f.tab.off())) t[f.tab.id] = f.tab.label; }); return ORDER.filter(k => t[k]).map(k => [k, t[k]]); };
 const SYNC = { none: ['off', 'On this device'], out: ['off', 'Not signed in'], ok: ['cloud', 'Saved'], saving: ['cloud', 'Saving'], offline: ['off', 'Offline'], error: ['off', 'Sync problem'] };
 const bars = {}, put = (q, h) => { if (bars[q] !== h) { bars[q] = h; $(q).innerHTML = h; } };
 function shell() {
@@ -336,7 +336,7 @@ const cell = v => { let s = v == null ? '' : String(v); if (/^[=+\-@\t\r]/.test(
 export function csv() {
   const rows = [['Date', 'Type', 'Meal', 'Item', 'Portion', 'Quantity', 'kcal', 'Protein g', 'Value', 'Unit']];
   Object.keys(S.days).sort().forEach(d => { const x = S.days[d]; P.foodOf(x).sort((a, b) => a.t - b.t).forEach(f => rows.push([d, 'Food', SLOT[f.m], f.n, f.u, f.q, Math.round(P.kcalOf(f)), P.r1((f.p || 0) * f.q), '', '']));
-    const one = (t, v, u, i = '') => rows.push([d, t, '', i, '', '', '', '', v, u]); if (x.weight && x.weight.v) one('Weight', x.weight.v, 'kg'); if (x.water) one('Water', x.water, 'glasses'); if (P.stepsOf(x).v) one('Steps', P.stepsOf(x).v, 'steps'); Object.entries(x.meas || {}).forEach(([k, m]) => m && one('Measurement', m.v, 'cm', k)); P.vals(x.walks).filter(Boolean).forEach(w => one('Walk', w.min, 'min')); P.vals(x.workouts).filter(Boolean).forEach(w => one('Workout', w.min, 'min', w.n)); if (P.wonSmall(x)) one('Half step', 1, '', (P.SMALL[x.win.id] || [''])[0]); });
+    const one = (t, v, u, i = '') => rows.push([d, t, '', i, '', '', '', '', v, u]); if (x.weight && x.weight.v) one('Weight', x.weight.v, 'kg'); if (x.water) one('Water', x.water, 'glasses'); F.forEach(f => f.csv && f.csv(x, one)); if (P.stepsOf(x).v) one('Steps', P.stepsOf(x).v, 'steps'); Object.entries(x.meas || {}).forEach(([k, m]) => m && one('Measurement', m.v, 'cm', k)); P.vals(x.walks).filter(Boolean).forEach(w => one('Walk', w.min, 'min')); P.vals(x.workouts).filter(Boolean).forEach(w => one('Workout', w.min, 'min', w.n)); if (P.wonSmall(x)) one('Half step', 1, '', (P.SMALL[x.win.id] || [''])[0]); });
   return '\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n');
 }
 
@@ -440,7 +440,7 @@ const A = {
 function askedNotes() { let a = []; try { a = JSON.parse(ls.get('asked') || '[]'); } catch (e) {} const n = S.main.notes || {}; return (a.length ? a.map(i => n[i]) : Object.values(n)).filter(Boolean); }
 const waits = bc => Object.values(S.main.notes || {}).find(n => n && n.bc === bc && n.d && SLOT[n.m]);
 const H = { soon, P, store, S, DEL, FOODS, byId, search, safeK, I, $, $$, esc, n0, n1, uid, qty, ls, buzz, feel, picUrl, ui, SLOT, niceDate, isToday, day, prof, goals, noK, waterByDoctor, target, targetFor, slot, nowSlot, save, look, toast, sheet, close, head, confetti, ring, tile, numIn, val, download, mine, allFoods, foodById, diet, entry, plateText, usuals, sumK, badgesHtml, proofCard, render, foodForm, readFood, stage, dark, part, A };
-F = [play, workouts, coach, progress, barcode, reminders, android, road, press].map(f => f(H)); F.forEach(f => Object.assign(A, f.actions));
+F = [scale, play, workouts, coach, progress, barcode, reminders, android, road, press].map(f => f(H)); F.forEach(f => Object.assign(A, f.actions));
 const walkList = () => { const w = Object.entries(day().walks || {}).filter(e => e[1]); return w.length ? `<div>${w.map(([id, x]) => `<div class="item"><span class="grow">${x.min} min walk</span><button class="icb soft" data-a="walkrm" data-k="walks" data-id="${id}" aria-label="Remove">${I('trash', 18)}</button></div>`).join('')}</div>` : ''; };
 
 // what each button sounds like. null: the action decides, for example only after the number is right.

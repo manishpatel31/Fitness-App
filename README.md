@@ -31,6 +31,7 @@ In the app: **Settings**, AI coach. Add at least one free key from Gemini, Groq 
 - **Reminders that ring with the app closed**, and stay quiet when dinner or the workout is already logged.
 - **A home-screen widget**: calories left, water with a one-tap **+**, and steps. Add it from **Settings, Android app**.
 - **A barcode scanner** for packets (**Food, Scan**). In a browser you type the number instead.
+- **Scale reports**: share the body report picture from the Dr Trust app to **Halfstep** in the share menu. The phone reads it itself (ML Kit, inside the app, no internet needed).
 - The phone's own Google sign-in, files saved to Downloads, voice, and the back button.
 
 It shows the live website, so new versions of Halfstep arrive by themselves. A new APK is only needed when something in `android/` changes.
@@ -92,6 +93,13 @@ Three small MIT libraries are bundled in: Motion (the 5 KB build, for springs), 
 - **The Sunday paper** is worked out from the seven days before it. It can be saved as a picture, which is drawn on the device. Weight and the race are left out with an eating disorder history.
 - **The texts** are in `src/news-data.js`. Add new ones only at the end of a list. When stories or colony gossip run low and an AI key is saved, the coach writes more, at most once a day, and no personal data is sent for it. Facts and health pieces are never written by AI.
 
+### The Body tab
+- **A report from a smart scale** comes as a shared picture, a picture chosen in the app, or typed numbers. `android/.../WebActivity.kt` turns the picture into words with their places. `src/body.js` finds the 29 values, repairs a lost decimal point when the sums prove it, fills gaps, and marks what does not fit. Nothing is saved before **Save**. The picture is never uploaded or kept.
+- **Each value** has a graph, what it is, what it means for you, how to change it, and tips (`src/body-data.js`). Ranges are shown only where independent sources agree. The screen is `src/scale.js`, the charts are in `src/charts.js`.
+- **Insights** tell fat from muscle and water, and ignore changes smaller than the scale's own noise (`same` in `VALUES`). The calorie target never comes from the scale.
+- The coach sees the newest and the first report, unless **Share my scale report** is off in the coach settings. With an eating disorder history the tab is left out.
+- `test/report-words.json` holds the layout of a report with made-up numbers. Never put a real report in this public repository.
+
 ## Safety rules in the code (`src/plan.js`)
 - At most 500 kcal, 20% of what you burn, or 0.75% of body weight a week, whichever is gentlest. Never under 1,500 kcal (men) or 1,200 (women).
 - No goal below BMI 20. At the goal, the target switches to keeping the weight.
@@ -102,10 +110,10 @@ Three small MIT libraries are bundled in: Motion (the 5 KB build, for springs), 
 - Dish calories carry a 10% safety margin (`MARGIN` in `src/foods.js`).
 
 ## Data layout
-`users/{uid}/app/main` holds profile, goals, dishes and usual meals. `users/{uid}/days/{yyyy-mm-dd}` holds one day: food, water, weight, steps, walks, workouts. Steps are stored per source, so the Android app adds Health Connect data with `window.Halfstep.importHealth([{type:'steps', date, value, source:'healthconnect'}])`. Google Fit is not used.
+`users/{uid}/app/main` holds profile, goals, dishes and usual meals. `users/{uid}/days/{yyyy-mm-dd}` holds one day: food, water, weight, steps, walks, workouts, and `scale` (one body report). Steps are stored per source, so the Android app adds Health Connect data with `window.Halfstep.importHealth([{type:'steps', date, value, source:'healthconnect'}])`. Google Fit is not used.
 
 ## For development
 ```bash
 npm install && npm run build && npm test
 ```
-Browser tests: `node test/look.browser.cjs`, `test/play.browser.cjs`, `test/coach.browser.cjs`, `test/progress.browser.cjs`, `test/workouts.browser.cjs`, `test/flow.browser.cjs`, `test/road.browser.cjs`, `test/news.browser.cjs` and `test/android.browser.cjs` need only Playwright. `node test/browser.test.cjs` also needs the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).
+Browser tests: `node test/look.browser.cjs`, `test/play.browser.cjs`, `test/coach.browser.cjs`, `test/progress.browser.cjs`, `test/workouts.browser.cjs`, `test/flow.browser.cjs`, `test/road.browser.cjs`, `test/news.browser.cjs`, `test/body.browser.cjs` and `test/android.browser.cjs` need only Playwright. `node test/browser.test.cjs` also needs the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).

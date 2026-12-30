@@ -1,9 +1,10 @@
 # Feature files
 `src/app.js` owns the shell, Today, Food and Settings. Each other feature is one file, `export default H => ({...})`:
 
-- `tab: { id, label, view() }`: a tab. Ids `work`, `coach`, `prog` have a place in the tab order (and an icon of the same name).
+- `tab: { id, label, view() }`: a tab. `off()`: true hides the tab. Ids `work`, `body`, `coach`, `prog` have a place in the tab order (and an icon of the same name).
 - `actions: { name(button) }`: run by `data-a="name"` on any button. Names are shared, so start them with the feature name.
 - `today(day)`: HTML added on Today under the plan notes. `settings()`: a Settings card. `after(tab)`: runs after every render.
+- `csv(day, add)`: more lines in the Excel export. `back()`: true when the phone's back button was used.
 - overrides: `workoutTile(day)`, `checkin(target)` (plain text), `searchFoot(query)`.
 
 `H` holds the helpers (see the `const H` line). Save with `H.save({ 'path.to.field': value })` for the open day or `H.store.main({...})`; the page redraws by itself.

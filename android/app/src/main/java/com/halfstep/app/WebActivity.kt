@@ -12,12 +12,14 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
+import android.provider.OpenableColumns
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.util.Base64
@@ -39,6 +41,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import androidx.core.view.WindowCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -58,9 +61,15 @@ import androidx.webkit.WebViewFeature
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
 
@@ -93,6 +102,7 @@ class WebActivity : ComponentActivity() {
     private var opening: String? = null
     private var files: ValueCallback<Array<Uri>>? = null
     private var saving: ByteArray? = null
+    private var report: JSONObject? = null
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var toSay: Triple<String, String, Float>? = null
@@ -104,6 +114,7 @@ class WebActivity : ComponentActivity() {
     private val askHealth = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { ok -> healthReply?.invoke(ok); healthReply = null }
     private val askNote = registerForActivityResult(ActivityResultContracts.RequestPermission()) { noteReply?.invoke(); noteReply = null }
     private val pick = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> files?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(r.resultCode, r.data)); files = null }
+    private val pickReport = registerForActivityResult(ActivityResultContracts.GetContent()) { if (it != null) read(it) }
     private val saveAs = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val to = r.data?.data; val b = saving; saving = null
         if (to != null && b != null) toast(try { contentResolver.openOutputStream(to)!!.use { it.write(b) }; "Saved" } catch (e: Exception) { "Could not save the file" })
@@ -115,7 +126,7 @@ class WebActivity : ComponentActivity() {
         steps = Steps(this); Reminders.channel(this); Reminders.schedule(this); opening = intent.getStringExtra("open")
         root = FrameLayout(this).apply { setBackgroundColor(getColor(R.color.bg)) }
         setContentView(root); quick()
-        build()
+        build(); if (b == null) shared(intent)
         ContextCompat.registerReceiver(this, ringer, IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION), ContextCompat.RECEIVER_NOT_EXPORTED)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -158,7 +169,7 @@ class WebActivity : ComponentActivity() {
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_LONG).show()
 
     override fun onNewIntent(i: Intent) {
-        super.onNewIntent(i); setIntent(i); val id = i.getStringExtra("open") ?: return
+        super.onNewIntent(i); setIntent(i); shared(i); val id = i.getStringExtra("open") ?: return
         val p = page; if (p != null && here()) p.postMessage(JSONObject().put("type", "open").put("v", id).toString()) else opening = id
     }
     override fun onResume() { super.onResume(); web.onResume(); quiet() }
@@ -182,6 +193,8 @@ class WebActivity : ComponentActivity() {
             "notifySettings" -> start(listOf(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)))
             "check" -> lifecycleScope.launch { back(Reminders.check(this@WebActivity).put("widgets", Widget.count(this@WebActivity)).put("bg", try { steps.backgroundState() } catch (e: Exception) { "no" })) }
             "scan" -> scan(::back)
+            "report" -> { back(report ?: JSONObject()); report = null }
+            "pickReport" -> try { pickReport.launch("image/*") } catch (e: Exception) { toast("This phone could not open your pictures") }
             "widget" -> Today.page(this, m.optString("json"))
             "glasses" -> back(JSONObject().put("glasses", Today.glasses(this)))
             "place" -> back(JSONObject().put("ok", Widget.place(this)))
@@ -233,6 +246,35 @@ class WebActivity : ComponentActivity() {
                 .addOnCanceledListener { back(JSONObject().put("cancel", true)) }
                 .addOnFailureListener { back(JSONObject().put("error", it.message ?: "The scanner did not open")) }
         } catch (e: Exception) { back(JSONObject().put("error", "The scanner did not open")) }
+    }
+
+    // ---------- a scale report, shared from another app ----------
+    /** Only a picture that another app hands over (content://). A file path is never opened, and opening from "recent apps" does not read it again. */
+    private fun shared(i: Intent) {
+        if (i.action != Intent.ACTION_SEND || i.type?.startsWith("image/") != true || i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        val u = IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java) ?: return
+        if (u.scheme == "content") read(u)
+    }
+
+    /** Finds the words in the picture on the phone itself. The picture is not kept and not sent anywhere; the page only gets the words and where they stand. */
+    private fun read(u: Uri) = lifecycleScope.launch {
+        toast("Reading your report…")
+        val name = withContext(Dispatchers.IO) { try { contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } } catch (e: Exception) { null } } ?: u.lastPathSegment ?: ""
+        fun done(o: JSONObject) { report = o.put("name", name); try { page?.postMessage(JSONObject().put("type", "report").toString()) } catch (e: Exception) { } }
+        val pic = withContext(Dispatchers.IO) {
+            try {
+                val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                contentResolver.openInputStream(u)?.use { BitmapFactory.decodeStream(it, null, o) }
+                var n = 1; while (maxOf(o.outWidth, o.outHeight) / n > 5000) n *= 2
+                contentResolver.openInputStream(u)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = n }) }
+            } catch (e: Exception) { null } catch (e: OutOfMemoryError) { null }
+        } ?: return@launch done(JSONObject().put("error", "picture"))
+        val reader = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+        reader.process(InputImage.fromBitmap(pic, 0)).addOnSuccessListener { t ->
+            val words = JSONArray(); var line = 0
+            for (b in t.textBlocks) for (l in b.lines) { line++; for (e in l.elements) e.boundingBox?.let { words.put(JSONArray().put(e.text).put(it.left).put(it.top).put(it.width()).put(it.height()).put(line)) } }
+            done(JSONObject().put("words", words).put("w", pic.width).put("h", pic.height))
+        }.addOnFailureListener { done(JSONObject().put("error", "reader")) }.addOnCompleteListener { reader.close() }
     }
 
     private suspend fun signIn(): JSONObject {
