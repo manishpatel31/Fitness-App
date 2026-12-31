@@ -38,6 +38,8 @@ export const has = id => !!ART[id];
 const LIFT = { rajgir: 50, mundeshwari: 52, sharif: 40 };   // these stand on a hill of their own, which the hills of Today already give
 /** The place as a small shape for the horizon of Today. */
 const small = {}, smallUrl = id => small[id] || (small[id] = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-190 -130 380 190" width="380" height="190">${ART[id]}</svg>`));
+/** The place alone, without a sky, as a large picture: the paper cut-outs of the 3D journey. */
+export const cutout = id => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-190 -130 380 190" width="1140" height="570">${ART[id] || ''}</svg>`);
 // one picture instead of many shapes: the walker in front moves all the time, and what is behind is painted again with it
 export const horizon = (id, x, y, s) => ART[id] ? `<image class="far-place" href="${smallUrl(id)}" x="${(x - 190 * s).toFixed(1)}" y="${(y + ((LIFT[id] || 0) - 130) * s).toFixed(1)}" width="${(380 * s).toFixed(1)}" height="${(190 * s).toFixed(1)}"/>` : '';
 // sky top, sky bottom, far hills, ground

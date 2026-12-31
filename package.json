@@ -12,6 +12,7 @@
     "firebase": "^13.5.1",
     "motion": "^15.0.3",
     "number-flow": "^0.6.2",
-    "pdfjs-dist": "^6.5.438"
+    "pdfjs-dist": "^6.5.438",
+    "three": "^0.188.0"
   }
 }

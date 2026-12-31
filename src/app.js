@@ -4,7 +4,7 @@ import { FOODS, GROUPS, STARTERS, byId, search, safeK, PIECE } from './foods.js'
 import { buildPrompt, parseAnswer, giveCodes } from './notebook.js';
 import { I } from './icons.js';
 import { FIREBASE_CONFIG } from './config.js';
-import workouts from './workouts.js';
+import workouts from './workouts.js'; import story from './story.js';
 import coach from './coach.js';
 import progress from './progress.js';
 import reminders from './reminders.js'; import road from './road.js'; import orders from './orders.js'; import machine from './machine.js'; import doctor from './doctor.js'; import { MORE, listed } from './menu.js'; import press from './press.js'; import barcode from './barcode.js'; import * as Sc from './scene.js'; import { pic, foodPic, picOf, ownDish, cleanPic, DISHES } from './pics.js'; import { hold, settle, fly, again, start as startMotion } from './motion.js'; import { feel, buzz } from './feel.js'; import { segs } from './liquid.js'; import { paint } from './morph.js'; import { look as lookWins, reached } from './cheer.js'; import play from './play.js'; import { picUrl } from './pics.js';
@@ -473,7 +473,7 @@ const A = {
 function askedNotes() { let a = []; try { a = JSON.parse(ls.get('asked') || '[]'); } catch (e) {} const n = S.main.notes || {}; return (a.length ? a.map(i => n[i]) : Object.values(n)).filter(Boolean); }
 const waits = bc => Object.values(S.main.notes || {}).find(n => n && n.bc === bc && n.d && SLOT[n.m]);
 const H = { soon, P, store, S, DEL, FOODS, byId, search, safeK, I, $, $$, esc, n0, n1, uid, qty, ls, buzz, feel, picUrl, ui, SLOT, niceDate, isToday, day, prof, goals, noK, waterByDoctor, target, targetFor, slot, nowSlot, save, look, toast, sheet, close, head, confetti, ring, tile, numIn, val, download, mine, allFoods, foodById, diet, entry, plateText, usuals, sumK, badgesHtml, proofCard, render, foodForm, readFood, stage, dark, part, A };
-F = [scale, labs, play, workouts, coach, progress, barcode, reminders, android, road, press, orders, machine, doctor].map(f => f(H)); F.forEach(f => Object.assign(A, f.actions));
+F = [scale, labs, play, workouts, coach, progress, barcode, reminders, android, road, press, orders, machine, doctor, story].map(f => f(H)); F.forEach(f => Object.assign(A, f.actions));
 const walkList = () => { const w = Object.entries(day().walks || {}).filter(e => e[1]); return w.length ? `<div>${w.map(([id, x]) => `<div class="item"><span class="grow">${x.min} min walk</span><button class="icb soft" data-a="walkrm" data-k="walks" data-id="${id}" aria-label="Remove">${I('trash', 18)}</button></div>`).join('')}</div>` : ''; };
 
 // what each button sounds like. null: the action decides, for example only after the number is right.
@@ -495,7 +495,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { ro
 addEventListener('online', shell); addEventListener('offline', shell);
 
 /** For the Android app: hands Health Connect records to the same day documents. See healthPatches in plan.js. */
-window.Halfstep = { importHealth: async r => { const p = P.healthPatches(r); for (const x of p) await store.day(x.date, x.fields); return p.length; }, back: () => F.some(f => f.back && f.back()), _test: { store, csv, get cloud() { return cloud; }, ui, render } };
+window.Halfstep = { importHealth: async r => { const p = P.healthPatches(r); for (const x of p) await store.day(x.date, x.fields); return p.length; }, back: () => F.some(f => f.back && f.back()), _test: { store, csv, get cloud() { return cloud; }, ui, render, H } };
 
 (async () => {
   startMotion(tint, () => feel('boing', .2), ls, close); paintLook(); await store.start(); startCloud(); render(); goalsMet();

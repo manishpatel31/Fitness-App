@@ -26,7 +26,7 @@ export default H => {
 
   function roadSheet() {
     const j = walk(), days = j.first ? P.dayGap(j.first, P.today()) + 1 : 0;
-    sheet(`${head('The long walk', j.km ? `${far(j.km)} on foot since ${niceDate(j.first)}, ${days} ${days === 1 ? 'day' : 'days'}` : `Patna to Nainital, about ${n0(END)} km`)}<ol class="stops">${STOPS.map((s, i) => { const on = i < j.n && j.steps, now = j.next === s && j.steps;
+    sheet(`${head('The long walk', j.km ? `${far(j.km)} on foot since ${niceDate(j.first)}, ${days} ${days === 1 ? 'day' : 'days'}` : `Patna to Nainital, about ${n0(END)} km`)}<button class="btn" data-a="journey" data-v="${j.steps ? 'here' : ''}">${I('play', 18)}Fly there in 3D</button><ol class="stops">${STOPS.map((s, i) => { const on = i < j.n && j.steps, now = j.next === s && j.steps;
       return on ? `<li class="on"><button data-a="postcard" data-v="${s.id}">${photo(s.id, 80, 50)}<span class="col grow"><b>${s.n}</b><span class="soft sm">${s.km ? `${niceDate(j.at[s.id])}, ${n0(s.km)} km` : 'Where it began'}</span></span>${I('next', 18)}</button></li>`
         : now ? `<li class="now" id="stop-now"><div>${photo(s.id, 80, 50, 'dim')}<span class="col grow"><b>${s.n}</b><span class="bar"><i style="width:${(j.part * 100).toFixed(1)}%"></i></span><span class="soft sm">${far(j.left)} left. ${eta(j)}</span></span></div></li>`
           : `<li><div><span class="col grow"><b>${s.n}</b><span class="soft sm">${s.km ? `${n0(s.km - j.km)} km from you` : 'The start'}</span></span></div></li>`; }).join('')}</ol><div class="soft sm">Every step you have saved counts, also the ones from before today. Kilometres come from your steps and height. Road distances are rounded.</div>`);
@@ -34,7 +34,7 @@ export default H => {
   }
   function cardSheet(id) {
     const s = STOPS.find(x => x.id === id), j = walk(); if (!s || !j.at[id]) return; if (ls.get('card.new') === id) ls.set('card.new', null);
-    sheet(`${head(s.n, s.km ? `Reached on ${niceDate(j.at[id], true)}, ${n0(s.km)} km from home` : 'The start of your road')}${photo(id, 320, 200, 'big')}<p class="tale">${s.t}</p><div class="row">${pic(s.p, 46)}<div class="col"><span class="soft sm">What people eat here</span><b>${s.f}</b></div></div><button class="btn line" data-a="road">See the whole road</button>`); H.$('#sheet').scrollTop = 0;
+    sheet(`${head(s.n, s.km ? `Reached on ${niceDate(j.at[id], true)}, ${n0(s.km)} km from home` : 'The start of your road')}${photo(id, 320, 200, 'big')}<p class="tale">${s.t}</p><div class="row">${pic(s.p, 46)}<div class="col"><span class="soft sm">What people eat here</span><b>${s.f}</b></div></div><button class="btn" data-a="journey" data-v="${id}">${I('play', 18)}Fly there in 3D</button><button class="btn line" data-a="road">See the whole road</button>`); H.$('#sheet').scrollTop = 0;
   }
 
   // ---------- the shelf, on Progress ----------
