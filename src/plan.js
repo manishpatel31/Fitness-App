@@ -27,12 +27,12 @@ export function goalRange(cm) {
 /**
  * Daily target for a profile at the current (average) weight.
  * p: { age, sex:'m'|'f', cm, goalKg, activity, cond:[], doctorOk }
- * opts.tooFast: the trend is falling faster than 1% a week, so ease off. opts.hold: a pause, so the target keeps the weight steady.
+ * opts.bf: what his own weeks say about the formula, 1 is the formula itself (burn.js). opts.tooFast: the trend is falling faster than 1% a week, so ease off. opts.hold: a pause, so the target keeps the weight steady.
  */
 export function plan(p, kg, opts = {}) {
   const cond = p.cond || [];
   const bmr = 10 * kg + 6.25 * p.cm - 5 * p.age + (p.sex === 'm' ? 5 : -161);
-  const burn = bmr * (ACTIVITY[p.activity] || ACTIVITY.desk);
+  const burn = bmr * (ACTIVITY[p.activity] || ACTIVITY.desk) * Math.max(.88, Math.min(1.12, opts.bf || p.bf || 1));
   const b = bmi(kg, p.cm), floor = LIMITS.minKcal[p.sex === 'm' ? 'm' : 'f'];
   const goal = Math.max(+p.goalKg || 0, goalRange(p.cm).min);
   let mode = 'lose', why = '';

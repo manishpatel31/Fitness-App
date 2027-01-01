@@ -47,13 +47,15 @@ export const frameAt = (m, phase) => {
   const n = m.f.length, x = ((phase % 1) + 1) % 1 * n, i = Math.floor(x), g = x - i, hold = m.hold ? 0 : .12, y = Math.min(1, Math.max(0, (g - hold) / (1 - 2 * hold)));
   return solve(m.f[i], m.f[(i + 1) % n], y * y * (3 - 2 * y), m.v === 'f');
 };
+/** What is in the hand: a small bottle, a big one, or a bag. */
+const load = (k, [x, y]) => k === 'bag' ? `<path class="ld" d="M${n1(x - 8)} ${n1(y + 3)}h16v13a3 3 0 0 1-3 3h-10a3 3 0 0 1-3-3z"/><path class="ld2" d="M${n1(x - 3)} ${n1(y + 3)}q3-6 6 0"/>` : `<path class="ld" d="M${n1(x - (k === 'big' ? 4 : 3))} ${n1(y - 1)}h${k === 'big' ? 8 : 6}v${k === 'big' ? 14 : 10}h-${k === 'big' ? 8 : 6}z"/><path class="ld2" d="M${n1(x - 1.5)} ${n1(y - 3.5)}h3v2.500h-3z"/>`;
 /** The inside of an <svg viewBox="0 -9 120 106">. phase 0..1 goes once round the move. */
 export function drawMove(m, phase = m.still) {
   const b = frameAt(m, phase), front = m.v === 'f', path = k => `M${pt(b[k].from)}L${pt(b[k].mid)}L${pt(b[k].end)}`;
   const foot = (k, ang) => { const e = b[k].end, g = ang * rad; return front ? `L${pt([e[0] + (k === 'l' ? -4.5 : 4.5), e[1] + 2])}` : `L${pt([e[0] + 7 * Math.cos(g), e[1] + 7 * Math.sin(g) + (ang === 0 ? 1.8 : 0)])}`; };
   const { hip, sh, head, sl, sr, hl, hr, c, s } = b.j, bow = [(hip[0] + sh[0]) / 2 - b.o.c * c * 2, (hip[1] + sh[1]) / 2 - b.o.c * s * 2], torso = front ? `M${pt(sl)}L${pt(sr)}L${pt(hr)}L${pt(hl)}Z` : `M${pt(hip)}Q${pt(bow)} ${pt(sh)}`;
   const far = front ? '' : ' far';
-  return `<path class="prop" d="M4 ${FLOOR + 1.5}H116${m.prop ? PROPS[m.prop[0]](m.prop[1]) : ''}"/>${m.pos === 'fl' ? `<path class="mat" d="M8 ${FLOOR + .5}H112"/>` : ''}<path class="leg${far}" d="${path('l')}${foot('l', b.o.fl)}"/><path class="arm${far}" d="${path('L')}"/><path class="tor${front ? ' front' : ''}" d="${torso}"/><path class="leg" d="${path('r')}${foot('r', b.o.fr)}"/><path class="arm" d="M${pt(sh)}L${pt([mix(sh[0], head[0], .5), mix(sh[1], head[1], .5)])}"/><circle cx="${n1(head[0])}" cy="${n1(head[1])}" r="6.4"/><path class="arm" d="${path('R')}"/>`;
+  return `<path class="prop" d="M4 ${FLOOR + 1.5}H116${m.prop ? PROPS[m.prop[0]](m.prop[1]) : ''}"/>${m.pos === 'fl' ? `<path class="mat" d="M8 ${FLOOR + .5}H112"/>` : ''}<path class="leg${far}" d="${path('l')}${foot('l', b.o.fl)}"/><path class="arm${far}" d="${path('L')}"/><path class="tor${front ? ' front' : ''}" d="${torso}"/><path class="leg" d="${path('r')}${foot('r', b.o.fr)}"/><path class="arm" d="M${pt(sh)}L${pt([mix(sh[0], head[0], .5), mix(sh[1], head[1], .5)])}"/><circle cx="${n1(head[0])}" cy="${n1(head[1])}" r="6.4"/><path class="arm" d="${path('R')}"/>${m.load ? load(m.load, b.R.end) : ''}`;
 }
 
 // ---------- the moves ----------
@@ -98,6 +100,12 @@ export const MOVES = [
   M('hinge', 'Hip hinge', { g: 'back', cyc: 3.6, avoid: ['back'], base: { L: w(7, 2), R: w(7, 2) }, f: [{}, { h: [51, 51], t: 62, H: 58 }],
     tips: ['Push your hips back as if closing a door', 'Keep a long, flat back', 'Knees stay soft'], bad: 'Rounding the back.', ez: 'Go only a third of the way down.' }),
   // floor: hips and back
+  M('row', 'Bottle row', { g: 'back', d: 1, only: 'ladder', load: 'small', cyc: 3.6, avoid: ['back', 'shoulder'], easier: 'hinge', base: { h: [50, 52], t: 58, H: 54 }, f: [{ L: a(4, .97), R: a(2, .97) }, { L: a(-38, .62), R: a(-40, .62) }],
+    tips: ['Two full 1 litre bottles, one in each hand', 'Hips back, back long and flat', 'Pull the elbows back, close to the body'], bad: 'Rounding the back, or standing up with each pull.', ez: 'Use less water in the bottles, or lean one hand on a chair.' }),
+  M('row2', 'Big bottle row', { g: 'back', d: 2, only: 'ladder', load: 'big', cyc: 3.6, avoid: ['back', 'shoulder'], easier: 'row', base: { h: [50, 52], t: 58, H: 54 }, f: [{ L: a(4, .97), R: a(2, .97) }, { L: a(-38, .62), R: a(-40, .62) }],
+    tips: ['Two full 2 litre bottles, one in each hand', 'Hips back, back long and flat', 'Pull the elbows back, close to the body'], bad: 'Rounding the back, or standing up with each pull.', ez: 'Use less water in the bottles, or lean one hand on a chair.' }),
+  M('row3', 'Bag row', { g: 'back', d: 3, only: 'ladder', load: 'bag', cyc: 3.6, avoid: ['back', 'shoulder'], easier: 'row2', base: { h: [50, 52], t: 58, H: 54 }, f: [{ L: a(4, .97), R: a(2, .97) }, { L: a(-38, .62), R: a(-40, .62) }],
+    tips: ['A school bag with books, held in both hands', 'Hips back, back long and flat', 'Pull the elbows back, close to the body'], bad: 'Rounding the back, or standing up with each pull.', ez: 'Use less water in the bottles, or lean one hand on a chair.' }),
   M('bridge', 'Glute bridge', { g: 'back', pos: 'fl', lie: true, base: LIE, f: [{}, { h: [56.7, 70], t: -126.4 }],
     tips: ['Feet flat, close to your hips', 'Squeeze, then lift', 'Lower one bone at a time'], bad: 'Pushing up with the lower back.', ez: 'Lift only a little way.' }),
   M('bridge1', 'One-leg bridge', { g: 'back', d: 3, pos: 'fl', lie: true, sides: true, avoid: ['back', 'knee'], easier: 'bridge', base: { ...LIE, r: a(128), fr: -20 }, f: [{ h: [62, 86] }, { h: [56.7, 70], t: -126.4 }],
@@ -215,7 +223,7 @@ const SHAPE = { 5: [1, 1], 10: [2, 2], 20: [3, 3], 30: [4, 4] };
  */
 export function buildPlan(p) {
   const min = SHAPE[p.min] ? p.min : 10, easy = min === 5, level = easy ? 1 : clampLevel(p.level, p), low = easy || isGentle(p) || !!p.low, who = { inj: p.inj, cond: p.cond, low }, L = FIT[level - 1], r = rng([p.date, min, level].join('|'));
-  const ok = MOVES.filter(m => allowed(m, who)), [nw, nc] = SHAPE[min], sW = min >= 20 ? 45 : 40;
+  const ok = MOVES.filter(m => !m.only && allowed(m, who)), [nw, nc] = SHAPE[min], sW = min >= 20 ? 45 : 40;
   const first = l => l.sort((x, y) => (x.pos === 'fl') - (y.pos === 'fl'));
   const warmPool = shuffle(ok.filter(m => m.kind === 'warm'), r), warm = first([moveById.march, ...warmPool.filter(m => m.id !== 'march')].slice(0, nw));
   const coolPool = shuffle(ok.filter(m => m.kind === 'cool' && m.id !== 'breath'), r), cool = [...coolPool.slice(0, nc - 1).sort((x, y) => (y.pos === 'fl') - (x.pos === 'fl')), moveById.breath];
@@ -256,7 +264,7 @@ export const repsIn = (m, s) => m.kind !== 'main' || (m.hold && !m.still) ? 0 : 
 export function easierMove(id, p, used = []) {
   const who = { inj: p.inj, cond: p.cond, low: true }; let m = moveById[id], e = m;
   while (e.easier) { e = moveById[e.easier]; if (allowed(e, who)) return e.id; }
-  const c = MOVES.filter(x => x.kind === (m.kind === 'main' ? 'main' : m.kind) && x.id !== id && x.d === 1 && allowed(x, who) && !used.includes(x.id)); 
+  const c = MOVES.filter(x => x.kind === (m.kind === 'main' ? 'main' : m.kind) && x.id !== id && x.d === 1 && !x.only && allowed(x, who) && !used.includes(x.id)); 
   return (c.find(x => x.g === m.g) || c[0] || (id === 'march' ? moveById.breath : moveById.march)).id;
 }
 

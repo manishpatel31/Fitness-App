@@ -12,7 +12,7 @@ export default H => {
   const who = () => ({ inj: (prof() || {}).inj || [], cond: (prof() || {}).cond || [] });
   const lvl = () => clampLevel(fit().lvl, who());
   const lowOn = () => isGentle(who()) || (fit().low === undefined ? lvl() <= 2 || who().inj.some(i => i === 'knee' || i === 'ankle') : fit().low);
-  const planFor = min => arrange(buildPlan({ ...who(), level: lvl(), min, low: lowOn(), date: P.today() }), fit().ord);
+  const planFor = min => arrange((H.rung ? H.rung.plan : x => x)(buildPlan({ ...who(), level: lvl(), min, low: lowOn(), date: P.today() })), fit().ord);
   /** Heart disease and pregnancy need a doctor's yes before the first set. */
   const mustAsk = () => who().cond.some(c => c === 'heart' || c === 'pregnant') && !fit().okDoc;
   const doneOn = d => P.vals((S.days[d] || {}).workouts).filter(Boolean);
@@ -43,7 +43,7 @@ export default H => {
     <button class="btn big" data-a="wkGo" data-v="${f.min}"${ask ? ' disabled' : ''}>${I('play', 19)}Start ${f.min} minutes</button>
     <button class="btn line" data-a="wkGo" data-v="5"${ask ? ' disabled' : ''}>Low on energy? 5 easy minutes</button></section>
     <section class="card" style="gap:0"><div class="row sp"><h2>Today’s set</h2><span class="soft sm">about ${Math.round(pl.total / 60)} min</span></div>${['warm', 'main', 'cool'].map(block).join('')}</section></div>
-    <div class="stack">
+    <div class="stack">${H.part('ladderCard')}
     <section class="card">${f.offer && L < clampLevel(9, who()) ? `<h2>Ready for level ${L + 1}?</h2><div class="soft">Three comfortable sessions in a row. Moving up is your choice.</div><div class="two"><button class="btn" data-a="wkUp">Move up</button><button class="btn line" data-a="wkStay">Stay here</button></div>` : `<div class="row sp"><h2>Next level</h2><span class="soft sm">${Math.min(NEED, f.run)} of ${NEED}</span></div><div class="wk-dots">${Array.from({ length: NEED }, (_, i) => `<i${i < f.run ? ' class="on"' : ''}></i>`).join('')}</div><div class="soft sm">${L >= clampLevel(9, who()) ? 'You are at the top level for you. Stay as long as you like.' : 'After each set you say easy, okay or hard. Three comfortable ones in a row and the next level is offered. Days off change nothing.'}</div>`}<button class="btn line" data-a="wkLevel">Choose my level</button></section>
     <section class="card"><h2>Did something else?</h2><div class="soft sm">Yoga, stretching, a game. It all counts.</div><button class="btn line" data-a="wkLog">${I('plus', 17)}Log it</button></section>
     <section class="card" style="gap:4px"><button class="wk-lib" data-a="wkLib" aria-expanded="${!!ui.wkLib}"><span class="col grow"><h2>All moves</h2><span class="soft sm">${MOVES.filter(m => allowed(m, who())).length} of ${MOVES.length} suit you</span></span>${I(ui.wkLib ? 'minus' : 'plus', 20)}</button>${ui.wkLib ? `<div class="wk-grid">${MOVES.map(m => { const ok = allowed(m, who()), bad = m.avoid.find(i => who().inj.includes(i)); return `<button data-a="wkMove" data-id="${m.id}"${ok ? '' : ' class="no"'}>${fig(m.id)}<b>${m.name}</b><span class="soft sm">${ok ? ['Easy', 'Medium', 'Hard'][m.d - 1] : bad ? 'Not for your ' + INJ[bad] : 'Left out for your health'}</span></button>`; }).join('')}</div>` : ''}</section>
@@ -95,8 +95,10 @@ export default H => {
     count(now - from); run.seen = now; if (moved) enter(); else update(); if (!run) return; if (run.guess && !run.asked && run.active >= 60000) { run.asked = run.active; run.askReal = true; buzz('flip'); paint(); } else quietGuess();
     if (now - run.keep > 4000) { run.keep = now; ls.set('wk.live', JSON.stringify({ id: run.id, d: run.d, active: Math.round(run.active), lvl: run.lvl, easy: run.easy })); }
   }
-  const count = ms => { run.active += Math.max(0, ms); if (cur().k === 'work') run.work += Math.max(0, ms); };
-  function enter() { run.cue = ''; const m = moveById[step().id]; if (cur().k === 'work') { beep(880, .3); buzz('thud'); say('Go'); } else { beep(520, .2); buzz('flip'); say((run.at ? 'Rest. Next, ' : '') + m.name); } paint(); }
+  const count = ms => { run.active += Math.max(0, ms); if (cur().k === 'work') { run.work += Math.max(0, ms); run.seg = (run.segAt === run.at ? run.seg : 0) + Math.max(0, ms); run.segAt = run.at; } };
+  /** The move that just ended was really done, not skipped: a ladder asks for its count. */
+  const counted = () => { const w = run.segs[run.at - 1]; if (!w || w.k !== 'work' || run.segAt !== run.at - 1 || run.seg < w.s * 600 || !H.rung) return; const s = step(w.i); if (s.part === 'main') H.rung.after(run, s.id, s.s, s.round); run.seg = 0; };
+  function enter() { counted(); run.cue = ''; const m = moveById[step().id]; if (cur().k === 'work') { beep(880, .3); buzz('thud'); say('Go'); } else { beep(520, .2); buzz('flip'); say((run.at ? 'Rest. Next, ' : '') + m.name); } paint(); }
   const jump = to => { run.at = to; const s = cur().s * 1000; run.left = s; run.ends = Date.now() + s; run.seen = Date.now(); enter(); };
 
   const clock = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -107,7 +109,7 @@ export default H => {
     const name = run.plan.easy ? '5 easy minutes' : `${run.plan.min} minutes, level ${run.lvl}`;
     dlg.innerHTML = `${top(name)}<div class="wk-body"><div class="wk-prog"><div class="wk-bars">${run.plan.steps.map((_, i) => `<i${i < c.i ? ' class="on"' : i === c.i ? ' class="now"' : ''}></i>`).join('')}</div><div class="row sp sm soft"><span>${c.i + 1} of ${n}, ${s.part === 'main' && run.plan.rounds > 1 ? 'round ' + s.round + ' of ' + run.plan.rounds : PART[s.part].toLowerCase()}</span><span id="wkLeft"></span></div></div>
     <div class="wk-fig${resting ? ' rest' : ''}">${fig(s.id, true)}</div>
-    <div class="wk-side"><div class="row" style="gap:14px"><div class="col grow" style="gap:5px"><span class="eye" id="wkState" aria-live="polite">${resting ? run.at ? 'Rest. Up next' : 'Get ready' : 'Go'}</span><h1>${m.name}</h1><div class="soft sm">${run.away ? 'You were away, so I paused here.' : resting ? s.s + ' seconds' + (m.sides ? ', both sides' : '') : nx ? 'Next: ' + moveById[nx.id].name.toLowerCase() : 'Last one'}</div></div><div id="wkRing"></div></div>${realRow()}
+    <div class="wk-side"><div class="row" style="gap:14px"><div class="col grow" style="gap:5px"><span class="eye" id="wkState" aria-live="polite">${resting ? run.at ? 'Rest. Up next' : 'Get ready' : 'Go'}</span><h1>${m.name}</h1><div class="soft sm">${run.away ? 'You were away, so I paused here.' : resting ? s.s + ' seconds' + (m.sides ? ', both sides' : '') : nx ? 'Next: ' + moveById[nx.id].name.toLowerCase() : 'Last one'}</div></div><div id="wkRing"></div></div>${realRow()}${H.rung ? H.rung.row(run) : ''}
     <div class="card" style="gap:8px">${tips(m)}<div class="soft sm"><b>Easier:</b> ${m.ez}</div></div>
     <div class="wk-foot"><div class="wk-ctl"><button class="btn line" data-a="wkBack" aria-label="Previous move">${I('back', 20)}</button><button class="btn" data-a="wkPause">${I(run.paused ? 'play' : 'pause', 18)}${run.paused ? 'Continue' : 'Pause'}</button><button class="btn line" data-a="wkSkip">${resting ? 'Skip rest' : 'Skip'}</button></div>
     <div class="wk-ctl two2"><button class="btn line" data-a="wkSwap">Swap for easier</button><button class="btn red" data-a="wkUnwell">Pain or dizzy? Stop</button></div></div></div></div>`;
@@ -129,7 +131,7 @@ export default H => {
   function credit(how, feel) {
     ls.set('wk.live', null); const full = how === 'full' && run.work >= planWork() * .9, m = full ? run.plan.min : Math.max(1, Math.round(run.active / 60000)); run.full = full; run.min = m;
     if (run.active < 30000) { run.min = 0; return; }
-    const e = { min: m, n: run.easy ? '5 easy minutes' : 'Home workout, level ' + run.lvl, src: 'guided', t: run.t || (run.t = Date.now()), lvl: run.lvl, full }; if (feel) e.feel = feel; save({ ['workouts.' + run.id]: e }, run.d);
+    const e = { min: m, n: run.easy ? '5 easy minutes' : 'Home workout, level ' + run.lvl, src: 'guided', t: run.t || (run.t = Date.now()), lvl: run.lvl, full, ...(run.reps && Object.keys(run.reps).length ? { reps: run.reps } : {}) }; if (feel) e.feel = feel; save({ ['workouts.' + run.id]: e }, run.d);
   }
   const rate = feel => { const f = fit(), n = afterSession({ ...f, lvl: lvl() }, { full: !!run.full, feel, easy5: run.easy }, who()); setFit({ ...n, ...(feel === 'pain' ? { low: true } : {}) }); return n; };
   const stopAll = () => { clearInterval(timer); awake(false); try { speechSynthesis.cancel(); } catch (e) {} };
@@ -159,6 +161,7 @@ export default H => {
     wkUp() { const l = clampLevel(lvl() + 1, who()); setFit({ lvl: l, run: 0, hard: 0, offer: false }); if (run) return shut(); toast('Welcome to level ' + l); }, wkStay() { setFit({ run: 0, offer: false }); if (run) shut(); },
     // player
     wkPause() { if (run.paused) resume(); else { pause(); if (run && run.screen === 'go') paint(); } },
+    ldbump(b) { H.rung.bump(run, +b.dataset.v); paint(); }, ldsave() { H.rung.save(run); H.feel('add'); paint(); if (run.screen === 'end') credit('full'); },
     wkSkip() { if (run.paused) { run.paused = false; run.away = false; awake(true); } else tick(); if (!run || run.screen !== 'go') return; if (run.at === run.segs.length - 1) return finish(); jump(run.at + 1); },
     wkBack() { run.paused = false; run.away = false; awake(true); const c = cur(), i = c.k === 'work' && c.s * 1000 - leftMs() > 4000 ? c.i : Math.max(0, c.i - 1); jump(i * 2); },
     wkSet(b) { const k = b.dataset.v, on = !pref(k); ls.set('wk.' + k, on ? '1' : null); audio(); b.setAttribute('aria-pressed', on); if (on) k === 'beep' ? beep() : say('Voice is on'); else if (k === 'voice') try { speechSynthesis.cancel(); } catch (e) {} },
@@ -168,8 +171,8 @@ export default H => {
     wkQuit() { run.screen = 'end'; credit('stop'); const m = run.min; if (m && !run.easy) rate(); shut(); if (m) toast(m + (m === 1 ? ' minute saved' : ' minutes saved')); },
     wkUnwell() { pause(); if (!run || run.screen === 'end') return; run.screen = 'ask'; panel('Stop and sit down', `<h1>Stop and sit down</h1>${advice()}<button class="btn big" data-a="wkHurt">End the workout</button><button class="btn line" data-a="wkResume">I am fine, carry on</button>`); },
     wkHurt() { const was = lvl(); run.screen = 'end'; stopAll(); credit(run.full ? 'full' : 'stop', 'pain'); const n = rate('pain'); panel('Rest now', `<h1>Rest now</h1><div class="soft">${run.min ? 'Your ' + (run.min === 1 ? 'minute is' : run.min + ' minutes are') + ' saved. ' : ''}${n.lvl < was ? 'The next set will be one level easier.' : 'The next set stays gentle.'} Come back only when you feel well.</div>${advice()}<button class="btn big" data-a="wkClose">Close</button>`); },
-    wkFeel(b) { const v = b.dataset.v, was = lvl(), easy = run.easy || !run.full; credit('full', v); const n = rate(v); if (n.offer) return panel('Nicely done', `<h1>Ready for level ${n.lvl + 1}?</h1><div class="soft">Three comfortable sessions in a row. Level ${n.lvl + 1} is ${FIT[n.lvl].n.toLowerCase()}. You can always come back down.</div><button class="btn big" data-a="wkUp">Move up</button><button class="btn line big" data-a="wkStay">Stay at level ${n.lvl}</button>`); shut(); toast(n.lvl < was ? 'Next time will be one level easier' : v === 'hard' ? 'Thanks. The level stays as it is' : easy ? 'Saved' : `Saved. ${n.run} of ${NEED} comfortable ones`); },
-    wkClose() { shut(); },
+    wkFeel(b) { const v = b.dataset.v, was = lvl(), easy = run.easy || !run.full; credit('full', v); const n = rate(v); if (n.offer) return panel('Nicely done', `<h1>Ready for level ${n.lvl + 1}?</h1><div class="soft">Three comfortable sessions in a row. Level ${n.lvl + 1} is ${FIT[n.lvl].n.toLowerCase()}. You can always come back down.</div><button class="btn big" data-a="wkUp">Move up</button><button class="btn line big" data-a="wkStay">Stay at level ${n.lvl}</button>`); const up = v !== 'hard' && H.rung && H.rung.offer(); if (up) return panel('Nicely done', `<h1>The next rung?</h1><div class="wk-fig">${fig(up.next, true)}</div><div class="soft">${moveById[up.id].name} has become easy. Next on your ladder: <b>${moveById[up.next].name}</b>. You can always step down again.</div><button class="btn big" data-a="ldclimb" data-v="${up.L.id}">Climb</button><button class="btn line big" data-a="ldwait" data-v="${up.L.id}">Stay here</button>`); shut(); toast(n.lvl < was ? 'Next time will be one level easier' : v === 'hard' ? 'Thanks. The level stays as it is' : easy ? 'Saved' : `Saved. ${n.run} of ${NEED} comfortable ones`); },
+    ldclimb(b) { shut(); A.ldup(b); }, ldwait(b) { shut(); A.ldno(b); }, wkClose() { shut(); },
   };
 
   /** Today's tile: one tap starts the set, and other activity can still be typed in. */

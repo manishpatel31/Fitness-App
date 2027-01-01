@@ -14,7 +14,7 @@ export default H => {
   }
   const place = v => { const y = q => 14 + (view.top - q) / (view.top - view.low) * (HGT - 30); return { a: y(v.hi), b: y(v.lo) }; };
   function card() {
-    if (noK() || !prof()) return ''; const p = prof(), T = target(); if (T.mode !== 'lose') return ''; K = P.currentKg(S.days, p.startKg); const ws = P.weights(S.days), reps = reports(S.days), now = P.today(); base = future(p, K, ws, now, reps, {}); if (!base) return '';
+    if (noK() || !prof()) return ''; const p = { ...prof(), bf: H.bf ? H.bf() : 1 }, T = target(); if (T.mode !== 'lose') return ''; K = P.currentKg(S.days, p.startKg); const ws = P.weights(S.days), reps = reports(S.days), now = P.today(); base = future(p, K, ws, now, reps, {}); if (!base) return '';
     f = what.steps || what.roti ? future(p, K, ws, now, reps, what) : base; const n = f.weeks.length - 1; if (at === null) at = Math.min(n * 7, Math.max(28, Math.min(84, f.reach ? f.reach.da : 84))); at = Math.min(at, n * 7);
     const lows = f.weeks.map(w => w.lo), highs = f.weeks.map(w => w.hi); view.top = K + .4; view.low = Math.min(f.goal, ...lows) - .4; const X = i => (i / n * 100).toFixed(2), pts = (l, k) => l.map((w, i) => `${X(k ? n - i : i)} ${place({ hi: w, lo: w }).a.toFixed(1)}`).join('L'), v = view(at), m = place(v.x), g = place({ hi: f.goal, lo: f.goal }).a, ends = P.addDays(now, n * 7), sn = sooner(), on1 = what.steps || what.roti;
     const q = (k, t) => `<button class="chip" data-a="tmif" data-v="${k}" aria-pressed="${!!what[k]}">${t}</button>`;

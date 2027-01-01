@@ -156,6 +156,12 @@ Under **Body, Lab reports**. No fixed format: any blood or urine report in Engli
 - `src/sleep.js` (pure) and `src/nights.js`: bed and alarm move 15 minutes earlier together, only after four good mornings, never under seven and a half hours in bed. The plan is worked out from the days (`day.slp`: `in`, `up`) and `main.sleep`, so nothing else has to be stored. A pause freezes it.
 - **Close the day** fills gaps with his usual meals as a guess (`guess: 1` on the food entry; a day with a guess is never a full day, `fullDay` in `src/plan.js`) and ends with a small painting made from the day (`src/painting.js`).
 
+## Smart food and body
+- `src/say.js`: one sentence in the food search ("do roti aur dedh katori dal, 2 glass pani, 10 min walk, wajan 84") becomes many entries, without internet.
+- `src/plates.js`: dinner ideas from his own past plates that fit what is left today, with one small swap. A proper meal always fits, also after a big day. The same file scales list dishes to his own katori (`main.kit`); old days and his own dishes stay.
+- `src/burn.js`: what his body really burns, from 16 full days and 8 weigh-ins over three weeks (the first two weeks do not count). Mixed with the formula, never more than 12% away from it. The target moves by at most 100 kcal in two weeks, only when he says yes (`main.burn`), and every limit in `LIMITS` stays above it. When the scale stands still, `stuck` names the first honest reason.
+- `src/ladder.js` and `src/rungs.js`: four strength ladders. Counts are saved in `workouts.{id}.reps`, the chosen rungs in `main.fit.lad`.
+
 ## Nothing gets lost
 - A write the phone refuses (no room, storage closed) waits in `waiting` (`src/store.js`, with a copy in localStorage), is tried again every 15 seconds and goes to the cloud anyway. The top line says "Not saving" until it is stored.
 - A change Firestore refuses for good is set aside (`meta.aside`), stays on the phone, and the other changes go up.
@@ -166,4 +172,4 @@ Under **Body, Lab reports**. No fixed format: any blood or urine report in Engli
 ```bash
 npm install && npm run build && npm test
 ```
-Browser tests: `node test/look.browser.cjs`, `test/play.browser.cjs`, `test/coach.browser.cjs`, `test/progress.browser.cjs`, `test/workouts.browser.cjs`, `test/flow.browser.cjs`, `test/road.browser.cjs`, `test/news.browser.cjs`, `test/body.browser.cjs`, `test/five.browser.cjs`, `test/safe.browser.cjs`, `test/habit.browser.cjs`, `test/sleep.browser.cjs`, `test/story.browser.cjs` (groups `1`, `2`, `3`) and `test/android.browser.cjs` need only Playwright. Most of them set `today.full` to test the full cards; the short Today is tested in `five`. `node test/browser.test.cjs` also needs the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).
+Browser tests: `node test/look.browser.cjs`, `test/play.browser.cjs`, `test/coach.browser.cjs`, `test/progress.browser.cjs`, `test/workouts.browser.cjs`, `test/flow.browser.cjs`, `test/road.browser.cjs`, `test/news.browser.cjs`, `test/body.browser.cjs`, `test/five.browser.cjs`, `test/safe.browser.cjs`, `test/habit.browser.cjs`, `test/sleep.browser.cjs`, `test/smart.browser.cjs`, `test/story.browser.cjs` (groups `1`, `2`, `3`) and `test/android.browser.cjs` need only Playwright. Most of them set `today.full` to test the full cards; the short Today is tested in `five`. `node test/browser.test.cjs` also needs the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).
