@@ -53,7 +53,7 @@ export default H => {
   const sure = b => { if (b.dataset.sure) return true; b.dataset.sure = 1; b.textContent = 'Tap again to change everything'; return false; };
   return {
     dataRow: () => `<button class="btn line" data-a="rwopen">${I('clock', 17)}Go back in time</button>${S.meta.aside && S.meta.aside.length ? `<div class="soft sm">${S.meta.aside.length} ${S.meta.aside.length === 1 ? 'change' : 'changes'} could not go to the cloud and stay on this device.</div>` : ''}`,
-    today: () => gone ? `<section class="card"><div class="row"><span class="ic">${I('shield', 22)}</span><div class="col grow"><b>Is something missing?</b><span class="soft sm">About ${n0(gone.n)} entries from ${niceDate(gone.day)} are not here now.</span></div></div><div class="two"><button class="btn" data-a="rwopen">Look at the copy</button><button class="btn line" data-a="rwok">That is right</button></div></section>` : '',
+    first: () => gone ? `<section class="card"><div class="row"><span class="ic">${I('shield', 22)}</span><div class="col grow"><b>Is something missing?</b><span class="soft sm">About ${n0(gone.n)} entries from ${niceDate(gone.day)} are not here now.</span></div></div><div class="two"><button class="btn" data-a="rwopen">Look at the copy</button><button class="btn line" data-a="rwok">That is right</button></div></section>` : '',
     actions: {
       rwopen: open, rwok() { gone = null; daily(true); H.render(true); },
       async rwadd() { const p = C.plan(now(), view, false); await apply(p, p.length ? 'Done. What was missing is back.' : 'Nothing was missing.'); },

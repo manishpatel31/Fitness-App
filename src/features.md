@@ -1,9 +1,9 @@
 # Feature files
 `src/app.js` owns the shell, Today, Food and Settings. Each other feature is one file, `export default H => ({...})`:
 
-- `tab: { id, label, view() }`: a tab. `off()`: true hides the tab. Ids `work`, `body`, `coach`, `prog` have a place in the tab order (and an icon of the same name).
+- `tab: { id, label, view() }`: a tab. `off()`: true hides the tab. Ids `work`, `body`, `coach`, `prog` have a place in the tab order (and an icon of the same name). On a phone `body` is a part of Me (`H.meSeg(on)` draws the switch) and `coach` is the face in the top bar: a class `wide` in the menu is shown on a PC only.
 - `actions: { name(button) }`: run by `data-a="name"` on any button. Names are shared, so start them with the feature name.
-- `today(day)`: HTML added on Today under the plan notes. `settings()`: a Settings card. `after(tab)`: runs after every render.
+- `today(day)`: HTML added on Today below the calories. `first(day)`: above them, only for what cannot wait. `settings()`: a Settings card. `after(tab)`: runs after every render.
 - `csv(day, add)`: more lines in the Excel export, `csvAll(rows)`: lines that belong to no day. `back()`: true when the phone's back button was used.
 - parts, joined from all features: `foodTop()` (under the food search), `roadCard(day)`, `newsCard(day)`, `bodyCard()`, `labCard()`, `futureCard()`, `checkupCard()`, `journeyCard()`, `bodyTourCard()`.
 - `todayLines(day)`: `{ key: { ic|pic|img, t, s, ready, btn, act } }`, one line for the short Today on a phone. `workoutLine(day)` does it for the workout.
@@ -13,6 +13,9 @@
 - `H.night.next()`: bed and alarm for tonight (`src/sleep.js`, minutes after noon), or null. `H.onUp`, `H.onNight(plan)`: called after "I am up" and "Good night".
 - `H.asks()` is true while the way-back card asks something: then nothing else on Today asks. `H.playing()`: the folded part (stories, streak, ghost, games) is open.
 - overrides: `workoutTile(day)`, `checkin(target)` (plain text), `searchFoot(query)`.
+
+- the top of a page: `H.stage(back, inner, cls)`. `back` holds only what stands on that page's place, sky and land come from `src/vale.js`. Pages without a stage hide the land.
+- a new thing to add gets a button in `src/plus.js`, a new card on Progress gets a `line(…)` in `src/progress.js`, so the phone page stays short.
 
 `H` holds the helpers (see the `const H` line). Save with `H.save({ 'path.to.field': value })` for the open day or `H.store.main({...})`; the page redraws by itself.
 Escape everything typed or fetched with `H.esc`. Hide calorie numbers when `H.noK()` is true (class `kc` does it).

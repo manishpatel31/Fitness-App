@@ -53,7 +53,7 @@ export default H => {
   function tell() { const w = way(); if (w && w.fresh && w.back < 3 && isToday()) keep(w, {}); }   // the seven days of the card start when it is first seen
 
   return {
-    today, settings, wins, tell,
+    first: today, settings, wins, tell,
     actions: {
       bkpick(b) { const w = way(); if (!w) return; const v = b.dataset.v; keep(w, { pick: v }); if (v === 'away') store.main({ 'news.clear': now() }); },
       async bkshut() { const w = way(); if (!w) return; await keep(w, { shut: 1 }); toast('Closed. You find a pause and your lines in Settings'); },

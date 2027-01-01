@@ -1,5 +1,5 @@
 import * as P from './plan.js';
-import * as store from './store.js';
+import * as store from './store.js'; import * as vale from './vale.js';
 import { FOODS, GROUPS, STARTERS, byId, search, safeK, PIECE } from './foods.js';
 import { buildPrompt, parseAnswer, giveCodes } from './notebook.js';
 import { I } from './icons.js';
@@ -8,7 +8,7 @@ import workouts from './workouts.js'; import story from './story.js';
 import coach from './coach.js';
 import progress from './progress.js';
 import reminders from './reminders.js'; import road from './road.js'; import orders from './orders.js'; import machine from './machine.js'; import doctor from './doctor.js'; import { MORE, listed } from './menu.js'; import press from './press.js'; import barcode from './barcode.js'; import * as Sc from './scene.js'; import { pic, foodPic, picOf, ownDish, cleanPic, DISHES } from './pics.js'; import { hold, settle, fly, again, start as startMotion } from './motion.js'; import { feel, buzz } from './feel.js'; import { segs } from './liquid.js'; import { paint } from './morph.js'; import { look as lookWins, reached } from './cheer.js'; import play from './play.js'; import { picUrl } from './pics.js';
-import safe from './safe.js'; import back from './back.js'; import habit from './habit.js'; import nights from './nights.js'; import smart from './smart.js'; import rungs from './rungs.js'; import { inKatori } from './plates.js'; import android from './android.js'; import scale from './scale.js'; import labs from './labs.js';
+import safe from './safe.js'; import back from './back.js'; import habit from './habit.js'; import nights from './nights.js'; import smart from './smart.js'; import plus from './plus.js'; import fresh from './fresh.js'; import rungs from './rungs.js'; import { inKatori } from './plates.js'; import android from './android.js'; import scale from './scale.js'; import labs from './labs.js';
 const { S, DEL } = store;
 
 // ---------- helpers ----------
@@ -71,7 +71,7 @@ function confetti() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const c = document.createElement('canvas'); c.id = 'confetti'; document.body.appendChild(c); const w = c.width = innerWidth, h = c.height = innerHeight, g = c.getContext('2d'), cs = getComputedStyle(document.body);
   const col = ['--go', '--gold', '--steps-m', '--pop'].map(v => cs.getPropertyValue(v)), bits = Array.from({ length: 80 }, () => ({ x: w / 2 + (Math.random() - .5) * 80, y: h * .5, vx: (Math.random() - .5) * 13, vy: -Math.random() * 14 - 5, a: Math.random() * 6, s: 6 + Math.random() * 6, c: col[Math.floor(Math.random() * 4)] }));
-  let t = 0; (function f() { g.clearRect(0, 0, w, h); bits.forEach(b => { b.x += b.vx; b.y += b.vy; b.vy += .42; b.a += .2; g.save(); g.translate(b.x, b.y); g.rotate(b.a); g.fillStyle = b.c; g.fillRect(-b.s / 2, -b.s / 4, b.s, b.s / 2); g.restore(); }); if (++t < 100) requestAnimationFrame(f); else c.remove(); })();
+  let t = 0; (function f() { g.clearRect(0, 0, w, h); bits.forEach(b => { b.x += b.vx; b.y += b.vy; b.vy += .42; b.a += .2; g.save(); g.globalAlpha = Math.min(1, (88 - t) / 30); g.translate(b.x, b.y); g.rotate(b.a); g.fillStyle = b.c; g.fillRect(-b.s / 2, -b.s / 4, b.s, b.s / 2); g.restore(); }); if (++t < 88) requestAnimationFrame(f); else c.remove(); })();
 }
 
 // ---------- food data ----------
@@ -113,24 +113,27 @@ let F = [];
 const guard = (f, or = '') => { try { return f(); } catch (e) { console.error('Halfstep part', e); ls.set('oops', `${P.today()} ${String(e && e.message).slice(0, 160)}`); return typeof or === 'function' ? or() : or; } };
 const resting = () => `<section class="card" id="resting"><div class="row"><span class="ic">${I('shield', 22)}</span><div class="col grow"><h2>This part is resting</h2><span class="soft sm">Something in it did not work just now. The rest is fine, and your data is safe.</span></div></div><button class="btn line" data-a="reload">Try again</button></section>`;
 const part = (name, ...a) => F.filter(f => f[name]).map(f => guard(() => f[name](...a))).join(''), over = (name, own, ...a) => { const f = F.find(f => f[name]); return f ? guard(() => f[name](...a), own) : own(); };
-const ORDER = ['today', 'food', 'work', 'body', 'coach', 'prog'];
+const ORDER = ['today', 'food', 'work', 'prog', 'body', 'coach'];
 const tabs = () => { const t = { today: 'Today', food: 'Food', prog: 'Progress' }; F.forEach(f => { if (f.tab && !(f.tab.off && f.tab.off())) t[f.tab.id] = f.tab.label; }); return ORDER.filter(k => t[k]).map(k => [k, t[k]]); };
 const SYNC = { none: ['off', 'On this device'], out: ['off', 'Not signed in'], ok: ['cloud', 'Saved'], saving: ['cloud', 'Saving'], offline: ['off', 'Offline'], error: ['off', 'Sync problem'] };
 const bars = {}, put = (q, h) => { if (bars[q] !== h) { bars[q] = h; $(q).innerHTML = h; } };
 function shell() {
   const [ic, tx] = store.saveState.memory() || store.saveState.failed ? ['off', 'Not saving'] : navigator.onLine === false && ui.sync.state !== 'none' ? SYNC.offline : SYNC[ui.sync.state] || SYNC.none, s = `<button class="sync" data-a="tab" data-v="gear">${I(ic, 17)}<span>${tx}</span></button>`;
-  put('#top', `<div class="brand"><i>Half</i>step</div>${document.body.classList.contains('setup') ? '' : s + `<button class="icb" data-a="tab" data-v="gear" aria-label="Settings"${ui.tab === 'gear' ? ' aria-current="page"' : ''}>${I('gear', 22)}</button>`}`);
-  put('#nav', `<div class="brand"><i>Half</i>step</div><i class="pill"></i>` + [...tabs(), ['gear', 'Settings']].map(([id, n]) => `<button data-a="tab" data-v="${id}"${id === 'gear' ? ' class="navgear"' : ''}${ui.tab === id ? ' aria-current="page"' : ''}>${I(id, 21)}${n}</button>`).join('') + s);
+  put('#top', `<div class="brand"><i>Half</i>step</div>${document.body.classList.contains('setup') ? '' : s + `<button class="icb cf" data-a="tab" data-v="coach" aria-label="Coach"${ui.tab === 'coach' ? ' aria-current="page"' : ''}>${Sc.coachFace(38, '', 'hs-ct')}</button><button class="icb" data-a="tab" data-v="gear" aria-label="Settings"${ui.tab === 'gear' ? ' aria-current="page"' : ''}>${I('gear', 22)}</button>`}`);
+  put('#nav', `<div class="brand"><i>Half</i>step</div><i class="pill"></i>` + [...tabs(), ['gear', 'Settings']].map(([id, n]) => `<button data-a="tab" data-v="${id}"${id === 'gear' ? ' class="navgear"' : id === 'body' || id === 'coach' ? ' class="wide"' : ''}${(phone.matches && ui.tab === 'body' ? 'prog' : ui.tab) === id ? ' aria-current="page"' : ''}>${id === 'prog' ? `<span class="only-ph nv">${I('body', 21)}Me</span><span class="only-pc nv">${I(id, 21)}${n}</span>` : I(id, 21) + n}</button>${id === 'food' ? `<button class="plusb" data-a="plus" aria-label="Add">${I('plus', 26, 2.4)}<span class="only-pc">Add</span></button>` : ''}`).join('') + s);
 }
+/** Everything about his body is one place with three parts. */
+const meSeg = on => `<div class="seg lb-sw" role="group" aria-label="What to show about me"><button data-a="tab" data-v="prog" aria-pressed="${on === 'prog'}">Progress</button>${noK() ? '' : `<button data-a="lbpart" data-v="scale" aria-pressed="${on === 'scale'}">Scale</button>`}<button data-a="lbpart" data-v="lab" aria-pressed="${on === 'lab'}">Lab reports</button></div>`;
 /** Right after the next picture on screen: the top of a page shows first, long lists and charts follow. */
 const soon = f => requestAnimationFrame(() => setTimeout(f));
 let drawn = '', inT = 0;
 function render(keep) {
   const y = scrollY, setup = !prof() || !!ui.ob; document.body.classList.toggle('setup', setup); document.body.classList.toggle('nok', noK());
   const a = document.activeElement, typing = a && a.id && a.closest('#view') && /INPUT|TEXTAREA/.test(a.tagName) ? { id: a.id, v: a.value, s: a.selectionStart } : null;
-  hold(); shell(); const was = drawn, page = setup ? 'setup' + (ui.ob ? ui.ob.step : 0) : ui.tab, ord = [...ORDER, 'gear']; ui.entered = page !== drawn; if (ui.entered) $('#view').style.setProperty('--dx', ord.includes(drawn) && ord.includes(page) ? Math.sign(ord.indexOf(page) - ord.indexOf(drawn)) : 0); if (ui.entered) { $('#view').classList.add('go-in'); clearTimeout(inT); inT = setTimeout(() => $('#view').classList.remove('go-in'), 900); } drawn = page; Sc.again(); paint($('#view'), setup ? vSetup() : guard(({ today: vToday, food: vFood, gear: vSet })[ui.tab] || (F.find(f => f.tab && f.tab.id === ui.tab) || { tab: { view: vToday } }).tab.view, () => `<div class="stack">${resting()}</div>`), keep && !setup && !ui.entered);
+  hold(); shell(); const was = drawn, page = setup ? 'setup' + (ui.ob ? ui.ob.step : 0) : ui.tab, ord = [...ORDER, 'gear']; ui.entered = page !== drawn; if (ui.entered) $('#view').style.setProperty('--dx', ord.includes(drawn) && ord.includes(page) ? Math.sign(ord.indexOf(page) - ord.indexOf(drawn)) : 0); if (ui.entered) { $('#view').classList.add('go-in'); clearTimeout(inT); inT = setTimeout(() => $('#view').classList.remove('go-in'), 900); } drawn = page; Sc.again(); if (ui.entered) vale.leave(); paint($('#view'), setup ? vSetup() : guard(({ today: vToday, food: vFood, gear: vSet })[ui.tab] || (F.find(f => f.tab && f.tab.id === ui.tab) || { tab: { view: vToday } }).tab.view, () => `<div class="stack">${resting()}</div>`), keep && !setup && !ui.entered);
   if (typing) { const e = document.getElementById(typing.id); if (e) { e.value = typing.v; e.focus(); try { e.setSelectionRange(typing.s, typing.s); } catch (x) {} } }
-  if (ui.tab === 'food' && !setup) { if (ui.entered) soon(() => ui.tab === 'food' && paintFound()); else paintFound(); } F.forEach(f => f.after && !setup && guard(() => f.after(ui.tab))); scrollTo(0, keep ? y : 0); settle(ui.tab + ui.date + (setup ? 's' : ''), page !== was);
+  if (ui.tab === 'food' && !setup) { if (ui.entered) soon(() => ui.tab === 'food' && paintFound()); else paintFound(); } F.forEach(f => f.after && !setup && guard(() => f.after(ui.tab))); scrollTo(0, keep ? y : 0);
+  if (!setup) guard(() => { if (!scene) scene = over('roadScene', () => ({}), S.days[P.today()] || {}); vale.arrive(ui.tab, page !== was && !!was && !was.startsWith('setup'), { h: clock(), dark: dark(), days: Object.keys(S.days).length, place: scene.place || '', near: scene.near || 0 }); }); settle(ui.tab + ui.date + (setup ? 's' : ''), page !== was);
 }
 let queued = false;
 store.onChange(why => { if (why === 'queued') { cloud && cloud.push(); return; } if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; if (ui.ob && (why === 'wipe' || (!ui.ob.edit && prof()))) ui.ob = null; if (!ui.ob) { render(true); celebrate(); goalsMet(); } }); });
@@ -234,34 +237,35 @@ function stepUp() {
   if (l14.length >= 8 && g.steps < 8000 && l14.reduce((a, b) => a + b, 0) / l14.length >= g.steps && !has('st' + g.steps)) return `<section class="card"><div class="col"><b>Ready for ${n0(g.steps + 500)} steps?</b><div class="soft sm">You have averaged ${n0(l14.reduce((a, b) => a + b, 0) / l14.length)} lately.</div></div><div class="two"><button class="btn" data-a="stepup">Yes, raise it</button><button class="btn line" data-a="stepno">Stay here</button></div></section>`;
   return '';
 }
-function planNotes(t, short) {
+function planNotes(t) {
   const p = prof(), out = [], has = k => (S.main.seen || {})[k];
   if (t.why === 'doctor') out.push(`<div class="note">${I('shield')}<div class="grow">You told me about a health condition. Until your doctor says a gentle calorie cut is fine, your target keeps your weight steady.<br><button class="txt" style="color:inherit;text-decoration:underline" data-a="doctorok">My doctor said yes</button></div></div>`);
   if (t.why === 'goal' && P.weights(S.days).length) out.push(`<div class="note">${I('star')}<div>You reached your goal weight. Your target now keeps you there. It will not go lower.</div></div>`);
   if (t.why === 'under') out.push(`<div class="note">${I('shield')}<div>Your weight is below the healthy range for your height. Please talk to a doctor. This app will not set a loss target.</div></div>`);
   if (P.tooFast(S.days, P.today())) out.push(`<div class="note">${I('shield')}<div>You are losing weight faster than is comfortable, so your target went up a little. If you did not expect this, see a doctor.</div></div>`);
-  if (!short) out.push(stepUp());
   return out.join('');
 }
 const dark = () => document.body.classList.contains('dark');
-/** The picture that fills the top of a page, edge to edge, with its title. c: the scene's colours, [0] at the top and [7] for text. */
-const stage = (back, c, inner, cls = '') => `<header class="stage ${cls}" data-top="${c[0]}" style="--sky:${c[0]};--on:${c[7]}">${back}<div class="stage-in">${inner}</div></header>`;
+const clock = () => new Date().getHours() + new Date().getMinutes() / 60;
+/** The top of a page: its title over the valley. back: the things that stand there, the sky and the hills come from vale.js. */
+const stage = (back, inner, cls = '') => { const c = Sc.sky(clock(), dark()); return `<header class="stage ${cls}" data-top="${c[0]}" style="--sky:${c[0]};--on:${c[7]}">${back}<div class="stage-in">${inner}</div></header>`; };
+let scene = null;   // the next place of the long walk, far away behind the hills
 function vToday() {
   const d = day(), t = targetFor(ui.date), st = P.stats(S.days, P.today(), goals(), mine().length), pr0 = isToday() ? P.proof(S.days, ui.date) : null, pr = pr0 && noK() ? (x => x.length ? x : null)(pr0.filter(x => x[0] !== 'Weight')) : pr0;
-  const h = new Date().getHours() + new Date().getMinutes() / 60, short = phone.matches && isToday() && ls.get('today.full') !== '1';
+  const h = clock(), short = phone.matches && isToday() && ls.get('today.full') !== '1';
   if (ui.entered) day0.open.clear();   // also before the picture is drawn: the ghost belongs to the folded part
-  return `<div class="stack">${stage(Sc.landscape(h, dark(), P.stepsOf(d).v / goals().steps, { ...over('roadScene', () => ({}), d), ...over('lampScene', () => ({}), d), lit: Date.now() - (H.justLit || 0) < 1500 ? 1 : 0 }), Sc.sky(h, dark()), `<span class="eye">${isToday() ? niceDate(ui.date, true) : 'Editing a past day'}</span><h1>${headline(d)}</h1>${isToday() ? `<div class="soft">${esc(over('checkin', () => P.checkin(S.days, ui.date, t), t))}</div>` : `<button class="btn" data-a="backtoday">Back to today</button>`}`, 'day')}${weekStrip()}
-  ${isToday() ? planNotes(t, short) + part('today', d) : ''}
-  ${short ? kcalCard(d, true) + shortToday(d, st, pr) + '</div>' : `<div class="g3 stack">${kcalCard(d)}<div class="stack only-pc" style="flex-direction:column">${eatenCard(d)}${pr ? proofCard(pr) : ''}</div><div class="stack only-pc" style="flex-direction:column">${halfCard(d)}${streakCard(st)}</div></div>
-  ${part('doorCard', d)}${part('roadCard', d)}${part('newsCard', d)}${tiles(d)}<div class="stack only-ph">${streakCard(st)}${pr ? proofCard(pr) : ''}</div>${isToday() && phone.matches ? '<button class="txt" data-a="fulltoday" data-v="">Make this page short again</button>' : ''}${over('fidgetRow', () => '')}</div>`}`;
+  return `<div class="stack">${stage(Sc.landscape(h, dark(), P.stepsOf(d).v / goals().steps, { bare: 1, ghost: (scene = over('roadScene', () => ({}), d)).ghost, ...over('lampScene', () => ({}), d), lit: Date.now() - (H.justLit || 0) < 1500 ? 1 : 0 }), `<span class="eye">${isToday() ? niceDate(ui.date, true) : 'Editing a past day'}</span><h1>${headline(d)}</h1>${isToday() ? `<div class="soft">${esc(over('checkin', () => P.checkin(S.days, ui.date, t), t))}</div>` : `<button class="btn" data-a="backtoday">Back to today</button>`}`, 'day')}${weekStrip()}
+  ${isToday() ? planNotes(t) + part('first', d) : ''}
+  ${short ? kcalCard(d, true) + part('today', d) + shortToday(d, st, pr) + '</div>' : `<div class="g3 stack">${kcalCard(d)}<div class="stack only-pc" style="flex-direction:column">${eatenCard(d)}${pr ? proofCard(pr) : ''}</div><div class="stack only-pc" style="flex-direction:column">${halfCard(d)}${streakCard(st)}</div></div>
+  ${isToday() ? stepUp() + part('today', d) : ''}${part('doorCard', d)}${part('roadCard', d)}${part('newsCard', d)}${tiles(d)}<div class="stack only-ph">${streakCard(st)}${pr ? proofCard(pr) : ''}</div>${isToday() && phone.matches ? '<button class="txt" data-a="fulltoday" data-v="">Make this page short again</button>' : ''}${over('fidgetRow', () => '')}</div>`}`;
 }
 const proofCard = pr => `<section class="card"><span class="eye">Proof it is working</span>${pr.slice(0, 2).map(([a, b]) => `<div class="col"><b>${a}</b><div class="soft">${b}</div></div>`).join('')}</section>`;
 
-// Each meal has its own light: sunrise, noon, late afternoon, night.
-const MEALC = { b: ['#FFB56B', '#FFE0A8', '#3D1D00'], l: ['#FFD23F', '#FFF0A6', '#332400'], s: ['#FF8F7A', '#FFD0B0', '#3D0F08'], d: ['#3B2E8C', '#8B5FBF', '#FFFFFF'] }, MEALD = { b: ['#6B3410', '#A85F24', '#FFFFFF'], l: ['#5C4600', '#7D6410', '#FFFFFF'], s: ['#6B2418', '#A34A34', '#FFFFFF'], d: ['#1B1450', '#4A2F80', '#FFFFFF'] };
+/** A striped mat on the grass. What is logged for this meal stands on it. */
+const MAT = `<svg viewBox="0 0 240 64" aria-hidden="true"><path d="M34 6h172l30 50H4z" fill="#C2410C"/><path d="M62 6h20L48 56H14zM110 6h20v50H98zM158 6h20l34 50h-36z" fill="#FFD27A"/><path d="M4 56h232v4H4z" fill="#7C2D12"/></svg>`;
 function foodStage(m, its) {
-  const c = (dark() ? MEALD : MEALC)[m], hint = { b: ['paratha', 'chai', 'banana', 'egg'], l: ['roti', 'dal', 'rice', 'mixveg'], s: ['samosa', 'chai', 'apple', 'bhuja'], d: ['roti', 'chicken', 'dal', 'salad'] }[m], got = [...new Set(its.map(x => picOf(x[1])))], show = got.length ? got.slice(-4) : hint, k = its.reduce((a, [, f]) => a + P.kcalOf(f), 0);
-  return stage(`<div class="cloth" style="${Sc.beat()};background:linear-gradient(${c[0]},${c[1]})"><i class="sunray"></i><div class="float${got.length ? '' : ' hint'}">${show.map((p, i) => `<span style="--i:${i}">${pic(p, 92)}</span>`).join('')}</div></div>`, [c[0], , , , , , , c[2]], `<h1>${SLOT[m]}</h1><div class="soft">${got.length ? `${its.length} ${its.length === 1 ? 'thing' : 'things'}<span class="kc">, ${n0(k)} kcal</span>` : 'What did you have?'}</div>`, 'meal');
+  const hint = { b: ['paratha', 'chai', 'banana', 'egg'], l: ['roti', 'dal', 'rice', 'mixveg'], s: ['samosa', 'chai', 'apple', 'bhuja'], d: ['roti', 'chicken', 'dal', 'salad'] }[m], got = [...new Set(its.map(x => picOf(x[1])))], show = got.length ? got.slice(-4) : hint, k = its.reduce((a, [, f]) => a + P.kcalOf(f), 0);
+  return stage(`<div class="mealbox"><div class="mat">${MAT}<div class="float${got.length ? '' : ' hint'}">${show.map((p, i) => `<span style="--i:${i}">${pic(p, 62)}</span>`).join('')}</div></div></div>`, `<h1>${SLOT[m]}</h1><div class="soft">${got.length ? `${its.length} ${its.length === 1 ? 'thing' : 'things'}<span class="kc">, ${n0(k)} kcal</span>` : 'What did you have?'}</div>`, 'meal');
 }
 
 // ---------- Food ----------
@@ -337,8 +341,8 @@ function vSetup() {
     ${hold ? `<div class="note">${I('shield')}<div>${why}</div></div>` : ''}<section class="card"><span class="eye">What that means each day</span><div class="two" style="gap:16px 12px" id="obplan">${planGrid(t, p)}</div></section>
     <section class="card"><div class="row"><span class="ic gold">${I('shield', 21)}</span><b>Safety limits, always on</b></div><div class="soft sm">Never more than 500 kcal below what you burn. Never under 1,500 kcal for men or 1,200 for women. At your goal it switches to keeping the weight. A missed day never lowers your target.</div></section>`; next = o.edit ? 'Save' : 'Start with this plan';
   }
-  const hr = new Date().getHours(), c = Sc.sky(hr, dark());
-  return `<div class="start">${s === 0 ? stage(Sc.landscape(hr, dark(), .45), c, '', 'day hello') : `<div class="trek">${Sc.path(s / 6)}</div>`}<div class="col" style="gap:6px">${s ? `<span class="eye">Step ${s} of 6</span>` : ''}<h1>${titles[s]}</h1></div><div class="stack">${b}${o.err ? `<div class="err" role="alert">${o.err}</div>` : ''}</div>${s === 0 && cfg() && !ui.sync.email ? `<button class="txt" data-a="signin">I already use Halfstep. Sign in</button>${ui.sync.err ? `<div class="err">${esc(ui.sync.err)}</div>` : ''}` : ''}<div class="foot">${s || o.edit ? `<button class="btn line big" data-a="obback">${s > (o.edit ? 1 : 0) ? 'Back' : 'Cancel'}</button>` : ''}<button class="btn big grow" data-a="obnext">${next}</button></div></div>`;
+  const hr = new Date().getHours();
+  return `<div class="start">${s === 0 ? stage(Sc.landscape(hr, dark(), .45), '', 'day hello') : `<div class="trek">${Sc.path(s / 6)}</div>`}<div class="col" style="gap:6px">${s ? `<span class="eye">Step ${s} of 6</span>` : ''}<h1>${titles[s]}</h1></div><div class="stack">${b}${o.err ? `<div class="err" role="alert">${o.err}</div>` : ''}</div>${s === 0 && cfg() && !ui.sync.email ? `<button class="txt" data-a="signin">I already use Halfstep. Sign in</button>${ui.sync.err ? `<div class="err">${esc(ui.sync.err)}</div>` : ''}` : ''}<div class="foot">${s || o.edit ? `<button class="btn line big" data-a="obback">${s > (o.edit ? 1 : 0) ? 'Back' : 'Cancel'}</button>` : ''}<button class="btn big grow" data-a="obnext">${next}</button></div></div>`;
 }
 const planGrid = (t, p) => (p.cond.includes('eating') ? [['3', 'regular meals'], [t.protein ? t.protein + ' g' : '–', 'protein, about']] : [[n0(t.kcal), 'kcal a day, about'], t.mode === 'lose' ? [t.perWeek.toFixed(1) + ' kg', 'a week, about'] : ['Steady', 'weight'], [t.protein ? t.protein + ' g' : '–', t.protein ? 'protein a day' : 'protein: ask your doctor'], ['5,000', 'steps, built up slowly']]).map(([a, b]) => `<div class="col" style="gap:4px"><span class="num">${a}</span><span class="soft sm">${b}</span></div>`).join('');
 function readSetup() {
@@ -492,10 +496,10 @@ const A = {
 /** Notes that went into the last copied prompt. A packet note can also hold the day and meal it was eaten. */
 function askedNotes() { let a = []; try { a = JSON.parse(ls.get('asked') || '[]'); } catch (e) {} const n = S.main.notes || {}; return (a.length ? a.map(i => n[i]) : Object.values(n)).filter(Boolean); }
 const waits = bc => Object.values(S.main.notes || {}).find(n => n && n.bc === bc && n.d && SLOT[n.m]);
-const H = { soon, P, store, S, DEL, FOODS, byId, search, safeK, I, $, $$, esc, n0, n1, uid, qty, ls, buzz, feel, picUrl, ui, SLOT, niceDate, isToday, day, prof, goals, noK, waterByDoctor, target, targetFor, slot, nowSlot, save, look, toast, sheet, close, head, confetti, ring, tile, numIn, val, download, mine, allFoods, foodById, diet, entry, plateText, usuals, sumK, badgesHtml, proofCard, render, foodForm, readFood, stage, dark, part, guard, cloud: () => cloud, A, rings: [], playing: () => !phone.matches || ls.get('today.full') === '1' || day0.open.has('play'),
+const H = { soon, P, store, S, DEL, FOODS, byId, search, safeK, I, $, $$, esc, n0, n1, uid, qty, ls, buzz, feel, picUrl, ui, SLOT, niceDate, isToday, day, prof, goals, noK, waterByDoctor, target, targetFor, slot, nowSlot, save, look, toast, sheet, close, head, confetti, ring, tile, numIn, val, download, mine, allFoods, foodById, diet, entry, plateText, usuals, sumK, badgesHtml, proofCard, render, foodForm, readFood, stage, meSeg, foodPic, pic, dark, part, guard, cloud: () => cloud, A, rings: [], playing: () => !phone.matches || ls.get('today.full') === '1' || day0.open.has('play'),
   /** The hours he is awake, [up, bed], from his sleep plan: bed can be 24.5 for half past midnight. */
   awake: () => { const s = S.main.sleep || {}, h = x => +x.slice(0, 2) + +x.slice(3) / 60; return s.up && s.bed ? [h(s.up), h(s.bed) < 12 ? h(s.bed) + 24 : h(s.bed)] : [7, 23]; } };
-F = [safe, back, nights, habit, smart, rungs, scale, labs, play, workouts, coach, progress, barcode, reminders, android, road, press, orders, machine, doctor, story].map(f => f(H)); F.forEach(f => Object.assign(A, f.actions));
+F = [safe, fresh, back, nights, habit, smart, plus, rungs, scale, labs, play, workouts, coach, progress, barcode, reminders, android, road, press, orders, machine, doctor, story].map(f => f(H)); F.forEach(f => Object.assign(A, f.actions));
 const walkList = () => { const w = Object.entries(day().walks || {}).filter(e => e[1]); return w.length ? `<div>${w.map(([id, x]) => `<div class="item"><span class="grow">${x.min} min walk</span><button class="icb soft" data-a="walkrm" data-k="walks" data-id="${id}" aria-label="Remove">${I('trash', 18)}</button></div>`).join('')}</div>` : ''; };
 
 // what each button sounds like. null: the action decides, for example only after the number is right.

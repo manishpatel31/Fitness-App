@@ -7,8 +7,9 @@ export default H => {
   H.night = { on, next: () => on() ? next() : null, t };
 
   // ---------- on Today ----------
-  function today() {
-    if (!isToday() || !H.prof()) return ''; if (!on()) return offer(); if (P.holdOn(now())) return ''; const m = hm(), d = now(), x = slp(d);
+  /** What cannot wait: the card of the morning and the one that closes the day. */
+  function first() {
+    if (!isToday() || !H.prof() || !on() || P.holdOn(now())) return ''; const m = hm(), d = now(), x = slp(d);
     if (m < 360 || m >= 900) return morning(d, x, m); return m >= next().bed - 135 ? evening(d, x) : '';
   }
   /** Offered by itself only when the habit already runs: two new things at once help nobody. */
@@ -73,7 +74,7 @@ export default H => {
   if (H.rings) H.rings.push(() => { if (!on() || sl().ring === 0 || P.holdOn(now())) return []; const p = next(); return [{ id: 'bed', pri: 5, time: ringAt(p.bed), days: [0, 1, 2, 3, 4, 5, 6], title: 'Close the day', text: `Bed at ${t(p.bed)}. One minute, then the phone goes away.`, done: !!slp(now()).in }]; });
 
   return {
-    today, settings, csv: (x, one) => { const s = x.slp || {}; const o = ms => { const d = new Date(ms); return Math.round((d.getHours() + d.getMinutes() / 60) * 10) / 10; }; if (s.in) one('Good night', o(s.in), 'hour'); if (s.up) one('Up', o(s.up), 'hour'); },
+    first, today: () => isToday() && H.prof() && !on() ? offer() : '', settings, csv: (x, one) => { const s = x.slp || {}; const o = ms => { const d = new Date(ms); return Math.round((d.getHours() + d.getMinutes() / 60) * 10) / 10; }; if (s.in) one('Good night', o(s.in), 'hour'); if (s.up) one('Up', o(s.up), 'hour'); },
     actions: {
       slopen: open, slset: setup, slsave: saveTimes, slclose: () => closing(), slskip() { ls.set('sleep.skip', P.addDays(now(), 7)); H.render(true); toast('You find it in Settings, whenever you like'); },
       async sloff() { await store.main({ 'sleep.on': 0 }); close(); toast('Earlier mornings is off. Your nights are kept'); }, async slring() { await store.main({ 'sleep.ring': sl().ring === 0 ? 1 : 0 }); open(); },

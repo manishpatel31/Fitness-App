@@ -1,4 +1,4 @@
-// Line and bar charts for the Progress and Body tabs. Drawn after the page is laid out, so the text keeps its size on every screen.
+// Line charts for the Progress and Body tabs. Drawn after the page is laid out, so the text keeps its size on every screen.
 import * as M from './measure.js';
 import { drawLine } from './flow.js';
 /** One set of charts for one tab. The tab calls clear() before it builds its page, slot() for each chart, and after() once the page is there. */
@@ -21,15 +21,6 @@ export default (H, tab) => {
       <circle class="end" cx="${x(end.d)}" cy="${y(end.y)}" r="5" fill="var(--go)" stroke="var(--card)" stroke-width="2"/><text x="${l}" y="${h - 6}">${short(from)}</text>${span > 45 && W > 420 ? `<text x="${(l + W - r) / 2}" y="${h - 6}" text-anchor="middle">${short(P.addDays(from, Math.round(span / 2)))}</text>` : ''}<text x="${W - r}" y="${h - 6}" text-anchor="end">${to === P.today() ? 'Today' : short(to)}</text>${cursor(t, h - b)}</svg>`;
     return { svg, pts: pts.map((p, i) => ({ x: xs[i], y: y(p.y), tip: p.tip })) };
   }
-  /** cols: [{ v or null, lo, hi, tip, label }]. line: one goal for all of them. lo and hi draw the range behind each bar. */
-  function barChart(W, h, { cols, line, f }) {
-    const l = 42, r = 6, t = 10, b = 24, top = Math.max(1, line || 0, ...cols.map(c => Math.max(c.v || 0, c.hi || 0))), ts = M.ticks(0, top), y1 = ts[ts.length - 1], g = (W - l - r) / cols.length, bw = Math.min(26, Math.max(3, g * 0.62)), y = v => t + (1 - v / y1) * (h - t - b), q = Math.min(4, bw / 2);
-    const xs = cols.map((c, i) => l + g * i + g / 2), base = h - b;
-    const svg = `<svg width="${W}" height="${h}" aria-hidden="true">${grid(ts, y, l, W, r, f)}<g opacity=".4">${cols.map((c, i) => c.hi ? `<rect x="${(l + g * i).toFixed(1)}" width="${(g + 0.3).toFixed(1)}" y="${y(c.hi).toFixed(1)}" height="${(y(c.lo) - y(c.hi)).toFixed(1)}" fill="var(--gold)"/>` : '').join('')}</g>
-      ${cols.map((c, i) => { if (!c.v) return ''; const Y = y(c.v), k = Math.min(q, base - Y), X = xs[i] - bw / 2; return `<path d="M${X.toFixed(1)} ${base}V${(Y + k).toFixed(1)}q0-${k} ${k}-${k}h${(bw - 2 * k).toFixed(1)}q${k} 0 ${k} ${k}V${base}z" fill="var(--go)" class="grow-up" style="animation-delay:${i * 22}ms;transform-origin:0 ${base}px"/>`; }).join('')}
-      ${line ? `<line x1="${l}" x2="${W - r}" y1="${y(line)}" y2="${y(line)}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/>` : ''}${cols.map((c, i) => c.label ? `<text x="${i === cols.length - 1 ? W - r : i ? xs[i] : l}" y="${h - 6}" text-anchor="${i === cols.length - 1 ? 'end' : i ? 'middle' : 'start'}">${c.label}</text>` : '').join('')}${cursor(t, base)}</svg>`;
-    return { svg, pts: cols.map((c, i) => ({ x: xs[i], y: c.v ? y(c.v) : null, tip: c.tip })) };
-  }
   /** fresh: the chart ids that should draw themselves in. A plain redraw, or a new window size, stays still. */
   function mount(fresh = []) {
     const all = Object.keys(charts).map(id => [id, document.getElementById(id)]).filter(x => x[1]).map(([id, el]) => [id, el, el.clientWidth, el.clientHeight]).filter(x => x[2]);
@@ -45,6 +36,6 @@ export default (H, tab) => {
     }
   }
   let later = false; const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { if (!later && ui.tab === tab && Object.keys(charts).some(id => { const e = document.getElementById(id); return e && e.clientWidth && e.clientWidth !== seen.get(id); })) mount(); });
-  return { charts, short, slot, lineChart, barChart, mount, clear() { for (const k in charts) delete charts[k]; },
+  return { charts, short, slot, lineChart, mount, clear() { for (const k in charts) delete charts[k]; },
     after(ids) { if (ui.entered) { later = true; H.soon(() => { later = false; if (ui.tab === tab) mount(ids); }); } else mount(); if (watch) { watch.disconnect(); watch.observe($('#view')); } } };
 };

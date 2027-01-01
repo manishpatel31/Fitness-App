@@ -1,0 +1,12 @@
+/* one valley behind every page */
+#vale{position:absolute;top:0;left:0;right:0;max-width:640px;margin:0 auto;height:calc(var(--vh) + env(safe-area-inset-top,0px));overflow:hidden;border-radius:0 0 36px 36px;z-index:0;contain:strict}#vale[hidden],.setup #vale{display:none}
+body{--vh:352px}#vale>div{position:absolute;inset:0}#v-sky>*{position:absolute}#vale .hills{position:absolute;right:auto;bottom:14px;max-width:none}#v-far,#v-mid,#v-walk{will-change:transform}#v-far>.hills,#v-mid>.hills,#v-near>.hills{margin-left:var(--x,0)}
+#v-walk::after,#vale::after{content:'';position:absolute;left:0;right:0;bottom:0;height:15px;background:var(--near)}#v-walk::after{display:none}#v-near{position:absolute;inset:0}#v-out{position:absolute;inset:0;pointer-events:none}#v-out>*{position:absolute;inset:0}
+#view{position:relative;z-index:1}body:not(.setup) .stage{background:none;--sh:var(--vh);overflow:visible;overflow:clip;border-radius:0}.land.bare::after{display:none}.bare .hills{bottom:14px}
+#vale.zz *,#vale.hush *{animation-play-state:paused}.still #vale *{animation-play-state:paused!important}
+/* what stands on the ground of each page */
+.mat{position:absolute;right:10px;bottom:40px;width:min(64%,250px)}.mat svg{display:block;width:100%;overflow:visible}.mat .float{left:4%;right:4%;bottom:34%;gap:0}@media (max-width:899px){.stage.day .soft{max-width:250px}}.mat .float.hint{opacity:.8}.mat .float span{animation:none;margin:0 -5px}.mat .float span:nth-child(even){margin-top:10px;margin-bottom:-10px}
+.gym .act{bottom:42px;right:-4px;height:206px}.gym .fig .prop{stroke:var(--on)}.glowy{position:absolute;right:22px;bottom:36px;width:210px;height:210px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.5),rgba(255,255,255,0) 68%)}
+.dark .glowy{background:radial-gradient(circle,rgba(190,215,255,.26),rgba(190,215,255,0) 68%)}.talk .face{bottom:52px;width:134px;height:134px}.bd-man{bottom:38px;height:208px;width:90px;right:30px}.lb-tubes{bottom:32px;height:172px}.mountbox{position:absolute}.mountbox .mount{height:calc(100% - 46px)}.stage.climb .stage-in{max-width:50%}
+@media (min-width:900px){body{--vh:340px}#vale{left:260px;right:28px;top:28px;max-width:none;border-radius:36px}body:not(.setup) .stage{min-height:var(--vh);--sh:var(--vh)!important}.mat{right:90px;width:330px}.gym .act{right:70px;height:236px}.glowy{right:110px}.talk .face{width:170px;height:170px}.bd-man{right:110px}.lb-tubes{right:80px}.mountbox{right:30px}}
+@media (prefers-reduced-motion:reduce){#v-far,#v-mid,#v-walk{will-change:auto}}

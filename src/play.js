@@ -86,7 +86,7 @@ export default H => {
   document.addEventListener('click', e => {
     const t = e.target; if (!t.closest || t.closest('[data-a],input,textarea,select,a')) return; const st = t.closest('.stage');
     if (t.closest('.brand')) { const n = tap('logo'); bounce(t.closest('.brand'), 1.12); feel('more', n * 2); if (n >= 7) { taps.logo.n = 0; rain(); confetti(); if (!calm()) { document.body.classList.add('party'); setTimeout(() => document.body.classList.remove('party'), 4400); } feel('win'); found('logo'); } return; }
-    if (st) { const owl = st.querySelector('.owl'), go = st.querySelector('.go,.climber'), orb = st.querySelector('.orb'), face = st.querySelector('.face'), fig = st.querySelector('.act');
+    if (st) { const owl = st.querySelector('.owl'), go = st.querySelector('.go,.climber'), orb = document.querySelector('#vale .orb'), face = st.querySelector('.face'), fig = st.querySelector('.act');
       if (near(e, go, 8)) return hop(go); if (near(e, owl)) { feel('hoot'); bounce(owl, 1.3); say({ left: '100px', bottom: '128px' }, 'Hoo! It is late. Sleep helps too.'); return found('owl'); } if (near(e, orb, 8)) return sunny(orb);
       if (near(e, face, 0)) { const n = tap('coach', 4000); feel('boing', .3 + n * .1); bounce(face, 1.08); say({ left: '16px', bottom: '58px', maxWidth: '190px' }, LINES[(n - 1) % LINES.length]); if (n >= 6) { taps.coach.n = 0; if (!calm()) face.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(720deg)' }], { duration: 1200, easing: SP }); found('coach'); } return; }
       if (near(e, fig, 0)) { feel('boing', .4); return bounce(fig, 1.08); } const p = t.closest('.float span'); if (p) { feel('pop'); return wobble(p); } }

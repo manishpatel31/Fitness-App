@@ -1,0 +1,11 @@
+/* the menu with a plus, and what opens from it */
+.nv{display:flex;flex-direction:column;align-items:center;gap:3px}.nav .plusb{flex:0 0 60px;padding:0;align-items:center;justify-content:center;background:none;color:var(--go-fg);position:relative}.nav .plusb svg{position:relative}.nav .plusb::before{content:'';position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:var(--go);box-shadow:0 8px 16px -6px color-mix(in srgb,var(--go) 70%,transparent)}
+.cf{padding:0;background:none!important}.cf .face{display:block;border-radius:50%}.cf .face *{animation:none!important}.cf[aria-current]{box-shadow:0 0 0 3px var(--go)}.top .cf{margin-right:-2px}
+@media (max-width:899px){.nav .wide{display:none}.nav button{max-width:92px}.nav{justify-content:space-between}}
+@media (max-width:379px){.top .sync span{display:none}.top .sync{width:44px;justify-content:center}}
+@media (min-width:900px){.nav .brand{order:-2}.nav .plusb{order:-1;flex:none;min-height:52px;gap:10px;margin:0 0 10px;background:var(--go);border-radius:99px;font-size:16px}.nav .plusb::before{display:none}.nv{flex-direction:row;gap:12px}}
+.find>svg{flex:none}.pq-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.pq-g[hidden]{display:none}.pq-b{display:flex;flex-direction:column;align-items:center;gap:5px;min-height:104px;padding:12px 4px 10px;border:0;border-radius:22px;background:var(--bg);font-size:13.5px;line-height:1.2;text-align:center}.pq-b>.ic,.pq-b>.pile{margin-bottom:2px;height:44px;align-items:center}.pq-b .soft{font-size:12.5px}.dark .pq-b{background:var(--deep)}.pq-b .pile .pic+.pic{margin-left:-16px}
+.sheet .find{background:var(--bg);min-height:56px;box-shadow:inset 0 0 0 1px var(--rule)}.dark .sheet .find{background:var(--deep)}.plus.did{background:var(--go-soft);color:var(--go-text)}
+@media (max-width:359px){.pq-g{gap:6px}.pq-b{font-size:12.5px;min-height:98px}.pq-b .soft{font-size:12px}}
+.nw-g{gap:0}.nw-g .eye{padding:6px 0 2px;color:var(--soft)}.ln-b .nw-s{white-space:normal}.nw-g .ln-b>svg:last-child{width:18px;height:18px;border-radius:0;color:var(--faint)}
+.pq-l .plus{width:46px;height:46px}

@@ -1,16 +1,15 @@
 // Progress tab: weight trend, day by day charts, this week against last week, body measurements, days list, badges.
 import * as M from './measure.js';
 
-import { mountain, donut, tapeBody, landscape, sky } from './scene.js'; import { foodPic, picOf } from './pics.js'; import chartsFor from './charts.js'; import { segs, holdSegs } from './liquid.js';
+import { mountain, donut, tapeBody, landscape, sky } from './scene.js'; import { foodPic, picOf } from './pics.js'; import chartsFor from './charts.js'; import timeline from './timeline.js'; import { segs, holdSegs } from './liquid.js';
 export default H => {
   const { P, S, DEL, I, $, $$, esc, n0, n1, ls, ui, prof, goals, noK, waterByDoctor, target, targetFor, ring, niceDate, save, toast, sheet, close, head, mine, badgesHtml, proofCard, render, A } = H;
   const signed = (v, f) => (v > 0 ? '+' : v < 0 ? '−' : '') + f(Math.abs(v));
-  const pick = (k, list, own) => { const v = ls.get(k); return list.includes(v) ? v : own; };
   const seg = (act, list, on, label) => `<div class="seg" role="group" aria-label="${label}">${list.map(([v, n]) => `<button data-a="${act}" data-v="${v}" aria-pressed="${v === on}">${n}</button>`).join('')}</div>`;
 
-  const { charts, short, slot, lineChart, barChart, mount, clear, after } = chartsFor(H, 'prog');
+  const { charts, slot, lineChart, mount, clear, after } = chartsFor(H, 'prog'), T1 = timeline(H), phone = matchMedia('(max-width:899px)'), open = new Set();
   /** Redraw one card in place, and keep the keyboard on the button that was pressed. */
-  function redo(card, html, b) { const el = $('#' + card), k = b && [b.dataset.a, b.dataset.v]; holdSegs(); el.outerHTML = html; mount(b ? { 'pg-w': ['wc'], 'pg-d': ['dc'], 'pg-b': ['mc'] }[card] : []); segs($('#' + card)); if (k) { const n = $$('#' + card + ' [data-a]').find(x => x.dataset.a === k[0] && x.dataset.v === k[1]); if (n) n.focus({ preventScroll: true }); } }
+  function redo(card, html, b) { const el = $('#' + card), k = b && [b.dataset.a, b.dataset.v]; holdSegs(); el.outerHTML = html; mount(b ? ['mc'] : []); segs($('#' + card)); if (k) { const n = $$('#' + card + ' [data-a]').find(x => x.dataset.a === k[0] && x.dataset.v === k[1]); if (n) n.focus({ preventScroll: true }); } }
 
   // ---------- today's goals, as rings ----------
   function goalsCard() {
@@ -19,39 +18,8 @@ export default H => {
     return `<section class="card" id="pg-g"><h2>Today’s goals</h2><div class="goals">${noK() || !t ? one('t-food', 'food', 'Meals', m, 3, 'm', togo(m, 3), 'food') : one('t-food', 'food', 'Calories', k, t.kcal, 'k', k > t.hi ? 'A bigger day' : k >= t.lo ? 'In your range' : n0(t.kcal - k) + ' left', 'food')}${one('t-steps', 'steps', 'Steps', s, g.steps, 's', togo(s, g.steps), 'pgsteps')}${waterByDoctor() ? '' : one('t-water', 'water', 'Water', w, g.water, 'w', togo(w, g.water), 'pgwater')}</div></section>`;
   }
 
-  // ---------- weight ----------
-  const RANGE = [['4w', '4 weeks'], ['3m', '3 months'], ['all', 'All']];
-  function weightCard() {
-    const all = P.trend(P.weights(S.days)), rg = pick('prog.range', ['4w', '3m', 'all'], '4w'), now = P.today(), start = rg === 'all' ? '' : P.addDays(now, rg === '4w' ? -27 : -90), t = all.filter(x => x.d >= start && x.d <= now); let body;
-    delete charts.wc;
-    if (all.length < 2) body = `<div class="soft">${all.length ? 'One weigh-in is saved. One more starts the line.' : 'Two weigh-ins draw the first line.'} Same time each morning works best.</div>`;
-    else if (!t.length) body = `<div class="soft">No weigh-ins in this time. Pick a longer range to see the older ones.</div>`;
-    else {
-      const a = t[0], b = t[t.length - 1], ch = P.r1(b.avg - a.avg), T = target(), goal = T.mode === 'lose' || T.why === 'goal' ? T.goal : 0;
-      const say = t.length < 2 ? `One weigh-in here: ${n1(b.v)} kg on ${niceDate(b.d)}.` : `Weight, 7-day average. ${n1(a.avg)} kg on ${niceDate(a.d)}, ${n1(b.avg)} kg on ${niceDate(b.d)}. Change ${signed(ch, n1)} kg.`;
-      body = slot('wc', 210, say, (W, h) => lineChart(W, h, { pts: t.map(x => ({ d: x.d, y: x.avg, dot: x.v, tip: `${niceDate(x.d)}<br>Average <b>${n1(x.avg)}</b>, that day ${n1(x.v)}` })), from: a.d, to: now, goal, goalText: 'Goal ' + n1(goal), gap: 14, dots: true })) + `<div class="legend"><span><i></i>7-day average</span><span><i class="dot"></i>Each weigh-in</span></div>`;
-    }
-    return `<section class="card" id="pg-w"><div class="row sp"><h2>Weight</h2><button class="btn tint" data-a="pgweight">${I('plus', 17)}Add</button></div>${all.length > 1 ? seg('pgrange', RANGE, rg, 'Time shown') : ''}${body}<div class="soft sm">One heavy morning is usually salt or water. Watch the line, not the dots.</div></section>`;
-  }
-
-  // ---------- day by day ----------
-  const METRIC = () => [...(noK() ? [] : [['kcal', 'Calories']]), ['steps', 'Steps'], ['water', 'Water'], ['work', 'Workouts']];
-  function dayCard() {
-    const ms = METRIC(), m = pick('prog.metric', ms.map(x => x[0]), ms[0][0]), n = +pick('prog.days', ['14', '28'], '14'), now = P.today(), T = target(), ds = M.lastDays(now, n), lab = i => i === n - 1 ? 'Today' : i % 7 === 0 && i < n - 4 ? short(ds[i]) : ''; let cols, line = 0, say = '', leg = '', none = false, f = v => n0(v); delete charts.dc;
-    if (m === 'kcal') {
-      cols = ds.map((d, i) => { const x = S.days[d], k = P.totals(x).k, g = (x && x.tgt && d !== now) ? x.tgt : T; return { v: k || null, full: M.fullDay(x), lo: g.lo, hi: g.hi, label: lab(i), tip: `${niceDate(d)}<br>${k ? `<b>${n0(k)}</b> kcal` : 'No food logged'}, range ${n0(g.lo)} to ${n0(g.hi)}` }; });
-      const full = cols.filter((c, i) => c.full && ds[i] !== now), inn = full.filter(c => c.v >= c.lo && c.v <= c.hi).length, avg = full.length ? full.reduce((a, c) => a + c.v, 0) / full.length : 0; none = !cols.some(c => c.v);
-      say = full.length ? `${full.length === 1 ? 'One day has' : full.length + ' days have'} all three meals logged, average <b>${n0(avg)}</b> kcal. ${inn} of them ${inn === 1 ? 'was' : 'were'} in your range.` : 'Days with only some meals look short here. That is fine.'; leg = '<span><i class="pg-bar"></i>Eaten</span><span><i class="pg-band"></i>Your range that day</span>';
-    } else if (m === 'work') {
-      const w = M.workWeeks(S.days, now, 8); cols = w.map((x, i) => ({ v: x.v || null, label: i === 7 ? 'This week' : i % 2 === 0 && i < 6 ? short(x.d) : '', tip: `Week of ${short(x.d)}<br><b>${x.v}</b> min` })); none = !cols.some(c => c.v); say = `Minutes each week, Monday to Sunday. This week so far: <b>${w[7].v}</b> min.`;
-    } else {
-      const get = m === 'steps' ? d => P.stepsOf(S.days[d]).v : d => (S.days[d] || {}).water || 0, unit = m === 'steps' ? 'steps' : 'glasses', vs = ds.map(get), had = vs.slice(0, -1).filter(v => v > 0); line = m === 'steps' ? goals().steps : waterByDoctor() ? 0 : goals().water;
-      cols = ds.map((d, i) => ({ v: vs[i] || null, label: lab(i), tip: `${niceDate(d)}<br>${vs[i] ? `<b>${n0(vs[i])}</b> ${vs[i] === 1 ? unit.replace(/(es|s)$/, '') : unit}` : 'Not logged'}` })); none = !vs.some(v => v > 0); say = had.length ? `Average <b>${m === 'steps' ? n0(had.reduce((a, b) => a + b, 0) / had.length) : n1(had.reduce((a, b) => a + b, 0) / had.length)}</b> ${unit} on the ${had.length === 1 ? 'one day' : had.length + ' days'} you logged before today.` : 'Today is the first day here.'; leg = line ? `<span><i class="pg-goal"></i>Goal ${n0(line)}</span>` : '';
-    }
-    const name = ms.find(x => x[0] === m)[1], text = say.replace(/<[^>]+>/g, '');
-    return `<section class="card" id="pg-d"><h2>${m === 'work' ? 'Week by week' : 'Day by day'}</h2><div class="chips pg-chips" role="group" aria-label="What to show">${ms.map(([v, t]) => `<button class="chip" data-a="pgmetric" data-v="${v}" aria-pressed="${v === m}">${t}</button>`).join('')}</div>${m === 'work' ? '' : seg('pgdays', [['14', '14 days'], ['28', '28 days']], String(n), 'Days shown')}
-    ${none ? `<div class="soft">Nothing logged here yet. It fills up as you go.</div>` : slot('dc', 180, `${name}. ${text}`, (W, h) => barChart(W, h, { cols, line, f })) + (leg ? `<div class="legend">${leg}</div>` : '') + `<div class="soft sm">${say}</div>`}</section>`;
-  }
+  /** The graph again, on the same day, with the keyboard still on the button that was pressed. */
+  const redraw = b => { holdSegs(); T1.redo(); segs($('#pg-w')); const n = $$('#pg-w [data-a]').find(x => x.dataset.a === b.dataset.a && x.dataset.v === b.dataset.v); if (n) n.focus({ preventScroll: true }); };
 
   // ---------- this week and last week ----------
   function weekCard() {
@@ -105,19 +73,30 @@ export default H => {
   function vProg() {
     clear(); const tr = P.trend(P.weights(S.days)), start = prof().startKg, now = tr.length ? tr[tr.length - 1].avg : start, down = P.r1(start - now), st = P.stats(S.days, P.today(), goals(), mine().length), pr = (P.proof(S.days, P.today()) || []).filter(x => !noK() || x[0] !== 'Weight');
     const h = down >= 0.1 && !noK() ? `Down ${n1(down)} kg so far` : st.logged ? `${st.logged} ${st.logged === 1 ? 'day' : 'days'} logged` : 'Your progress starts here', first = Object.keys(S.days).filter(d => P.hasLog(S.days[d])).sort()[0], n = first ? P.dayGap(first, P.today()) + 1 : 0;
-    const T = target(), climb = T.mode === 'lose' && !noK() && start > T.goal, hr = new Date().getHours(), dk = H.dark(), S7 = climb ? sky(12, dk) : sky(hr, dk), way = kg => (start - kg) / (start - T.goal), marks = climb ? [.95, .9, .85, .8, .75, .7].map(x => start * x).filter(kg => kg > T.goal + .4).map(kg => ({ at: way(kg), done: now <= kg })) : [];
-    return `<div class="stack">${H.stage(climb ? mountain(Math.max(0, Math.min(1, way(now))), marks, n1(start), n1(T.goal), dk) : landscape(hr, dk, .6), S7, `<span class="eye">${n > 1 ? n + ' days in' : 'Progress'}</span><h1>${h}</h1>`, 'climb')}<div class="g2 stack"><div class="stack">${H.part('journeyCard')}${goalsCard()}${weightCard()}${H.part('burnCard')}${H.part('futureCard')}${H.part('bodyCard')}${H.part('labCard')}${H.part('checkupCard')}${mileCard(now)}${H.part('shelfCard')}${dayCard()}${pr.length ? proofCard(pr) : ''}<section class="card"><div class="row sp"><h2>Level ${st.level.n}: ${st.level.name}</h2><b>${st.points} points</b></div>${badgesHtml(st)}</section></div>
-    <div class="stack">${plateCard()}${weekCard()}${measCard()}${daysCard()}</div></div></div>`;
+    const T = target(), climb = T.mode === 'lose' && !noK() && start > T.goal, hr = new Date().getHours() + new Date().getMinutes() / 60, dk = H.dark(), way = kg => (start - kg) / (start - T.goal), marks = climb ? [.95, .9, .85, .8, .75, .7].map(x => start * x).filter(kg => kg > T.goal + .4).map(kg => ({ at: way(kg), done: now <= kg })) : [];
+    const top = H.stage(climb ? mountain(Math.max(0, Math.min(1, way(now))), marks, n1(start), n1(T.goal), sky(hr, dk)) : landscape(hr, dk, .6, { bare: 1 }), `<span class="eye">${n > 1 ? n + ' days in' : 'Progress'}</span><h1>${h}</h1>`, 'climb') + H.meSeg('prog');
+    const level = () => `<section class="card"><div class="row sp"><h2>Level ${st.level.n}: ${st.level.name}</h2><b>${st.points} points</b></div>${badgesHtml(st)}</section>`, x = { burn: H.part('burnCard'), future: H.part('futureCard'), mile: mileCard(now), shelf: H.part('shelfCard'), proof: pr.length ? proofCard(pr) : '', check: H.part('checkupCard') };
+    if (!phone.matches || ls.get('prog.full')) return `<div class="stack">${top}${T1.card()}<div class="g2 stack"><div class="stack">${H.part('journeyCard')}${goalsCard()}${x.burn}${x.future}${H.part('bodyCard')}${H.part('labCard')}${x.check}${x.mile}${x.shelf}${x.proof}${level()}</div>
+    <div class="stack">${plateCard()}${weekCard()}${measCard()}${daysCard()}</div></div>${phone.matches ? '<button class="txt" data-a="pgfull" data-v="">Make this page short again</button>' : ''}</div>`;
+    // on a phone: the graph first, then one line for each of the other cards. A tap opens it right there.
+    const num = (x.burn.match(/class="num"[^>]*>([\d,]+)</) || [])[1], waist = M.readings(S.days, 'waist').pop(), plate = plateCard();
+    const line = (k, ic, hue, name, sub, html, act) => { if (!html && !act) return ''; const on = open.has(k); return `<div class="ln${on ? ' open' : ''}"><button class="ln-b" ${act || `data-a="pgfold" data-v="${k}" aria-expanded="${on}"`}><span class="ic s ${hue}">${I(ic, 20)}</span><span class="col grow"><b>${name}</b><span class="soft sm">${sub}</span></span><span class="ln-v">${I('next', 18)}</span></button></div>${on && !act ? `<div class="pgr-in">${html()}</div>` : ''}`; }, as = h => h && (() => h);
+    const group = (name, l) => l.some(Boolean) ? `<section class="card pgr"><h2>${name}</h2>${l.join('')}</section>` : '';
+    return `<div class="stack">${top}${T1.card()}${goalsCard()}${H.part('journeyCard')}
+    ${group('What it means', [line('burn', 'flame', 't-food', 'What your body really burns', num ? num + ' kcal a day' : 'Still learning from your days', as(x.burn)), line('future', 'next', 't-steps', 'Time machine', 'Slide to the day you reach your goal', as(x.future)), line('mile', 'target', 't-kilo', 'Next milestone', 'How far it is, and about when', as(x.mile)), line('week', 'prog', '', 'This week vs last week', 'Weight, food, steps, water', weekCard), line('plate', 'food', 't-food', 'Your week on a plate', 'Which meal was the biggest', as(plate))])}
+    ${group('Records', [line('meas', 'edit', 't-steps', 'Measurements', waist ? `Waist ${show(waist.v)} ${U()}` : 'The tape, once in two weeks', measCard), line('days', 'book', '', 'All your days', 'A list, to fill or to fix', daysCard), noK() ? '' : line('scale', 'body', '', 'Scale report', 'Fat, muscle, water and more', null, 'data-a="lbpart" data-v="scale"'), line('lab', 'flask', 't-water', 'Lab reports', 'Blood tests, explained', null, 'data-a="lbpart" data-v="lab"'), x.check && line('check', 'copy', '', 'Monthly check-up', 'PDF or picture, for you or a doctor', null, 'data-a="ckopen"')])}
+    ${group('What you earned', [line('shelf', 'scale', 't-kilo', 'What you put down', 'Lost weight as real things', as(x.shelf)), line('proof', 'spark', '', 'Proof it is working', pr.length ? esc(pr[0][0]) : '', as(x.proof)), line('level', 'star', 't-move', `Level ${st.level.n}: ${esc(st.level.name)}`, `${st.points} points, ${st.badges.length} ${st.badges.length === 1 ? 'badge' : 'badges'}`, level)])}
+    <button class="txt" data-a="pgfull" data-v="1">Open everything</button></div>`;
   }
 
   return {
     tab: { id: 'prog', label: 'Progress', view: vProg },
-    after(tab) { if (tab === 'prog') after(['wc', 'dc', 'mc']); },
+    after(tab) { if (tab === 'prog') { after(['mc']); T1.after(); } },
     actions: {
       moredays() { ui.more = (ui.more || 14) + 30; render(true); },
       pgweight() { ui.date = P.today(); A.weight(); }, pgsteps() { ui.date = P.today(); A.steps(); }, pgwater() { ui.date = P.today(); A.waterset(); },
-      pgrange(b) { ls.set('prog.range', b.dataset.v); redo('pg-w', weightCard(), b); },
-      pgmetric(b) { ls.set('prog.metric', b.dataset.v); redo('pg-d', dayCard(), b); }, pgdays(b) { ls.set('prog.days', b.dataset.v); redo('pg-d', dayCard(), b); },
+      pgrange(b) { ls.set('prog.range', b.dataset.v); redraw(b); }, pgmetric(b) { ls.set('prog.metric', b.dataset.v); redraw(b); },
+      pgfold(b) { const k = b.dataset.v; open.has(k) ? open.delete(k) : open.add(k); render(true); }, pgfull(b) { ls.set('prog.full', b.dataset.v || null); render(); },
       pgmeas(b) { ls.set('prog.meas', b.dataset.v); redo('pg-b', measCard(), b); },
       pgmadd() { measSheet(); },
       pgmlist(b) { const m = M.measureOf(b.dataset.v), r = M.readings(S.days, m.id).reverse(); sheet(`${head(m.n, r.length + (r.length === 1 ? ' reading' : ' readings') + ', in ' + U())}<div>${r.map(p => `<button class="item pg-read" data-a="pgmedit" data-v="${m.id}" data-d="${p.d}"><span class="grow">${niceDate(p.d)}${p.d.slice(0, 4) === P.today().slice(0, 4) ? '' : ' ' + p.d.slice(0, 4)}</span><b>${show(p.v)}</b><span class="soft">${I('edit', 18)}</span></button>`).join('')}</div>`); },

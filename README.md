@@ -61,6 +61,14 @@ A scan looks in your own dishes first, then in [Open Food Facts](https://world.o
 ## The look
 The colours are at the top of `src/style.css`: two colourways, **Fresh** and **Violet**, each light and dark. The direction (flat blocks, bento tiles, one colour per habit, Outfit with Work Sans) was picked with the [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) design skill.
 
+### One valley, the menu and the graph
+- **One valley** (`src/vale.js`, `valley()` in `src/scene.js`): all pages stand on the same land. Changing the page walks the camera along it: far hills move little, near ones more. Only ready-made layers are shifted, nothing is drawn while it moves. The sky follows the clock, a tree is added for every five logged days, and the next place of the long walk stands on the far hills. With "reduce motion" the page simply changes.
+- **The menu** has four places on a phone: Today, Food, Move and **Me** (progress, scale reports, lab reports). The coach is the face at the top of every screen. A PC shows all pages in the side bar.
+- **The plus** (`src/plus.js`) adds everything: one typed line ("2 roti, 1 dal, 3 glass pani"), a dish by name, or one tap for the usual meal, water, walk, weight, a packet, a menu, a workout or a report.
+- **One graph to slide** (`src/timeline.js`): weight above, calories, steps, water or workout minutes below, each with its own scale. The line stays in place and the days move past it. Purple dots are scale reports, yellow ones lab reports. The dashed end is only a guess and is not shown while weight falls too fast. On a phone the other cards of Me are one line each and open in place.
+- **Today** starts with the calories. Only what cannot wait stands above them: the card of the morning, the way back after a gap, a missing entry.
+- **What is new** (`src/fresh.js`): told once after a big update, later in Settings. Change `V` there when the list is new.
+
 ### Pictures and movement
 - `src/pics.js` draws the Indian dishes as small SVGs and finds the right picture for a dish from its id, name or group. `src/pics-data.js` holds fruit, snacks and medals from [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (© Microsoft Corporation, MIT licence). `tools/pics.mjs` makes that file again.
 - `src/scene.js` draws the sky and walker, the thali, the mountain, the water, the coach and the tape body. `src/motion.js` animates from the old values to the new ones after each drawing. `src/alive.css` has the loops.
