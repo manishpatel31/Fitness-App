@@ -15,6 +15,7 @@ export default H => {
     if (how) return `<section class="card hb done" id="habit">${top(`<b>Lamp ${all} is lit</b><span class="soft sm">${esc(sentence(h))}. Done today.</span>`)}${g ? `<button class="btn hb-gift" data-a="newsopen" data-v="${now()}.g">${GIFT}<span>Open your gift</span></button>` : ''}</section>`;
     if (!asks && st.ripe) return `<section class="card hb" id="habit">${top(`<b>${esc(sentence(h))}</b><span class="soft sm">You did it ${st.n} times.</span>`)}<div>Do you do it without thinking now?</div><div class="two"><button class="btn" data-a="hbripe" data-v="1">Yes, mostly</button><button class="btn line" data-a="hbripe">Not yet</button></div></section>`;
     const go = ready(h, d) && !asks && !paused(), line = paused() ? 'You have a pause. Only if you like.' : all ? `${n1(all, 'lamp', 'lamps')} on your path. None goes out.` : 'Each time, one lamp lights up on your path.';
+    if (!go && hour() < (h.when === 'dinner' ? 17 : h.when === 'lunch' ? 12 : 0) && !st.hard) return `<section class="card hb wait" id="habit">${top(`<b>${esc(sentence(h))}</b><span class="soft sm">${line}</span>`)}</section>`;   // its moment is hours away: one quiet line
     return `<section class="card hb${go ? '' : ' wait'}" id="habit">${top(`<b>${esc(sentence(h))}</b><span class="soft sm">${line}</span>`)}<div class="hb-go"><button class="btn${go ? '' : ' line'}" data-a="hbdo" data-v="full">${I('check', 18)}Did it</button><button class="btn line" data-a="hbdo" data-v="small">Tiny size</button></div>${st.hard && !asks && !paused() ? '<button class="txt" data-a="hbedit">It did not fit last week. Move it?</button>' : go ? `<div class="soft sm">Tired? Tiny size: ${esc(small(h))}. It counts the same.</div>` : ''}</section>`;
   }
   const GIFT = '<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M4 14h24v14H4z" fill="#FFD34E"/><path d="M2 9h28v6H2z" fill="#FFE48A"/><path d="M13.500 9h5v19h-5z" fill="#EF4D6A"/><path d="M16 9C9 9 8 2 12 2c3 0 4 4 4 7 0-3 1-7 4-7 4 0 3 7-4 7z" fill="#EF4D6A"/></svg>';
@@ -62,9 +63,11 @@ export default H => {
   const work = () => { const r = reminder(S.main.reminders, 'work'); return r.time < '12:00' ? { ...r, time: DOOR.time, was: r.time } : r; }, which = d => door(hour(), d, work(), P.toDate(now()).getDay());
   /** Shown from an hour before his time. Five easy minutes is the big button: starting is the hard part. */
   function doorCard(d) {
-    if (!isToday() || paused() || which(d) !== 'e' || (H.asks && H.asks())) return ''; const p = proofOf(S.days), r = reminder(S.main.reminders, 'work'), set = r.on && r.time >= '12:00', min = (S.main.fit || {}).min || 10;
+    if (!isToday() || paused() || which(d) !== 'e' || late() || (H.asks && H.asks())) return ''; const p = proofOf(S.days), r = reminder(S.main.reminders, 'work'), set = r.on && r.time >= '12:00', min = (S.main.fit || {}).min || 10;
     return `<section class="card door" id="door"><div class="row">${DOOR_}<div class="col grow"><span class="eye">Evening door</span><b class="dr-t">5 easy minutes</b><span class="soft sm">${p ? p.text : 'That is all of it. Mornings count too.'}</span></div></div><div class="hb-go"><button class="btn" data-a="wkGo" data-v="5">${I('play', 18)}Start</button><button class="btn line" data-a="wkGo" data-v="${min}">All ${min} minutes</button></div>${set ? '' : '<button class="txt" data-a="rmedit" data-v="work">Choose my evening hour</button>'}</section>`;
   }
+  /** The last hour before bed belongs to sleep, not to a workout. */
+  const late = () => { const n = H.night && H.night.next(), h = hour(); return !!n && h * 60 - 720 > n.bed - 60; };
   const DOOR_ = '<svg class="doorpic" viewBox="0 0 54 64" width="50" height="60" aria-hidden="true"><path d="M5 62V22C5 10 15 3 27 3s22 7 22 19v40z" fill="#5B2E8C"/><path d="M11 62V24c0-9 7-15 16-15s16 6 16 15v38z" fill="#FFE9A8"/><path d="M11 62V24c0-9 7-15 16-15v53z" fill="#FFC94D"/><path d="M11 62V24c0-7 4-12 10-14v46z" fill="#8A4B2A"/><circle cx="17.500" cy="36" r="1.800" fill="#FFD34E"/></svg>';
   /** One line for the workout row in the morning. */
   const doorLine = d => { const w = which(d); return w === 'm' ? 'Morning door is open. 5 minutes count' : ''; };
@@ -76,6 +79,7 @@ export default H => {
   });
 
   return {
+    csv: (x, one) => Object.entries(x.hab || {}).forEach(([id, v]) => { const h = (S.main.habits || {})[id]; if (v && h) one('Habit', 1, v === 'small' ? 'tiny size' : '', sentence(h)); }),
     today, doorCard, lampScene: () => ({ lamps: lamps(S.days) }),
     actions: {
       hbedit: edit, hbopen: open, hbsave: saveIt, hbskip() { ls.set('habit.skip', P.addDays(now(), 4)); H.render(true); toast('You find it in Settings, whenever you like'); },

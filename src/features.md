@@ -9,6 +9,7 @@
 - `todayLines(day)`: `{ key: { ic|pic|img, t, s, ready, btn, act } }`, one line for the short Today on a phone. `workoutLine(day)` does it for the workout.
 - `doorCard(day)`, `lampScene(day)`: the evening door, and the lamps in the picture on Today.
 - rings: `H.rings.push(() => [{ id, pri, time, days, title, text, done }])`. All of them together ring at most once a day (`oneRing` in `measure.js`), and the phone opens Today for them.
+- `H.night.next()`: bed and alarm for tonight (`src/sleep.js`, minutes after noon), or null. `H.onUp`, `H.onNight(plan)`: called after "I am up" and "Good night".
 - `H.asks()` is true while the way-back card asks something: then nothing else on Today asks. `H.playing()`: the folded part (stories, streak, ghost, games) is open.
 - overrides: `workoutTile(day)`, `checkin(target)` (plain text), `searchFoot(query)`.
 

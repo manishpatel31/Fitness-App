@@ -85,6 +85,8 @@ export function stepsOf(day) {
   const m = s.manual, walks = vals(day && day.walks).filter(w => w && (!m || w.t > m.t));
   return { v: (m ? m.v : 0) + walks.reduce((a, w) => a + (w.steps || 0), 0), src: 'manual' };
 }
+/** All three meals are there, and none of them is only an evening guess. */
+export const fullDay = day => ['b', 'l', 'd'].every(m => foodOf(day, m).length) && !vals(day && day.food).some(f => f && f.guess);
 export const didWorkout = day => vals(day && day.workouts).filter(Boolean).length > 0;
 export const wonSmall = day => !!(day && day.win && day.win.done);
 /** Steps the phone counts by itself are not a log: the streak is about you showing up. */

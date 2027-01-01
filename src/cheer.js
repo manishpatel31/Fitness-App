@@ -6,7 +6,7 @@ export function reached(P, days, d, now, g, t, o = {}) {
   const l = [], s = P.stepsOf(d).v, sum = P.totals(d).k, st = P.streak(days, now), f = n => Math.round(n).toLocaleString('en-IN');
   if (!o.noWater && g.water && (d.water || 0) >= g.water) l.push(['water', 'water', 'Water goal reached', `${g.water} glasses today`]);
   if (g.steps && s >= g.steps) l.push(['steps', 'shoe', 'Step goal reached', `${f(s)} steps today`]);
-  if (!o.noK && t && ['b', 'l', 'd'].every(m => P.foodOf(d, m).length) && sum >= t.lo && sum <= t.hi) l.push(['food', 'plate', 'Right in your range', 'Three meals, all logged']);
+  if (!o.noK && t && P.fullDay(d) && sum >= t.lo && sum <= t.hi) l.push(['food', 'plate', 'Right in your range', 'Three meals, all logged']);
   if (st.n >= 2 && P.hasLog(d)) l.push(['streak', 'fire', `${st.n} days in a row`, 'Your streak is alive']);
   return l;
 }

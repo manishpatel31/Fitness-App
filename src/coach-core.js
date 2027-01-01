@@ -60,7 +60,7 @@ LOG END`;
 export function review({ days, now, t, goals, noK }) {
   const week = k => Array.from({ length: 7 }, (_, i) => P.addDays(now, -(1 + i + 7 * k))), a = week(0), b = week(1), L = w => w.filter(d => P.hasLog(days[d]));
   const avg = (w, f) => { const v = L(w).map(d => f(days[d])).filter(x => x > 0); return v.length >= 3 ? v.reduce((x, y) => x + y, 0) / v.length : 0; };
-  const full = d => ['b', 'l', 'd'].every(m => P.foodOf(d, m).length), kc = d => full(d) ? P.totals(d).k : 0;
+  const full = P.fullDay, kc = d => full(d) ? P.totals(d).k : 0;
   const tr = P.trend(P.weights(days)), wa = tr.filter(x => P.dayGap(x.d, now) <= 6).pop(), wb = tr.filter(x => P.dayGap(x.d, now) >= 7 && P.dayGap(x.d, now) <= 14).pop();
   const r = { from: a[6], to: a[0], logged: L(a).length, kcal: Math.round(avg(a, kc) / 10) * 10, protein: Math.round(avg(a, d => full(d) ? P.totals(d).p : 0)), steps: Math.round(avg(a, d => P.stepsOf(d).v) / 10) * 10, steps0: avg(b, d => P.stepsOf(d).v), workouts: a.filter(d => P.didWorkout(days[d])).length, kg: wa && wb ? P.r1(wa.avg - wb.avg) : null };
   if (r.logged < 3) return { ...r, enough: false };

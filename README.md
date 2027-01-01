@@ -152,6 +152,10 @@ Under **Body, Lab reports**. No fixed format: any blood or urine report in Engli
 - `src/slip.js` (pure) and `src/back.js`: two quiet days, a thin week or eight days without the scale bring one calm card for at most seven days. A pause (`main.holds`) keeps the streak and holds the weight target. Three silent days: one ring.
 - On a phone, stories, streak, level, ghost and games wait behind one line on Today.
 
+## Evening and morning
+- `src/sleep.js` (pure) and `src/nights.js`: bed and alarm move 15 minutes earlier together, only after four good mornings, never under seven and a half hours in bed. The plan is worked out from the days (`day.slp`: `in`, `up`) and `main.sleep`, so nothing else has to be stored. A pause freezes it.
+- **Close the day** fills gaps with his usual meals as a guess (`guess: 1` on the food entry; a day with a guess is never a full day, `fullDay` in `src/plan.js`) and ends with a small painting made from the day (`src/painting.js`).
+
 ## Nothing gets lost
 - A write the phone refuses (no room, storage closed) waits in `waiting` (`src/store.js`, with a copy in localStorage), is tried again every 15 seconds and goes to the cloud anyway. The top line says "Not saving" until it is stored.
 - A change Firestore refuses for good is set aside (`meta.aside`), stays on the phone, and the other changes go up.
@@ -162,4 +166,4 @@ Under **Body, Lab reports**. No fixed format: any blood or urine report in Engli
 ```bash
 npm install && npm run build && npm test
 ```
-Browser tests: `node test/look.browser.cjs`, `test/play.browser.cjs`, `test/coach.browser.cjs`, `test/progress.browser.cjs`, `test/workouts.browser.cjs`, `test/flow.browser.cjs`, `test/road.browser.cjs`, `test/news.browser.cjs`, `test/body.browser.cjs`, `test/five.browser.cjs`, `test/safe.browser.cjs`, `test/habit.browser.cjs`, `test/story.browser.cjs` (groups `1`, `2`, `3`) and `test/android.browser.cjs` need only Playwright. Most of them set `today.full` to test the full cards; the short Today is tested in `five`. `node test/browser.test.cjs` also needs the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).
+Browser tests: `node test/look.browser.cjs`, `test/play.browser.cjs`, `test/coach.browser.cjs`, `test/progress.browser.cjs`, `test/workouts.browser.cjs`, `test/flow.browser.cjs`, `test/road.browser.cjs`, `test/news.browser.cjs`, `test/body.browser.cjs`, `test/five.browser.cjs`, `test/safe.browser.cjs`, `test/habit.browser.cjs`, `test/sleep.browser.cjs`, `test/story.browser.cjs` (groups `1`, `2`, `3`) and `test/android.browser.cjs` need only Playwright. Most of them set `today.full` to test the full cards; the short Today is tested in `five`. `node test/browser.test.cjs` also needs the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).
