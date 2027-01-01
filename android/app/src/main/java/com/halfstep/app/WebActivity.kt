@@ -23,6 +23,7 @@ import android.os.Bundle
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.provider.Settings
+import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
 import android.util.Base64
 import android.util.TypedValue
@@ -70,10 +71,12 @@ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
+import kotlin.coroutines.resume
 
 /**
  * All of Halfstep in one screen: the live website, full screen, with the phone features a browser page cannot reach.
@@ -106,7 +109,8 @@ class WebActivity : ComponentActivity() {
     private var opening: String? = null
     private var files: ValueCallback<Array<Uri>>? = null
     private var saving: ByteArray? = null
-    private var report: JSONObject? = null
+    private val reports = ArrayDeque<JSONObject>()
+    private var heard: ((JSONObject) -> Unit)? = null
     private var pdf: ByteArray? = null
     private var tts: TextToSpeech? = null
     private var ttsReady = false
@@ -120,6 +124,9 @@ class WebActivity : ComponentActivity() {
     private val askNote = registerForActivityResult(ActivityResultContracts.RequestPermission()) { noteReply?.invoke(); noteReply = null }
     private val pick = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> files?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(r.resultCode, r.data)); files = null }
     private val pickReport = registerForActivityResult(ActivityResultContracts.GetContent()) { if (it != null) read(it) }
+    private val listen = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val t = r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull(); heard?.invoke(if (t.isNullOrBlank()) JSONObject().put("cancel", true) else JSONObject().put("text", t)); heard = null
+    }
     private val saveAs = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val to = r.data?.data; val b = saving; saving = null
         if (to != null && b != null) toast(try { contentResolver.openOutputStream(to)!!.use { it.write(b) }; "Saved" } catch (e: Exception) { "Could not save the file" })
@@ -128,7 +135,7 @@ class WebActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        steps = Steps(this); Reminders.channel(this); Reminders.schedule(this); opening = intent.getStringExtra("open")
+        steps = Steps(this); Reminders.channel(this); Reminders.schedule(this); Inbox.tell = { runOnUiThread { try { page?.postMessage(JSONObject().put("type", "inbox").toString()) } catch (e: Exception) { } } }; opening = intent.getStringExtra("open")
         root = FrameLayout(this).apply { setBackgroundColor(getColor(R.color.bg)) }
         setContentView(root); quick()
         build(); if (b == null) shared(intent)
@@ -177,10 +184,10 @@ class WebActivity : ComponentActivity() {
         super.onNewIntent(i); setIntent(i); shared(i); val id = i.getStringExtra("open") ?: return
         val p = page; if (p != null && here()) p.postMessage(JSONObject().put("type", "open").put("v", id).toString()) else opening = id
     }
-    override fun onResume() { super.onResume(); web.onResume(); quiet() }
+    override fun onResume() { super.onResume(); Inbox.open = true; web.onResume(); quiet() }
     private fun quiet() { try { page?.postMessage(JSONObject().put("type", "quiet").put("v", Feel.quiet(this)).toString()) } catch (e: Exception) { } }
-    override fun onPause() { web.onPause(); super.onPause() }
-    override fun onDestroy() { try { unregisterReceiver(ringer) } catch (e: Exception) { }; tts?.shutdown(); root.removeAllViews(); web.destroy(); super.onDestroy() }
+    override fun onPause() { Inbox.open = false; web.onPause(); super.onPause() }
+    override fun onDestroy() { Inbox.tell = null; try { unregisterReceiver(ringer) } catch (e: Exception) { }; tts?.shutdown(); root.removeAllViews(); web.destroy(); super.onDestroy() }
 
     // ---------- the page asks, the phone answers ----------
     private fun hear(m: JSONObject, reply: JavaScriptReplyProxy) {
@@ -198,7 +205,17 @@ class WebActivity : ComponentActivity() {
             "notifySettings" -> start(listOf(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)))
             "check" -> lifecycleScope.launch { back(Reminders.check(this@WebActivity).put("widgets", Widget.count(this@WebActivity)).put("bg", try { steps.backgroundState() } catch (e: Exception) { "no" })) }
             "scan" -> scan(::back)
-            "report" -> { back(report ?: JSONObject()); report = null }
+            "report" -> back(reports.removeFirstOrNull() ?: JSONObject())
+            "inbox" -> back(JSONObject().put("list", Inbox.list(this)))
+            "inboxDone" -> Inbox.done(this, m.optJSONArray("ids") ?: JSONArray())
+            "listen" -> { heard = ::back; try { listen.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, m.optString("lang", "en-IN")).putExtra(RecognizerIntent.EXTRA_PROMPT, m.optString("hint"))) } catch (e: Exception) { heard = null; back(JSONObject().put("error", "listen")) } }
+            "wakePlan" -> { Wake.save(this, m.optString("json")); back(Wake.state(this)) }
+            "wakeState" -> back(Wake.state(this))
+            "wakeNight" -> back(JSONObject().put("at", Wake.night(this) ?: 0))
+            // while it rings only the kitchen stops it, not a tap in bed
+            "wakeOff" -> { val rings = Wake.rings(this); if (!rings) Wake.off(this); back(JSONObject().put("rings", rings)) }
+            "wakeTest" -> back(JSONObject().put("ok", Wake.test(this)))
+            "wakeFull" -> start(listOfNotNull(if (Build.VERSION.SDK_INT >= 34) Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:$packageName")) else null, details()))
             "pdfPart" -> { val b = pdf; val at = m.optInt("at"); if (b == null || at >= b.size) { pdf = null; back() } else back(JSONObject().put("data", Base64.encodeToString(b, at, minOf(PART, b.size - at), Base64.NO_WRAP))) }
             "readPicture" -> lifecycleScope.launch {
                 val pic = withContext(Dispatchers.Default) { try { Base64.decode(m.optString("data").substringAfter(","), Base64.DEFAULT).let { BitmapFactory.decodeByteArray(it, 0, it.size) } } catch (e: Exception) { null } catch (e: OutOfMemoryError) { null } }
@@ -259,16 +276,18 @@ class WebActivity : ComponentActivity() {
     }
 
     // ---------- a scale report, a lab report or a menu, shared from another app ----------
-    /** Only a picture or a PDF that another app hands over (content://). A file path is never opened, and opening from "recent apps" does not read it again. */
+    /** Only pictures, a PDF or words that another app hands over (content://). A file path is never opened, and opening from "recent apps" does not read it again. */
     private fun shared(i: Intent) {
         val isPdf = i.type == "application/pdf"
+        if (i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 && i.action == Intent.ACTION_SEND && i.type?.startsWith("text/") == true) { i.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim()?.take(3000)?.takeIf { it.isNotEmpty() }?.let { ready(JSONObject().put("text", it)) }; return }
+        if (i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 && i.action == Intent.ACTION_SEND_MULTIPLE && i.type?.startsWith("image/") == true) { IntentCompat.getParcelableArrayListExtra(i, Intent.EXTRA_STREAM, Uri::class.java)?.filter { it.scheme == "content" }?.take(8)?.let { readAll(it) }; return }
         if (i.action != Intent.ACTION_SEND || !(isPdf || i.type?.startsWith("image/") == true) || i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         val u = IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java) ?: return
         if (u.scheme == "content") { if (isPdf) readPdf(u) else read(u) }
     }
 
     private suspend fun nameOf(u: Uri) = withContext(Dispatchers.IO) { try { contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } } catch (e: Exception) { null } } ?: u.lastPathSegment ?: ""
-    private fun ready(o: JSONObject) { report = o; try { page?.postMessage(JSONObject().put("type", "report").toString()) } catch (e: Exception) { } }
+    private fun ready(o: JSONObject) { reports.addLast(o); try { page?.postMessage(JSONObject().put("type", "report").toString()) } catch (e: Exception) { } }
 
     /** A shared PDF is handed to the page in parts (pdfPart). It stays in memory only until the page has it. */
     private fun readPdf(u: Uri) = lifecycleScope.launch {
@@ -295,9 +314,13 @@ class WebActivity : ComponentActivity() {
     }
 
     /** Finds the words in the picture on the phone itself. The picture is not kept and not sent anywhere; the page only gets the words and where they stand. */
-    private fun read(u: Uri) = lifecycleScope.launch {
-        toast("Reading your report…")
-        val name = nameOf(u); fun done(o: JSONObject) = ready(o.put("name", name))
+    private fun read(u: Uri) { toast("Reading your report…"); lifecycleScope.launch { ready(wordsOf(u)) } }
+
+    /** Several pictures of one thing, such as the pages of a lab report or a long order: read one after the other, handed over together. */
+    private fun readAll(l: List<Uri>) { toast(if (l.size == 1) "Reading your picture…" else "Reading ${l.size} pictures…"); lifecycleScope.launch { val a = JSONArray(); for (u in l) a.put(wordsOf(u)); ready(if (a.length() == 1) a.getJSONObject(0) else JSONObject().put("pages", a)) } }
+
+    private suspend fun wordsOf(u: Uri): JSONObject = suspendCancellableCoroutine { wait -> lifecycleScope.launch {
+        val name = nameOf(u); fun done(o: JSONObject) { if (wait.isActive) wait.resume(o.put("name", name)) }
         // a photo of paper is often stored lying down, with a note how to turn it
         val turn = withContext(Dispatchers.IO) { try { contentResolver.openInputStream(u)?.use { when (ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1)) { 6 -> 90; 3 -> 180; 8 -> 270; else -> 0 } } } catch (e: Exception) { null } } ?: 0
         val pic = withContext(Dispatchers.IO) {
@@ -313,7 +336,7 @@ class WebActivity : ComponentActivity() {
             val big = if (o.has("words") && maxOf(pic.width, pic.height) < 3200) try { Bitmap.createScaledBitmap(pic, pic.width * 3 / 2, pic.height * 3 / 2, true) } catch (e: Throwable) { null } else null
             if (big == null) done(o) else words(big, turn) { b -> if (b.has("words")) o.put("big", b); done(o) }
         }
-    }
+    } }
 
     private suspend fun signIn(): JSONObject {
         fun no(s: String) = JSONObject().put("error", s)

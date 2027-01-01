@@ -15,8 +15,8 @@ android {
         applicationId = "com.halfstep.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 6
-        versionName = "1.4.0"
+        versionCode = 7
+        versionName = "1.5.0"
         // phones only; -Pemu adds the chip of the emulator for tests
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") + if (project.hasProperty("emu")) listOf("x86_64") else listOf() }
     }
@@ -31,6 +31,7 @@ android {
     buildTypes {
         getByName("release") {
             isMinifyEnabled = true
+            isDebuggable = project.hasProperty("emu")   // only the emulator build can be looked into
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("fixed")

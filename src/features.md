@@ -22,3 +22,9 @@ Escape everything typed or fetched with `H.esc`. Hide calorie numbers when `H.no
 New maps saved on a day or on main must also be listed in `MAPS` in `src/store.js`, so two devices merge entry by entry.
 The 3D films open with `data-a="journey"` (`data-v`: a stop, such as `sahib` or `here`) and `data-a="bodytour"` (`data-v`: a part, such as `heart`). Class names inside a film start with `fm-`, `bt-` or `t-`, because `app.css` already uses short ones such as `.start`.
 A toast lies under an open sheet and cannot be tapped there: show messages and Undo inside the sheet.
+
+## Phone only (`src/phone.js`, `src/wake.js`)
+- `H.acts(id)` gives the buttons for the ring with this id: `[{ t, say, data, kcal, arm }]`. `android.js` adds them to the plan. An older app ignores them. A new kind of button needs a case in `H.acts` and one in `fields()`, nothing in Kotlin.
+- `H.post(busy)` gives the days and step counts for the postman, `H.postOpen()` opens what he brought.
+- `H.heard(text)` takes words from elsewhere, `H.plus(text)` opens the plus with them, `H.listen(hint)` is the microphone or null.
+- `H.wake`: `{ on(), night(early), at(), row(), can }`. Everything checks `app.wakePlan`, `app.inbox`, `app.listen` first, because the page is newer than the installed app.

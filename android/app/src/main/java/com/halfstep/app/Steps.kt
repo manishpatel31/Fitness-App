@@ -49,6 +49,12 @@ class Steps(private val c: Context) {
         return out
     }
 
+    /** The steps of the day that runs on the page, or null when they may not be read while the app is closed. */
+    suspend fun today(): Pair<String, Int>? {
+        if (backgroundState() != "on" || state() != "on") return null; val d = Today.day(); val a = read(2)
+        return (0 until a.length()).map { a.getJSONObject(it) }.firstOrNull { it.optString("date") == d }?.let { d to it.optInt("value") }
+    }
+
     fun settings(): List<Intent> = listOfNotNull(
         if (Build.VERSION.SDK_INT >= 34) Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS").putExtra(Intent.EXTRA_PACKAGE_NAME, c.packageName) else null,
         Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS))

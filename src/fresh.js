@@ -16,6 +16,11 @@ export default H => {
       ['food', 't-food', 'Dinner ideas that fit', 'Made from your own meals, for what is left today.', 'plopen', 'd'],
       ...(noK() ? [] : [['scale', 't-kilo', 'Your katori', 'Measure it once with water, and every portion gets right.', 'ktopen']]),
       ['work', 't-move', 'Strength ladder', 'The next exercise opens when this one is easy.', 'tab', 'work']]],
+    ...(window.HalfstepApp || /Android/i.test(navigator.userAgent) ? [['On your phone, with the new app', [
+      ['bell', 't-kilo', 'Kitchen alarm', 'It stops only when you scan a packet in the kitchen.', 'wkopen'],
+      ['check', 't-food', 'Log from the ring', 'Dinner, habit and workout have buttons on the notification.', 'nwapp'],
+      ['coach', 't-steps', 'Share words and pictures', 'Any text, or several screenshots at once: Share, then Halfstep.', 'nwapp'],
+      ['book', '', 'The postman rings', 'When your steps have opened the next chapter.', 'newsall']]]] : []),
     ['When life happens', [
       ['half', '', 'Pause', 'Fever, travel or a wedding: your streak waits for you.', 'bkpause'],
       ['shield', 't-water', 'A copy of every day', 'If something goes missing, you can bring it back.', 'rwopen']]],
@@ -28,6 +33,7 @@ export default H => {
     settings: () => `<section class="card"><button class="ln-b" data-a="nwopen"><span class="ic s">${I('spark', 19)}</span><span class="col grow"><b>What is new</b><span class="soft sm">And where things moved</span></span>${I('next', 18)}</button></section>`,
     actions: {
       nwopen() { seen(); render(true); sheet(`${head('What is new', 'Tap one to open it. No hurry, one a day is plenty.')}${LIST().map(([n, l]) => `<div class="col nw-g"><b class="eye">${n}</b>${l.map(row).join('')}</div>`).join('')}`); },
+      nwapp() { const app = window.HalfstepApp; if (!app || !app.inbox) return app ? A.anupdate() : A.anget(); sheet(`${head('It works by itself')}<div class="soft">When a reminder rings, pull the notification down a little. The buttons are under it: one tap, and it is saved. Halfstep stays closed.</div><div class="soft">From WhatsApp, Zomato or your gallery: <b>Share</b>, then <b>Halfstep</b>.</div><button class="btn big" data-a="close">Good</button>`); },
       nwgo(b) { const { go, v } = b.dataset; close(); A[go]({ dataset: v ? { v } : {} }); },
     },
   };

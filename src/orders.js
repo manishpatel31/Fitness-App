@@ -60,6 +60,7 @@ export default H => {
   /** Typed lines take the same way as a picture: every line is a line of words. */
   const lines = t => ({ typed: 1, w: 1000, h: 1000, words: t.split('\n').map((l, i) => [l.trim().replace(/^[a-z]/, c => c.toUpperCase()).replace(/^(\d+\s*[xX×*]?\s*)([a-z])/, (_, a, c) => (/[xX×*]/.test(a) ? a : a.trim() + ' x ') + c.toUpperCase()), 10, i * 40, 600, 20, i]).filter(w => w[0]) });
 
+  H.menuText = t => start(lines(t));
   return {
     /** On the Food tab, next to the search. */
     foodTop: () => `<button class="btn line full mn-btn" data-a="mnopen">${I('image', 18)}Menu or order: what fits today?</button>`,

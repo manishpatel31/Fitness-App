@@ -2,7 +2,7 @@
 // In a browser that object does not exist, and this file only offers the download.
 import * as M from './measure.js';
 /** Change this together with Halfstep.apk. test/unit.test.mjs checks that it matches android/app/build.gradle.kts. */
-export const APK = { v: '1.4.0', date: '30 Dec 2026', file: 'Halfstep.apk' };
+export const APK = { v: '1.5.0', date: '2 Jan 2027', file: 'Halfstep.apk' };
 export const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
 /** Only days whose number really changed, so an unchanged day never causes a write. */
 export const changed = (records, days) => (records || []).filter(r => r && r.type === 'steps' && +r.value > 0 && Math.round(+r.value) !== (((days[r.date] || {}).steps || {}).healthconnect || {}).v);
@@ -40,7 +40,10 @@ export default H => {
   function plan() {
     if (!app || !prof()) return; const d = P.today(), x = S.days[d], after = H.habit && H.habit.cur() && H.habit.cur().when === 'dinner' ? H.habit.cur() : null, paused = P.holdOn(d);
     const list = paused ? [] : Object.keys(M.REMIND).map(id => M.reminder(S.main.reminders, id)).filter(r => r.on).map(r => ({ id: r.id, time: r.time, days: r.days, title: M.REMIND[r.id].title, text: r.id === 'dinner' && after ? `One tap if it was a usual meal. Then your lamp: ${H.habit.does(after)}.` : M.REMIND[r.id].text })), offers = H.rings.flatMap(f => f() || []);
-    const j = JSON.stringify({ list: [...list, ...M.oneRing(list, offers)], day: d, done: [P.foodOf(x, 'd').length ? 'dinner' : '', P.didWorkout(x) ? 'work' : '', ...offers.filter(o => o.done).map(o => o.id)].filter(Boolean) }); if (j !== sent) { sent = j; app.reminders(j); }
+    const one = M.oneRing(list, offers), done = [P.foodOf(x, 'd').length ? 'dinner' : '', P.didWorkout(x) ? 'work' : '', ...offers.filter(o => o.done).map(o => o.id)].filter(Boolean), acts = r => { const a = H.acts && H.acts(r.id); return a ? { ...r, acts: a } : r; };
+    // the postman rings only on days without another ring of this kind, unless he was asked to come every day
+    const post = app.inbox && H.post && !paused ? H.post(day => one.some(r => r.days.includes(P.toDate(day).getDay()) && !(day === d && done.includes(r.id)))) : null;
+    const j = JSON.stringify({ list: [...list, ...one].map(acts), day: d, done, ...(post && post.length ? { post } : {}) }); if (j !== sent) { sent = j; app.reminders(j); }
   }
 
   /** Android's back button: closes what is open, then goes to Today, then leaves the app. */
@@ -66,7 +69,7 @@ export default H => {
   const phone = {}; async function ask() { if (app && app.check) try { const n = await app.check(), was = phone.w + phone.bg; phone.w = n.widgets; phone.bg = n.bg; if (phone.w + phone.bg !== was) quietDraw(); } catch (e) {} }
   const widgetRow = () => !app || phone.w === undefined ? '' : `<hr class="hr">${phone.w ? `<div class="row"><span class="ic s">${I('home', 19)}</span><div class="col grow"><b>Home-screen widget is on</b><span class="soft sm">${phone.bg === 'on' ? 'Its steps update by themselves, about every half hour.' : phone.bg === 'ask' && st.state === 'on' ? 'Its steps change only when you open Halfstep.' : 'It shows calories left, water and steps.'}</span></div></div>${phone.bg === 'ask' && st.state === 'on' ? '<button class="btn line" data-a="anback">Let it count steps when closed</button>' : ''}` : `<div class="row"><span class="ic s">${I('home', 19)}</span><div class="col grow"><b>Home-screen widget</b><span class="soft sm">Calories left, steps, and a one-tap glass of water.</span></div></div><button class="btn line" data-a="anplace">Add the widget</button>`}`;
 
-  function open(id) { if (!prof() || ui.ob) return; close(); ui.date = P.today(); if (id === 'food') { ui.tab = 'food'; ui.slot = null; render(); } else if (id === 'today') { ui.tab = 'today'; ui.slot = null; render(); } else if (id === 'dinner') A.food({ dataset: { v: 'd' } }); else if (id === 'work') { ui.tab = H.door && H.door.which(S.days[P.today()] || {}) === 'e' ? 'today' : 'work'; ui.slot = null; render(); } else { ui.tab = 'today'; ui.slot = null; render(); scrollTo(0, 0); } }
+  function open(id) { if (!prof() || ui.ob) return; close(); ui.date = P.today(); if (id === 'food') { ui.tab = 'food'; ui.slot = null; render(); } else if (id === 'today') { ui.tab = 'today'; ui.slot = null; render(); } else if (id === 'post') { ui.tab = 'today'; ui.slot = null; render(); if (H.postOpen) H.postOpen(); } else if (id === 'dinner') A.food({ dataset: { v: 'd' } }); else if (id === 'work') { ui.tab = H.door && H.door.which(S.days[P.today()] || {}) === 'e' ? 'today' : 'work'; ui.slot = null; render(); } else { ui.tab = 'today'; ui.slot = null; render(); scrollTo(0, 0); } }
 
   if (app) {
     H.store.onChange(why => { if (why === 'wipe') { sent = ''; app.reminders('{"list":[],"done":[]}'); shown = ''; if (app.widget) app.widget('{"clear":true}'); } setTimeout(() => { plan(); if (!drinking) snap(); if (!st.state) pull(); }, 300); });

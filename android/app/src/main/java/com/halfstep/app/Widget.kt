@@ -55,7 +55,7 @@ object Today {
 
     data class View(val known: Boolean, val hide: Boolean, val target: Int, val ate: Int, val water: Int, val waterGoal: Int, val steps: Int, val stepGoal: Int)
 
-    fun view(c: Context) = view(json(c, "today"), json(c, "glasses"), json(c, "walked"), day())
+    fun view(c: Context) = view(json(c, "today"), json(c, "glasses"), json(c, "walked"), day()).let { it.copy(ate = it.ate + Inbox.kcal(c, day())) }
     fun view(t: JSONObject, g: JSONObject, w: JSONObject, day: String): View {
         val same = t.optString("day") == day   // a new day starts empty, with the same goals
         fun now(k: String) = if (same) t.optInt(k) else 0
@@ -70,10 +70,7 @@ class Widget : AppWidgetProvider() {
         draw(c)
         val wait = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
-            try { withTimeoutOrNull(8000) {
-                val s = Steps(c); if (s.backgroundState() == "on" && s.state() == "on") { val d = Today.day(); val a = s.read(2)
-                    (0 until a.length()).map { a.getJSONObject(it) }.firstOrNull { it.optString("date") == d }?.let { Today.steps(c, d, it.optInt("value")); draw(c) } }
-            } } catch (e: Exception) { } finally { wait.finish() }
+            try { withTimeoutOrNull(8000) { Steps(c).today()?.let { (d, n) -> Today.steps(c, d, n); draw(c); Post.look(c, d, n) } } } catch (e: Exception) { } finally { wait.finish() }
         }
     }
 

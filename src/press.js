@@ -4,7 +4,7 @@ const TONE = { a: '#4C9BE8', b: '#E4578F', c: '#8A62E0', d: '#EF8A2B', e: '#2FA3
 const env = (s, how) => `<svg viewBox="0 0 56 48" width="56" height="48" aria-hidden="true">${how === 'open' ? `<path d="M6 20L28 4l22 16v22a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="${TONE[s]}"/><rect x="12" y="10" width="32" height="26" rx="2" fill="#fff"/><path d="M17 17h22M17 22h22M17 27h13" stroke="#B9C2CC" stroke-width="2.200" stroke-linecap="round"/><path d="M6 21l22 15 22-15v21a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="${TONE[s]}"/><path d="M6 21l22 15 22-15v21a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="#fff" opacity=".18"/>`
   : `<rect x="4" y="9" width="48" height="34" rx="4" fill="${TONE[s]}"/><path d="M4 39l17-14M52 39L35 25" stroke="#fff" stroke-width="2" opacity=".5"/><path d="M4 13a4 4 0 0 1 4-4h40a4 4 0 0 1 4 4L30 28a3 3 0 0 1-4 0z" fill="${TONE[s]}"/><path d="M4 13a4 4 0 0 1 4-4h40a4 4 0 0 1 4 4L30 28a3 3 0 0 1-4 0z" fill="#fff" opacity=".28"/><circle cx="28" cy="27" r="7.500" fill="${how === 'new' ? '#FFD84D' : '#fff'}"/>${MARK[s] ? `<text x="28" y="${s === 'b' ? 35 : 31}" text-anchor="middle" font-size="${s === 'b' ? 17 : 11}" font-weight="700" fill="#2A2140">${MARK[s]}</text>` : '<path d="M24 24.500q2-1 4 .4 2-1.400 4-.4v5q-2-1-4 .4-2-1.400-4-.4z" fill="#2A2140"/>'}`}</svg>`;
 export default H => {
-  const { P, S, I, $, esc, n0, ls, ui, prof, goals, noK, target, isToday, niceDate, sheet, head, store, toast, dark } = H;
+  const { P, S, I, $, esc, n0, ls, ui, prof, goals, noK, target, isToday, niceDate, sheet, head, store, toast, dark, DEL } = H, A = H.A, app = window.HalfstepApp || null;
   const news = () => S.main.news || {}, all = () => got(S.days, P.today()), waiting = () => all().filter(x => !x.open && x.d >= (news().clear || '')), steps = d => P.stepsOf(d).v, sunday = () => issues(P.today(), news().from)[0];
   const lightOk = () => { const t = target(); return !noK() && (t.mode === 'lose' || t.why === 'goal') && !P.tooFast(S.days, P.today()); }, make = sun => paper(sun, S.days, S.main, { from: news().from, goal: goals().steps, cm: prof().cm, noK: noK(), weight: lightOk() }), readPaper = sun => !!(S.main.seen || {})['pp_' + sun];
   const day = d => d === P.today() ? 'Today' : d === P.addDays(P.today(), -1) ? 'Yesterday' : niceDate(d), text = x => x.split('\n').map(p => `<p>${esc(p)}</p>`).join('');
@@ -35,7 +35,7 @@ export default H => {
     const from = news().from, papers = issues(P.today(), from), l = all().filter(x => x.open).reverse(), off = news().off || {}, books = tales(S.main).map(t => [t, l.filter(x => x.id.startsWith(t.id + '.')).length]).filter(x => x[1]), row = (a, v, b, c) => `<button class="item news-row" data-a="${a}" data-v="${v}"><span class="col grow"><b>${b}</b><span class="soft sm">${c}</span></span>${I('next', 18)}</button>`;
     sheet(`${head('The Halfstep Times', 'Everything your steps have brought')}<h3>Sunday papers</h3>${papers.length ? papers.slice(0, 12).map(s => { const p = make(s); return row('paper', s, esc(p.head), `No. ${p.no}, ${niceDate(s)}`); }).join('') : `<div class="soft">${from ? `The first one comes on ${niceDate(firstIssue(from), true)}.` : 'The first one comes after your first steps.'}</div>`}
     ${books.length ? `<h3>Stories</h3>${books.map(([t, n]) => row('talebook', t.id, esc(t.n), `${esc(t.g)}, ${n} of ${t.c.length} chapters`)).join('')}` : ''}
-    <h3>What should come?</h3><div class="row" style="flex-wrap:wrap;gap:8px">${Object.entries(KINDS).map(([k, n]) => `<button class="chip" data-a="newskind" data-v="${k}" aria-pressed="${!off[k]}">${n}</button>`).join('')}</div><div class="soft sm">Switched off means fewer of those from now on. What you have stays.</div>
+    <h3>What should come?</h3><div class="row" style="flex-wrap:wrap;gap:8px">${Object.entries(KINDS).map(([k, n]) => `<button class="chip" data-a="newskind" data-v="${k}" aria-pressed="${!off[k]}">${n}</button>`).join('')}</div><div class="soft sm">Switched off means fewer of those from now on. What you have stays.</div>${app && app.inbox ? `<div class="row"><div class="col grow"><b>The postman rings</b><span class="soft sm">${{ 0: 'Off', 1: 'Every day, when your steps open something' }[news().ring] || 'Only on days without another ring'}</span></div><button class="txt" data-a="newsring">Change</button></div>` : ''}
     ${(o => o.length ? `<h3>In the drawer</h3><div class="soft sm">Closed envelopes from before your last break. Nothing waits for you, they are just there.</div>${o.slice(-20).reverse().map(x => { const p = piece(x.id, S.main); return p ? row('newsopen', x.d + '.' + x.s, esc(p.sub), `Not opened yet, ${day(x.d)}`) : ''; }).join('')}` : '')(all().filter(x => !x.open && x.d < (news().clear || '')))}
     ${l.length ? `<h3>Opened</h3>${l.filter(x => !(piece(x.id, S.main) || {}).tale).slice(0, SHOW).map(x => { const p = piece(x.id, S.main); return p ? row('newsopen', x.d + '.' + x.s, `${esc(p.x.slice(0, 64).replace(/[\s,.:]+\S*$/, ''))}…`, `${esc(p.sub)}, ${day(x.d)}`) : ''; }).join('')}` : ''}`);
   }
@@ -125,6 +125,24 @@ export default H => {
     const need = low(S.main, new Set(all().map(x => x.id))), off = news().off || {}, kinds = ['t', 'k'].filter(k => need[k] && !off[k]); if (!kinds.length) return; busy = true; ls.set('news.try', P.today());
     try { for (const k of kinds) { const r = await ask(cfg, { ...newsPrompt(k, S.main), msgs: [{ role: 'user', text: newsPrompt(k, S.main).msg }], json: true, check: t => !!readNews(k, t, S.main) }, { save: c => { const n = readCfg(ls.get('ai')); ls.set('ai', JSON.stringify({ ...c, keys: n.keys, share: n.share, morning: n.morning })); } }), v = readNews(k, r.text, S.main); if (v && prof()) await store.main({ [`news.${k === 't' ? 'tales' : 'more'}.x${Date.now().toString(36)}`]: v }); } } catch (e) {} busy = false;
   }
+  /**
+   * The postman: what steps will open on the next days, for a phone that counts while Halfstep is closed: [{ day, at, title, text }].
+   * busy(day): another ring is planned. news.ring: 1 = every day, 0 = never.
+   */
+  H.post = busy => {
+    const r = news().ring, g = goals().steps, b = info(news().book), out = []; if (r === 0 || !prof()) return out;
+    for (let i = 0; i < 4; i++) {
+      const d = P.addDays(P.today(), i), n = (S.days[d] || {}).news || {}; if (r !== 1 && busy(d)) continue; if (!b) { if (!n.c) out.push({ day: d, at: slots(g)[2][1], title: 'The postman was here', text: 'Your steps opened a new story.' }); continue; }
+      if (n.n) continue; const l = chapters(S.days, b.id), k = l.length ? Math.max(...l.map(x => x.i)) + 1 : 0; if (k >= total(b.id)) continue;
+      out.push({ day: d, at: novelAt(g), title: i ? 'Your next chapter is waiting' : `Chapter ${k + 1} is waiting`, text: `${b.n}. Your steps opened it.` });
+    }
+    return out;
+  };
+  /** He rang and was tapped: straight to what waits. The steps of the phone may need a moment to arrive. */
+  H.postOpen = async () => {
+    for (let i = 0; i < 10; i++) { tell(); const c = news().book && chapters(S.days, news().book).find(x => !x.open && x.d === P.today()), w = waiting(); if (c) return A.chapter({ dataset: { v: c.id } }); if (w.length && (!news().book || i > 5)) return A.newsopen({ dataset: { v: `${w[w.length - 1].d}.${w[w.length - 1].s}` } }); await new Promise(r => setTimeout(r, 400)); if ($('#sheet').open) return; }
+    const n = $('#news'); if (n) n.scrollIntoView({ block: 'center' });
+  };
   /** One line for the short Today. Something new waits: then the card is open in the evening. */
   const todayLines = d => { const v = steps(d), w = waiting().length, sun = sunday(), sp = sun && !readPaper(sun), next = ahead(v, goals().steps); return { news: { n: w + (sp ? 1 : 0), img: env('c', w ? 'new' : 'open'), t: sp ? 'Your Sunday paper is here' : w ? `${w} new ${w === 1 ? 'envelope' : 'envelopes'}` : 'The Halfstep Times', s: w || sp ? 'Tips, gossip and a story' : next ? `${next.name} in ${n0(next.left)} steps` : 'All five opened today', ready: !w && !sp && !next } }; };
   return { todayLines, newsCard, tell, actions: {
@@ -133,6 +151,7 @@ export default H => {
     async bookdrop(b) { const id = b.dataset.v, f = { [`news.mine.${id}`]: H.DEL }; if (news().book === id) f['news.book'] = H.DEL; await dropOwn(id).catch(() => {}); await store.main(f); toast('Book removed'); books(); },
     newsopen(b) { const [d, s] = b.dataset.v.split('.'); open(d, s); }, answer(b) { b.remove(); $('#news-a').hidden = false; }, talebook(b) { book(b.dataset.v); }, newsall: list, paper(b) { showPaper(b.dataset.v); },
     caseguess(b) { const s = b.dataset.v, c = $('#case'); store.main({ ['seen.case_' + s]: b.dataset.id }); c.innerHTML = caseHtml(s); c.classList.add('told'); c.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }); },
+    async newsring() { const r = news().ring, n = r === 1 ? 0 : r === 0 ? null : 1; await store.main({ 'news.ring': n === null ? DEL : n }); if (n === 1) { const c = app.check ? await app.check() : {}; if (c.bg === 'ask') await app.background(); } list(); toast(n === 1 ? 'The postman rings every day' : n === 0 ? 'The postman is quiet now' : 'The postman rings on quiet days only'); },
     newskind(b) { const k = b.dataset.v, off = news().off || {}, on = Object.keys(KINDS).filter(x => !off[x]); if (!off[k] && on.length === 1) return toast('One kind has to stay on'); store.main({ ['news.off.' + k]: off[k] ? 0 : 1 }); b.setAttribute('aria-pressed', String(!!off[k])); },
     async paperpic(b) { b.disabled = true; try { const f = await picture(b.dataset.v); if (!f) throw 0; H.download(`halfstep-times-${b.dataset.v}.png`, f, 'image/png'); if (!window.HalfstepApp) toast('Picture saved'); } catch (e) { toast('The picture could not be made. Please try again.'); } b.disabled = false; } } };
 };

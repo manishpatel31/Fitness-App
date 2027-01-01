@@ -34,6 +34,11 @@ In the app: **Settings**, AI coach. Add at least one free key from Gemini, Groq 
 - **Scale reports**: share the body report picture from the Dr Trust app to **Halfstep** in the share menu. The phone reads it itself (ML Kit, inside the app, no internet needed).
 - **Lab reports**: share the PDF or a photo of it to **Halfstep** in the same way. A PDF that is only a photo of a page is read by the phone too.
 - **Menus and food orders**: share a screenshot from a food app, or a photo of a printed menu in English, the same way. Halfstep finds the dishes and tells what fits today.
+- **Buttons on the reminders** (1.5.0): log a usual dinner, a short workout, the small habit or "going to bed now" from the notification, with the app closed.
+- **Kitchen alarm** (1.5.0): see *The kitchen alarm* below.
+- **The postman** (1.5.0): one ring when counted steps have opened the next chapter or story. Only on days without another ring, unless it is asked for every day (**The Halfstep Times**, at the bottom of its page). It needs steps to be counted while the app is closed.
+- **Words from other apps and several pictures at once** (1.5.0): share a text, and it lands in the plus. Share up to eight screenshots, and they are read as one long page.
+- **A microphone** in the plus (1.5.0), using the voice typing of the phone.
 - The phone's own Google sign-in, files saved to Downloads, voice, and the back button.
 
 It shows the live website, so new versions of Halfstep arrive by themselves. A new APK is only needed when something in `android/` changes.
@@ -54,6 +59,16 @@ HALFSTEP_KEY=/path/to/key.properties gradle assembleRelease
 Copy `app/build/outputs/apk/release/app-release.apk` to `Halfstep.apk`. It needs JDK 17 or newer, the Android SDK (platform 36) and Gradle 8.14.
 
 **The signing key is not in this repository, because the repository is public.** Keep it private and never lose it: Android only accepts an update signed with the same key, and Google sign-in is tied to it.
+
+### The kitchen alarm
+It rings until one chosen packet in the kitchen is scanned (`src/wake.js`, `Wake.kt`). It is in **Settings, Evening and morning**.
+- Only the **Good night** tap sets it: for the hour of the plan, or seven and a half hours after the tap, whichever is later. One tap chooses the early hour anyway.
+- It uses the alarm clock of Android (`setAlarmClock`) and the alarm loudness, also on silent. It starts soft and is full after a minute, rings 15 minutes, rests 5, three times in all. One snooze of 5 minutes.
+- Three sums stop it after ten minutes, or at once when the scanner does not open within eight seconds or the phone was not unlocked since a restart. So it can always be stopped.
+- While it rings, switching it off in the app does not stop it. After a restart in the night it is set again, before the first unlock.
+- Until it has rung 14 times, the app asks to keep the phone's own alarm as well. **Try it** rings in 15 seconds, shows the sums after 20 more, and leaves tonight's alarm as it is.
+
+**How taps travel:** a button on a notification writes one entry into the phone (`Inbox.kt`). The page fetches the entries, saves each into its own day, and only then tells the phone to forget them. Every entry has a fixed id, so nothing is saved twice. What an entry means is known only to `src/phone.js`.
 
 ## Packets and barcodes
 A scan looks in your own dishes first, then in [Open Food Facts](https://world.openfoodfacts.org) (free, Open Database License). Only the barcode is sent. Volunteers type those numbers in, so the app compares them with the protein, carbs and fat, uses the higher one when they disagree, and adds the usual 10%. A packet that is not there goes into the food notebook. **Copy prompt** asks any AI about it, and pasting the answer links it to the barcode, so the next scan knows it.
@@ -180,4 +195,4 @@ Under **Body, Lab reports**. No fixed format: any blood or urine report in Engli
 ```bash
 npm install && npm run build && npm test
 ```
-Browser tests: `node test/look.browser.cjs`, `test/play.browser.cjs`, `test/coach.browser.cjs`, `test/progress.browser.cjs`, `test/workouts.browser.cjs`, `test/flow.browser.cjs`, `test/road.browser.cjs`, `test/news.browser.cjs`, `test/body.browser.cjs`, `test/five.browser.cjs`, `test/safe.browser.cjs`, `test/habit.browser.cjs`, `test/sleep.browser.cjs`, `test/smart.browser.cjs`, `test/story.browser.cjs` (groups `1`, `2`, `3`) and `test/android.browser.cjs` need only Playwright. Most of them set `today.full` to test the full cards; the short Today is tested in `five`. `node test/browser.test.cjs` also needs the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).
+Browser tests: `node test/look.browser.cjs`, `test/play.browser.cjs`, `test/coach.browser.cjs`, `test/progress.browser.cjs`, `test/workouts.browser.cjs`, `test/flow.browser.cjs`, `test/road.browser.cjs`, `test/news.browser.cjs`, `test/body.browser.cjs`, `test/five.browser.cjs`, `test/safe.browser.cjs`, `test/habit.browser.cjs`, `test/sleep.browser.cjs`, `test/smart.browser.cjs`, `test/story.browser.cjs` (groups `1`, `2`, `3`), `test/valley.browser.cjs`, `test/phone.browser.cjs` (groups `1`, `2`, `3`) and `test/android.browser.cjs` need only Playwright. Most of them set `today.full` to test the full cards; the short Today is tested in `five`. `node test/browser.test.cjs` also needs the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).

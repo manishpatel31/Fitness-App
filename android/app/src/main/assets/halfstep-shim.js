@@ -31,6 +31,12 @@
       var out = new Uint8Array(size), at = 0;
       return new Promise(function (ok) { (function next() { ask('pdfPart', { at: at }).then(function (m) { if (!m.data) return ok(at === size ? out : null); var s = atob(m.data); for (var i = 0; i < s.length; i++) out[at + i] = s.charCodeAt(i); at += s.length; next(); }); })(); });
     },
+    // what was tapped on notifications: [{ id, day, t, data }], kept until inboxDone. 'inbox' tells the open page about a new one
+    inbox: function () { return ask('inbox').then(function (m) { return m.list || []; }); }, inboxDone: function (ids) { send('inboxDone', { ids: ids }); },
+    listen: function (hint) { return ask('listen', { hint: hint, lang: 'en-IN' }); },   // { text }, { cancel } or { error }
+    // the kitchen alarm. plan: { on, up, min, code, what }. state: { at, log, exact, full, notify, volume }
+    wakePlan: function (json) { return ask('wakePlan', { json: json }); }, wakeState: function () { return ask('wakeState'); }, wakeNight: function () { return ask('wakeNight').then(function (m) { return +m.at || 0; }); },
+    wakeOff: function () { return ask('wakeOff').then(function (m) { return !m.rings; }); }, wakeTest: function () { return ask('wakeTest').then(function (m) { return !!m.ok; }); }, wakeFull: function () { send('wakeFull'); },
     place: function () { return ask('place'); }, background: function () { return ask('background'); },
     check: function () { return ask('check'); }, testRing: function () { return ask('testRing'); }, battery: function () { send('battery'); }, autostart: function () { send('autostart'); },
     signIn: function () { return ask('signIn').then(function (m) { if (m.idToken) return m.idToken; throw new Error(m.error || 'Sign-in did not finish.'); }); },

@@ -3,7 +3,7 @@ import { mins, hhmm, plan, tonight, night, nights, ringAt, said, IN_BED } from '
 export default H => {
   const { P, S, store, DEL, I, $, esc, n0, ui, ls, uid, isToday, noK, sheet, head, close, toast, feel, goals, usuals, sumK, SLOT, niceDate, A } = H, app = window.HalfstepApp || null;
   const sl = () => S.main.sleep || {}, on = () => !!(sl().on && sl().bed && sl().up), now = () => P.today(), holds = () => S.main.holds || null, slp = d => ((S.days[d] || {}).slp || {}), hm = () => { const d = new Date(); return mins(String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')); };
-  const t = m => clock(hhmm(m)), dur = m => `${Math.floor(m / 60)} h${m % 60 ? ` ${Math.round(m % 60)} min` : ''}`, today0 = () => plan(sl(), S.days, now(), holds()), next = () => tonight(sl(), S.days, now(), holds());
+  const hhmm24 = ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }, t = m => clock(hhmm(m)), dur = m => `${Math.floor(m / 60)} h${m % 60 ? ` ${Math.round(m % 60)} min` : ''}`, today0 = () => plan(sl(), S.days, now(), holds()), next = () => tonight(sl(), S.days, now(), holds());
   H.night = { on, next: () => on() ? next() : null, t };
 
   // ---------- on Today ----------
@@ -26,7 +26,7 @@ export default H => {
     return `<section class="card sl" id="sleep"><div class="row sp"><span class="eye">The first five minutes</span><span class="soft sm">${3 - left.length + 1} of 3</span></div><div class="row"><div class="col grow"><b class="sl-t">${f[1]}</b><span class="soft sm">${f[2]}</span></div><button class="btn" data-a="sl5" data-v="${f[0]}">Done</button></div><div class="soft sm">${esc(said(p))}</div></section>`;
   }
   function evening(d, x) {
-    const p = next(); if (x.in && !x.again) return `<section class="card sl" id="sleep"><div class="row">${MOON}<div class="col grow"><b>Good night was at ${t(night({ [P.addDays(d, 1)]: {}, [d]: S.days[d] }, P.addDays(d, 1)).bed)}</b><span class="soft sm">Alarm at ${t(p.up)}. Put the phone where you have to stand up for it.</span></div></div><button class="txt" data-a="slin" data-v="1">I go to bed only now</button></section>`;
+    const p = next(), K = H.wake ? H.wake.at() : 0; if (x.in && !x.again) return `<section class="card sl" id="sleep"><div class="row">${MOON}<div class="col grow"><b>Good night was at ${t(night({ [P.addDays(d, 1)]: {}, [d]: S.days[d] }, P.addDays(d, 1)).bed)}</b><span class="soft sm">${K ? `Kitchen alarm at ${H.wake.say(K)}. Good night.` : H.wake && H.wake.on() ? 'Your kitchen alarm is not set for this night.' : `Alarm at ${t(p.up)}. Put the phone where you have to stand up for it.`}</span></div></div>${K ? '<button class="txt" data-a="wkopen">Change the alarm</button>' : H.wake && H.wake.on() ? '<button class="btn line" data-a="wkset">Set it now</button>' : ''}<button class="txt" data-a="slin" data-v="1">I go to bed only now</button></section>`;
     return `<section class="card sl" id="sleep"><div class="row">${MOON}<div class="col grow"><b>Bed at ${t(p.bed)}</b><span class="soft sm">${p.moved === P.addDays(d, 1) ? `New tonight: 15 minutes earlier. Alarm to ${t(p.up)}.` : `Alarm at ${t(p.up)}`}</span></div><button class="btn" data-a="slclose">Close the day</button></div></section>`;
   }
 
@@ -37,12 +37,13 @@ export default H => {
     sheet(`${head('Close the day', niceDate(d, true))}<div class="dusk${still ? ' still' : ''}" aria-hidden="true"><i class="d-sun"></i><i class="d-moon"></i><b></b></div>
     ${guess ? `<h3>Not logged</h3><div class="soft sm">Tap what was about right. It is kept as a guess. If you did not have it, leave it.</div>${guess}` : `<div class="row">${I('check', 20)}<span>All three meals are logged.</span></div>`}
     ${h && !lit ? `<div class="row"><span class="grow">${esc(H.habit.sentence(h))}</span><button class="btn line" data-a="sldid">Did it</button></div>` : ''}
-    <h3>For the morning</h3><div class="soft">Put a glass of water next to the bed${p ? `, set the alarm to <b>${t(p.up)}</b>,` : ''} and leave the phone at the other end of the room.</div>
+    <h3>For the morning</h3><div class="soft">${H.wake && H.wake.on() && p ? `Good night sets the kitchen alarm to <b>${t(p.up)}</b>. Put a glass of water next to the bed.` : `Put a glass of water next to the bed${p ? `, set the alarm to <b>${t(p.up)}</b>,` : ''} and leave the phone at the other end of the room.`}</div>
     <button class="btn big" data-a="slin">Good night</button>${!on() ? '<button class="txt" data-a="slopen">I want earlier mornings</button>' : ''}`);
   }
-  function bye() {
-    const d = now(), p = on() ? next() : null, x = S.days[d] || {}, bed = hm(), len = p ? p.up - bed : 0;
-    sheet(`${head('Good night', `Your painting of ${niceDate(d, true)}`)}<div class="paint">${painting(d, sum(d))}</div><div class="soft sm">${paintingText(sum(d))}</div>${p ? `<div><b>Alarm at ${t(p.up)}.</b> <span class="soft">${len >= IN_BED ? `That is ${dur(len)} in bed.` : len > 0 ? `That is only ${dur(len)}. Get up at the same time anyway, tomorrow night will be longer.` : ''}</span></div>` : ''}<button class="btn big" data-a="close">Phone away</button>`);
+  /** at: when the kitchen alarm rings, if it is set. */
+  function bye(at) {
+    const d = now(), p = on() ? next() : null, bed = hm(), K = at ? H.wake.say(at) : '', late = at && p ? mins(hhmm24(at)) - p.up : 0, len = p ? p.up - bed : 0;
+    sheet(`${head('Good night', `Your painting of ${niceDate(d, true)}`)}<div class="paint">${painting(d, sum(d))}</div><div class="soft sm">${paintingText(sum(d))}</div>${at ? `<div><b>Kitchen alarm at ${K}.</b> <span class="soft">${late > 1 ? `Planned was ${t(p.up)}, but seven and a half hours in bed come first.` : `It stops at ${esc(S.main.sleep.wake.what)}.`}</span></div>${late > 1 ? `<button class="btn line" data-a="wkearly">I must get up at ${t(p.up)}</button>` : ''}` : p ? `<div><b>Alarm at ${t(p.up)}.</b> <span class="soft">${len >= IN_BED ? `That is ${dur(len)} in bed.` : len > 0 ? `That is only ${dur(len)}. Get up at the same time anyway, tomorrow night will be longer.` : ''}</span></div>` : ''}<button class="btn big" data-a="close">Phone away</button>`);
   }
   /** What the day gives to its painting. */
   const sum = d => { const x = S.days[d] || {}; return { water: x.water || 0, meals: ['b', 'l', 'd'].filter(m => P.foodOf(x, m).length).length, steps: P.stepsOf(x).v, goal: goals().steps, lamp: P.vals(x.hab).some(Boolean), move: P.didWorkout(x) }; };
@@ -55,7 +56,7 @@ export default H => {
     ${done.length ? `<svg class="sl-g" viewBox="0 0 ${ns.length * 24} 158" role="img" aria-label="Your nights: ${done.length} mornings, ${done.filter(n => n.up - n.pu <= 15).length} on time">${ns.map((n, i) => { const cx = i * 24 + 12; return `<path d="M${cx - 9} ${y(n.pu)}h18" stroke="var(--go)" stroke-width="2.500" stroke-linecap="round"/>${n.up != null ? `<rect x="${cx - 6}" y="${y(n.bed ?? n.pb)}" width="12" height="${Math.max(6, y(n.up) - y(n.bed ?? n.pb)).toFixed(1)}" rx="5" fill="${n.bed == null ? 'none' : '#7C6BE0'}"${n.bed == null ? ' stroke="#7C6BE0" stroke-width="1.500" stroke-dasharray="3 3"' : ''}/>` : ''}<text x="${cx}" y="153" text-anchor="middle">${P.toDate(n.d).getDate()}</text>`; }).join('')}</svg><div class="soft sm">Each bar is one night, from bed at the top to getting up. The line is the plan.</div>` : '<div class="soft sm">Your nights appear here, from tomorrow on.</div>'}
     ${closed.length ? `<h3>Your paintings</h3><div class="paints">${closed.map(d => `<div><div class="paint">${painting(d, sum(d))}</div><span class="soft sm">${niceDate(d)}</span></div>`).join('')}</div>` : ''}
     ${app ? `<div class="row"><div class="col grow"><b>Ring before bed</b><span class="soft sm">At ${clock(ringAt(p.bed))}. Quiet when the day is closed.</span></div><button class="rm-sw" role="switch" aria-checked="${s.ring !== 0}" aria-label="Ring before bed" data-a="slring"><i></i></button></div>` : ''}
-    <button class="btn line" data-a="slset">Change the times</button><button class="txt" data-a="sloff">Switch this off</button><div class="note">${I('shield')}<div>Loud snoring with pauses in the breath, or sleepy all day after a full night? That is a reason to see a doctor, not a question of will.</div></div>`);
+    ${H.wake ? H.wake.row() : ''}<button class="btn line" data-a="slset">Change the times</button><button class="txt" data-a="sloff">Switch this off</button><div class="note">${I('shield')}<div>Loud snoring with pauses in the breath, or sleepy all day after a full night? That is a reason to see a doctor, not a question of will.</div></div>`);
   }
   function setup() {
     const s = sl();
@@ -69,7 +70,7 @@ export default H => {
   }
   function settings() {
     const p = on() ? next() : null;
-    return `<section class="card" id="sl-card"><h2>Evening and morning</h2><div><button class="ln-b bk-row" data-a="slopen"><span class="ic s">${I('rise', 19)}</span><span class="col grow"><b>Earlier mornings</b><span class="soft sm">${p ? `Bed ${t(p.bed)}, alarm ${t(p.up)}` : 'Off. 15 minutes at a time'}</span></span>${I('next', 18)}</button><button class="ln-b bk-row" data-a="slclose"><span class="ic s">${I('moon', 19)}</span><span class="col grow"><b>Close the day</b><span class="soft sm">Fill the gaps, see your painting</span></span>${I('next', 18)}</button></div></section>`;
+    return `<section class="card" id="sl-card"><h2>Evening and morning</h2><div><button class="ln-b bk-row" data-a="slopen"><span class="ic s">${I('rise', 19)}</span><span class="col grow"><b>Earlier mornings</b><span class="soft sm">${p ? `Bed ${t(p.bed)}, alarm ${t(p.up)}` : 'Off. 15 minutes at a time'}</span></span>${I('next', 18)}</button>${H.wake ? H.wake.row() : ''}<button class="ln-b bk-row" data-a="slclose"><span class="ic s">${I('moon', 19)}</span><span class="col grow"><b>Close the day</b><span class="soft sm">Fill the gaps, see your painting</span></span>${I('next', 18)}</button></div></section>`;
   }
   if (H.rings) H.rings.push(() => { if (!on() || sl().ring === 0 || P.holdOn(now())) return []; const p = next(); return [{ id: 'bed', pri: 5, time: ringAt(p.bed), days: [0, 1, 2, 3, 4, 5, 6], title: 'Close the day', text: `Bed at ${t(p.bed)}. One minute, then the phone goes away.`, done: !!slp(now()).in }]; });
 
@@ -82,7 +83,7 @@ export default H => {
       async sl5(b) { const k = b.dataset.v, d = now(), g = k === 'glass' && !H.waterByDoctor() ? { water: Math.min(60, ((S.days[d] || {}).water || 0) + 1) } : {}; await store.day(d, { ['slp.' + k]: 1, ...g }); feel(k === 'glass' ? 'water' : 'add'); if (k === 'light') toast('That was the hardest part of the day'); },
       async slguess(b) { const m = b.dataset.v, u = usuals(m, 9).find(x => x.id === b.dataset.id); if (!u) return; const f = {}; for (const i of u.items) f['food.' + uid('f')] = { m, n: i.n, u: i.u, q: i.q, k: i.k, p: i.p, fid: i.id, t: Date.now(), src: 'list', guess: 1 }; await store.day(now(), f); feel('add'); closing(1); },
       async sldid() { await A.hbdo({ dataset: { v: 'full' } }); closing(1); },
-      async slin(b) { const d = now(); await store.day(d, { 'slp.in': Date.now() }); feel('win'); if (H.onNight) H.onNight(on() ? next() : null); if (b.dataset.v) return toast('Good night'); bye(); },
+      async slin(b) { const d = now(); await store.day(d, { 'slp.in': Date.now() }); feel('win'); const at = H.wake && on() ? await H.wake.night() : 0; if (at) H.render(true); if (b.dataset.v) { return toast(at ? `Good night. Kitchen alarm at ${H.wake.say(at)}` : 'Good night'); } bye(at); },
     },
   };
 };

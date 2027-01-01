@@ -1,7 +1,7 @@
 // The Body tab: reports from a smart scale. They arrive from the share menu of the phone (Android app), from a picture chosen in the app, or typed by hand.
 // The reading and the thinking are in body.js, the texts in body-data.js. With an eating disorder history the whole tab is left out.
 import { VALUES, GROUPS, byKey, show, readReport, mend, hint, whenOf, reports, series, ends, verdict, zones, zoneOf, lines, kgAtFat, diary, insights } from './body.js';
-import { INFO, HOWTO } from './body-data.js'; import chartsFor from './charts.js'; import { beat, bodyFill } from './scene.js'; import { calm } from './flow.js';
+import { INFO, HOWTO } from './body-data.js'; import chartsFor from './charts.js'; import { beat, bodyFill } from './scene.js'; import { calm } from './flow.js'; import { stack } from './phone.js';
 
 export default H => {
   const { P, S, DEL, I, $, $$, esc, n0, n1, ui, prof, goals, noK, target, niceDate, save, toast, sheet, close, head, render } = H, app = window.HalfstepApp || null, C = chartsFor(H, 'body'), open = new Set();
@@ -99,10 +99,13 @@ export default H => {
   /** The tab has two parts: the scale, and lab reports (labs.js). Without calories only the lab part is there. */
   const onLab = () => noK() || ui.bdPart === 'lab' || (!ui.bdPart && !all().length && H.labs.any());
   let busy = false;
-  /** Picks up a report that the phone has read. */
+  /** Several pictures: one long page, or only the first when two of them are whole reports of their own. */
+  function several(l) { const own = l.filter(p => p.words && (o => num(o.v.kg) && o.found >= 4)(readReport({ ...p, my: { age: prof().age }, last: null }))); if (own.length > 1) { toast(`${own.length} reports. This is the first, please share the others one by one`); return own[0]; } return stack(l); }
+  /** Picks up what the phone has read: a report, a menu, or words. */
   async function pull() {
-    if (!canRead() || busy) return; busy = true; let r = null; try { r = await app.report(); } catch (e) {} busy = false; if (!r || (!r.words && !r.error && !r.pdf)) return;
+    if (!canRead() || busy) return; busy = true; let r = null; try { r = await app.report(); } catch (e) {} busy = false; if (!r || (!r.words && !r.error && !r.pdf && !r.text && !r.pages)) return; setTimeout(pull, 1200);   // another one may wait behind it
     if (!prof() || ui.ob) return toast('Finish the setup first, then share the picture again');
+    if (r.text) return H.heard(r.text); if (r.pages) r = several(r.pages);
     if (r.pdf || r.error === 'pdf') { const b = r.pdf && app.sharedPdf && await app.sharedPdf(r.pdf); return b ? H.labs.pdf(b) : sorry('The PDF could not be opened', 'Please share it again, or save it on the phone and choose it in Body, Lab reports.'); } if (H.labs.waits() && H.labs.photo(r)) return; if (r.error) return sorry('The picture could not be read', 'Please share it again, or choose it from your pictures.'); const list = all(), o = readReport({ ...r, my: { age: prof().age }, last: list.length ? list[list.length - 1].v : null }); const report = num(o.v.kg) && o.found >= 4;
     if (!report && H.labs.photo(r)) return;
     if (!report && o.found < 6 && H.menuFrom && H.menuFrom(r)) return; if (noK()) return toast('Body reports are turned off in your plan');   // not a report: a menu or an order?

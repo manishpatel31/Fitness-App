@@ -8,3 +8,5 @@
 .sl-g{width:100%;height:auto;max-height:230px}.sl-g text{font:500 9.500px var(--fb,sans-serif);fill:var(--soft)}
 .dusk.still::before,.dusk.still i{animation-duration:.01s;animation-delay:0s}
 @media (prefers-reduced-motion:reduce){.dusk::before,.d-sun,.d-moon{animation-duration:.01s;animation-delay:0s}}
+/* the kitchen alarm */
+.wk-pic{width:100%;height:auto;display:block;border-radius:22px;flex:none}.pq-m{margin-right:-8px;color:var(--go-text)}

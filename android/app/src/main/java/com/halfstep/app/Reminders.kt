@@ -20,6 +20,7 @@ import java.time.ZoneId
 /**
  * The dinner and workout reminders. The page sends its settings with every change:
  *   { list: [{ id, time: "21:00", days: [0..6, 0 = Sunday], title, text }], day: "2026-12-28", done: ["dinner"] }
+ * A reminder may carry "acts": [{ t: button, say: what was done, data: for the page, kcal, arm }], the buttons on its notification.
  * Each reminder has one alarm for its next time. When it rings, the following one is set.
  */
 object Reminders {
@@ -37,7 +38,7 @@ object Reminders {
         val keep = list(now).map { it.optString("id") }
         old.filter { it !in keep }.forEach { alarms(c).cancel(pending(c, it)) }
         now.optJSONArray("done")?.let { d -> (0 until d.length()).forEach { notes(c).cancel(noteId(d.optString(it))) } }   // logged: take the note away
-        schedule(c)
+        schedule(c); Post.schedule(c)
     }
 
     fun schedule(c: Context) {
@@ -63,7 +64,7 @@ object Reminders {
         val p = plan(c); val r = list(p).firstOrNull { it.optString("id") == id }
         val done = p.optJSONArray("done") ?: JSONArray()
         val logged = p.optString("day") == LocalDate.now().toString() && (0 until done.length()).any { done.optString(it) == id }
-        if (r != null && !logged) show(c, id, r.optString("title"), r.optString("text"))
+        if (r != null && !logged) show(c, id, r.optString("title"), r.optString("text"), r.optJSONArray("acts"))
         schedule(c)
     }
 
@@ -80,12 +81,22 @@ object Reminders {
         .put("exact", Build.VERSION.SDK_INT < 31 || alarms(c).canScheduleExactAlarms())
         .put("maker", Build.MANUFACTURER.lowercase()).put("testDue", prefs(c).getLong("testDue", 0)).put("testRang", prefs(c).getLong("testRang", 0))
 
-    private fun show(c: Context, id: String, title: String, text: String) {
-        channel(c)
+    fun show(c: Context, id: String, title: String, text: String, acts: JSONArray? = null) {
+        channel(c); prefs(c).edit().putLong("lastRing", System.currentTimeMillis()).apply()
         val open = PendingIntent.getActivity(c, noteId(id), Intent(c, WebActivity::class.java).setAction("open.$id").putExtra("open", id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_note).setColor(c.getColor(R.color.bar)).setContentTitle(title).setContentText(text)
-            .setStyle(Notification.BigTextStyle().bigText(text)).setContentIntent(open).setAutoCancel(true).build()
-        try { notes(c).notify(noteId(id), n) } catch (e: SecurityException) { }
+            .setStyle(Notification.BigTextStyle().bigText(text)).setContentIntent(open).setAutoCancel(true)
+        for (i in 0 until minOf(3, acts?.length() ?: 0)) acts!!.optJSONObject(i)?.let { a ->
+            val tap = Intent(c, ActReceiver::class.java).setAction("act.$id.$i").putExtra("rid", id).putExtra("data", a.optString("data")).putExtra("say", a.optString("say")).putExtra("kcal", a.optInt("kcal")).putExtra("arm", a.optBoolean("arm"))
+            n.addAction(Notification.Action.Builder(null, a.optString("t"), PendingIntent.getBroadcast(c, noteId(id) * 4 + i, tap, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).build())
+        }
+        try { notes(c).notify(noteId(id), n.build()) } catch (e: SecurityException) { }
+    }
+
+    /** In place of the note whose button was tapped: what was done, without a sound, for six seconds. */
+    fun said(c: Context, id: String, text: String) {
+        val open = PendingIntent.getActivity(c, noteId(id), Intent(c, WebActivity::class.java).setAction("open.today").putExtra("open", "today").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        try { notes(c).notify(noteId(id), Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_note).setColor(c.getColor(R.color.bar)).setContentTitle(text).setContentText("Tap to look at it").setContentIntent(open).setOnlyAlertOnce(true).setAutoCancel(true).setTimeoutAfter(6000).build()) } catch (e: SecurityException) { }
     }
 
     fun channel(c: Context) {
@@ -104,5 +115,5 @@ class ReminderReceiver : BroadcastReceiver() {
 
 /** Alarms are lost when the phone restarts or its clock changes, so they are set again. */
 class BootReceiver : BroadcastReceiver() {
-    override fun onReceive(c: Context, i: Intent) { Reminders.schedule(c) }
+    override fun onReceive(c: Context, i: Intent) { Reminders.schedule(c); Post.schedule(c) }
 }
