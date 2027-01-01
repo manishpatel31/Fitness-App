@@ -28,7 +28,7 @@ test('date range is wide, and silent without enough clear data', () => {
 });
 test('chart helpers', () => { const t = M.ticks(0, 2350); assert.equal(t[0], 0); assert.ok(t[t.length - 1] >= 2350 && t.length <= 7); assert.deepEqual(M.ticks(0, 0), [0]); assert.ok(M.ticks(82.3, 84.6).every(Number.isInteger)); assert.equal(M.runs([{ d: '2026-01-01' }, { d: '2026-01-09' }, { d: '2026-03-01' }], 14).length, 2); });
 
-const at = (h, m = 0, d = 28) => new Date(2026, 11, d, h, m), R = (id, o) => M.reminder({ [id]: { on: true, ...o } }, id);
+const at = (h, m = 0, d = 28) => new Date(2026, 11, d, h, m), R = (id, o) => M.reminder({ [id]: { on: true, ...(id === 'work' ? { time: '07:00' } : {}), ...o } }, id);
 test('reminders are off by default and bad saved values fall back', () => {
   assert.equal(M.reminder(undefined, 'dinner').on, false); const r = M.reminder({ dinner: { on: 'yes', time: '25:99', days: [] } }, 'dinner'); assert.equal(r.on, false); assert.equal(r.time, '21:00'); assert.equal(r.days.length, 7); assert.equal(M.goodTime('02:30'), false); assert.equal(M.clock('00:05'), '12:05 am'); assert.equal(M.clock('21:00'), '9:00 pm'); assert.equal(M.dayText([0, 5, 1]), 'Mon Fri Sun');
 });

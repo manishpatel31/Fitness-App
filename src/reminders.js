@@ -31,7 +31,7 @@ export default H => {
   }
   function editSheet(id) {
     const r = get(id), n = M.REMIND[id].n;
-    sheet(`${head(n + ' reminder', id === 'work' ? 'Pick days you can really keep. Three is plenty.' : 'About the time you finish eating works well.')}<label class="f">Time<input class="in" type="time" id="rm-time" value="${r.time}" min="03:00" max="23:59"></label><div class="col" style="gap:8px"><span class="soft sm b">Days</span><div class="rm-days" role="group" aria-label="Days">${DAYS.map(([d, t]) => `<button class="chip" data-a="rmday" data-v="${d}" aria-pressed="${r.days.includes(d)}">${t}</button>`).join('')}</div></div>
+    sheet(`${head(n + ' reminder', id === 'work' ? 'An evening hour you can keep, at least an hour before bed. Three days are plenty, and a morning workout counts the same.' : 'About the time you finish eating works well.')}<label class="f">Time<input class="in" type="time" id="rm-time" value="${r.time}" min="03:00" max="23:59"></label><div class="col" style="gap:8px"><span class="soft sm b">Days</span><div class="rm-days" role="group" aria-label="Days">${DAYS.map(([d, t]) => `<button class="chip" data-a="rmday" data-v="${d}" aria-pressed="${r.days.includes(d)}">${t}</button>`).join('')}</div></div>
     ${r.cal ? '<div class="soft sm">You added this to your calendar before. If you change it, delete the old event there so it does not ring twice.</div>' : ''}<div class="err" id="rm-e" role="alert"></div><button class="btn big" data-a="rmsave" data-v="${id}">${r.on ? 'Save' : 'Turn on'}</button>`);
   }
   function calSheet(id) {

@@ -8,7 +8,7 @@ import workouts from './workouts.js'; import story from './story.js';
 import coach from './coach.js';
 import progress from './progress.js';
 import reminders from './reminders.js'; import road from './road.js'; import orders from './orders.js'; import machine from './machine.js'; import doctor from './doctor.js'; import { MORE, listed } from './menu.js'; import press from './press.js'; import barcode from './barcode.js'; import * as Sc from './scene.js'; import { pic, foodPic, picOf, ownDish, cleanPic, DISHES } from './pics.js'; import { hold, settle, fly, again, start as startMotion } from './motion.js'; import { feel, buzz } from './feel.js'; import { segs } from './liquid.js'; import { paint } from './morph.js'; import { look as lookWins, reached } from './cheer.js'; import play from './play.js'; import { picUrl } from './pics.js';
-import safe from './safe.js'; import android from './android.js'; import scale from './scale.js'; import labs from './labs.js';
+import safe from './safe.js'; import back from './back.js'; import habit from './habit.js'; import android from './android.js'; import scale from './scale.js'; import labs from './labs.js';
 const { S, DEL } = store;
 
 // ---------- helpers ----------
@@ -184,7 +184,7 @@ const tiles = d => `<div class="tiles">${Object.values(tileSet(d)).map(f => f())
 
 // ---------- the short Today on a phone: open is what fits the hour, all the rest is one line each and opens with a tap ----------
 const phone = matchMedia('(max-width:899px)'), day0 = { key: '', now: [], open: new Set(), quiet: 0 }; phone.addEventListener('change', () => prof() && render(true));
-const FIRST = { b: ['usual', 'weight', 'water', 'steps', 'work'], l: ['usual', 'water', 'steps', 'work', 'weight'], s: ['usual', 'water', 'steps', 'work', 'weight'], d: ['usual', 'news', 'work', 'steps', 'water'] }, TILE = ['water', 'weight', 'steps', 'work'];
+const FIRST = { b: ['usual', 'weight', 'water', 'steps', 'work'], l: ['usual', 'water', 'steps', 'work', 'weight'], s: ['usual', 'door', 'water', 'steps', 'work', 'weight'], d: ['usual', 'door', 'work', 'steps', 'water'] }, PLAY = ['news', 'half', 'up', 'road', 'streak', 'proof', 'fidget'], TILE = ['water', 'weight', 'steps', 'work'];
 /** What each block is in one line: { pic or icon, title, text, ready (done for today), btn, news (something waits) }. */
 function lines(d, st, pr) {
   const g = goals(), m = slot(), fed = P.foodOf(d, m), w = d.weight && d.weight.v, tr = P.trend(P.weights(S.days)), last = tr[tr.length - 1], sv = P.stepsOf(d).v, wk = P.vals(d.workouts).filter(Boolean), wm = wk.reduce((a, x) => a + (x.min || 0), 0), wa = d.water || 0, doc = waterByDoctor(), s = P.smallStep(S.days, ui.date), won = P.wonSmall(d), b = (a, t, x = '') => `<button class="btn" data-a="${a}"${x}>${t}</button>`;
@@ -194,19 +194,21 @@ function lines(d, st, pr) {
     weight: { ic: 'scale', hue: HUE.scale, t: 'Weight', s: w ? `${n1(w)} kg today` : last ? `Last: ${n1(last.v)} kg` : 'Not logged yet', ready: !!w, btn: w ? '' : b('weight', 'Add') },
     steps: { ic: 'steps', hue: HUE.steps, t: 'Steps', s: `${n0(sv)} of ${n0(g.steps)}`, part: sv / g.steps, ready: sv >= g.steps, btn: sv >= g.steps ? '' : b('walk', 'Walk') },
     work: { ic: 'work', hue: HUE.work, t: 'Workout', s: wk.length ? `${wm} min done` : 'A few minutes count', ready: !!wk.length, btn: wk.length ? '' : b('tab', 'Start', ' data-v="work"'), ...over('workoutLine', () => ({}), d) },
-    ...Object.assign({}, ...F.filter(f => f.todayLines).map(f => f.todayLines(d))),
+    ...Object.assign({}, ...F.filter(f => f.todayLines).map(f => guard(() => f.todayLines(d), () => ({})))), ...(stepUp() ? { up: { ic: 'steps', hue: HUE.steps, t: `Ready for ${n0(g.steps + 500)} steps?`, s: 'You often pass your goal' } } : {}), ...(part('doorCard', d) ? { door: {} } : {}),
     streak: { pic: 'fire', t: st.n ? `${st.n}-day streak` : 'Your streak', s: `Level ${st.level.n}: ${st.level.name}` }, ...(pr ? { proof: { pic: 'star', t: 'Proof it is working', s: pr[0][0] === 'Weight' ? 'Your weight and more' : 'Look what changed' } } : {}) };
 }
 function shortToday(d, st, pr) {
-  const L = lines(d, st, pr), T = tileSet(d), html = { usual: () => usualCard(d, 2), half: () => halfCard(d), road: () => part('roadCard', d), news: () => part('newsCard', d), streak: () => streakCard(st), proof: () => proofCard(pr) }, m = slot(), key = ui.date + m;
+  const L = lines(d, st, pr), T = tileSet(d), html = { usual: () => usualCard(d, 2), door: () => part('doorCard', d), up: stepUp, half: () => halfCard(d), road: () => part('roadCard', d), news: () => part('newsCard', d), streak: () => streakCard(st), proof: () => proofCard(pr) }, m = slot(), key = ui.date + m;
   // The order is set when the page opens, and stays while you tap: nothing may jump away under a finger.
   if (day0.key !== key || ui.entered || !day0.quiet) {
-    if (day0.key !== key || ui.entered) { day0.open.clear(); day0.quiet = 0; } day0.key = key; const todo = FIRST[m].filter(k => L[k] && !L[k].ready), t = todo.filter(k => TILE.includes(k)).slice(0, m === 'd' && todo.includes('news') && todo.includes('usual') ? 0 : 2);
+    if (day0.key !== key || ui.entered) { day0.open.clear(); day0.quiet = 0; } day0.key = key; const todo = FIRST[m].filter(k => L[k] && !L[k].ready && !(k === 'work' && L.door)), t = todo.filter(k => TILE.includes(k)).slice(0, m === 'd' && todo.includes('door') && todo.includes('usual') ? 0 : 2);
     day0.now = [...todo.filter(k => !TILE.includes(k)), ...(t.length === 1 ? [...t, TILE.find(k => k !== t[0] && !L[k].ready) || TILE.find(k => k !== t[0])] : t)];
   }
-  const now = day0.now.filter(k => L[k]), big = now.filter(k => !TILE.includes(k)), sm = now.filter(k => TILE.includes(k)), rest = ['usual', 'half', 'water', 'weight', 'steps', 'work', 'news', 'road', 'streak', 'proof', 'fidget'].filter(k => L[k] && !now.includes(k)), sort = [...rest.filter(k => !L[k].ready), ...rest.filter(k => L[k].ready)];
+  const now = day0.now.filter(k => L[k]), big = now.filter(k => !TILE.includes(k)), sm = now.filter(k => TILE.includes(k)), rest = ['usual', 'water', 'weight', 'steps', 'work'].filter(k => L[k] && !now.includes(k) && !(k === 'work' && L.door)), sort = [...rest.filter(k => !L[k].ready), ...rest.filter(k => L[k].ready)], more = PLAY.filter(k => L[k]), all = day0.open.has('play'), wait = (L.news || {}).n || 0;
   const row = k => { const x = L[k], op = day0.open.has(k); return `<div class="ln${x.ready ? ' ready' : ''}${op ? ' open' : ''}"><button class="ln-b" ${x.act ? `data-a="${x.act}"` : `data-a="unfold" data-v="${k}" aria-expanded="${op}"`}>${x.img || (x.pic ? pic(x.pic, 38) : `<span class="ic s ${x.hue || ''}">${I(x.ic, 20)}</span>`)}<span class="col grow"><b>${esc(x.t)}</b><span class="soft sm">${esc(x.s)}</span>${x.part ? `<span class="bar"><i style="width:${Math.min(100, x.part * 100).toFixed(0)}%"></i></span>` : ''}</span>${x.ready ? `<span class="ln-ok" role="img" aria-label="Done">${I('check', 17)}</span>` : ''}${x.btn ? '' : `<span class="ln-v">${I('next', 18)}</span>`}</button>${x.btn || ''}</div>${op ? `<div class="ln-in">${TILE.includes(k) ? `<div class="tiles solo">${T[k]()}</div>` : html[k]()}</div>` : ''}`; };
-  return `${big.map(k => html[k]()).join('')}${sm.length ? `<div class="tiles${sm.filter(k => k === 'weight' || k === 'steps').length === 1 ? ' solo' : ''}">${sm.map(k => T[k]()).join('')}</div>` : ''}<section class="card lines" id="rest"><h2>${m === 'd' ? 'The rest of today' : 'Also today'}</h2><div>${sort.map(row).join('')}</div><button class="txt" data-a="fulltoday" data-v="1">Open everything</button></section>`;
+  // Stories, streak, level, ghost and games wait behind one line: they are there when he wants them, and never ask for anything.
+  const fun = `<div class="ln ln-play${all ? ' open' : ''}"><button class="ln-b" data-a="unfold" data-v="play" aria-expanded="${all}">${(L.news || {}).img || pic('star', 38)}<span class="col grow"><b>Stories, streak and more</b><span class="soft sm">${wait ? esc(L.news.t) : st.n ? `${st.n}-day streak, level ${st.level.n}` : `Level ${st.level.n}: ${esc(st.level.name)}`}</span></span>${wait ? `<span class="ln-n" aria-hidden="true">${wait}</span>` : ''}<span class="ln-v">${I('next', 18)}</span></button></div>${all ? `<div class="ln-sub">${more.map(row).join('')}</div>` : ''}`;
+  return `${big.map(k => html[k]()).join('')}${sm.length ? `<div class="tiles${sm.filter(k => k === 'weight' || k === 'steps').length === 1 ? ' solo' : ''}">${sm.map(k => T[k]()).join('')}</div>` : ''}<section class="card lines" id="rest"><h2>${m === 'd' ? 'The rest of today' : 'Also today'}</h2><div>${sort.map(row).join('')}${fun}</div><button class="txt" data-a="fulltoday" data-v="1">Open everything</button></section>`;
 }
 function halfCard(d) {
   if (!isToday()) return '';
@@ -222,14 +224,19 @@ function streakCard(st) {
 function eatenCard(d) {
   return `<section class="card only-pc" style="gap:0"><div class="row sp" style="margin-bottom:8px"><h2>Eaten</h2><button class="btn tint" data-a="food" data-v="${slot()}">${I('plus', 18)}Add food</button></div>${P.MEALS.map(m => { const f = P.foodOf(d, m); return `<button class="item" data-a="food" data-v="${m}" style="background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;width:100%">${f.length ? some(f, 2, 40) : ''}<span class="col grow"><b>${SLOT[m]}</b><span class="soft sm">${f.length ? esc(plateText(f)) : 'Not logged'}</span></span><b class="kc">${f.length ? n0(f.reduce((a, x) => a + P.kcalOf(x), 0)) : ''}</b></button>`; }).join('')}</section>`;
 }
-function planNotes(t) {
+/** His average passes the goal: a small raise is offered, never forced. */
+function stepUp() {
+  const has = k => (S.main.seen || {})[k], g = goals(), l14 = Array.from({ length: 14 }, (_, i) => P.stepsOf(S.days[P.addDays(P.today(), -1 - i)]).v).filter(v => v > 0);
+  if (l14.length >= 8 && g.steps < 8000 && l14.reduce((a, b) => a + b, 0) / l14.length >= g.steps && !has('st' + g.steps)) return `<section class="card"><div class="col"><b>Ready for ${n0(g.steps + 500)} steps?</b><div class="soft sm">You have averaged ${n0(l14.reduce((a, b) => a + b, 0) / l14.length)} lately.</div></div><div class="two"><button class="btn" data-a="stepup">Yes, raise it</button><button class="btn line" data-a="stepno">Stay here</button></div></section>`;
+  return '';
+}
+function planNotes(t, short) {
   const p = prof(), out = [], has = k => (S.main.seen || {})[k];
   if (t.why === 'doctor') out.push(`<div class="note">${I('shield')}<div class="grow">You told me about a health condition. Until your doctor says a gentle calorie cut is fine, your target keeps your weight steady.<br><button class="txt" style="color:inherit;text-decoration:underline" data-a="doctorok">My doctor said yes</button></div></div>`);
   if (t.why === 'goal' && P.weights(S.days).length) out.push(`<div class="note">${I('star')}<div>You reached your goal weight. Your target now keeps you there. It will not go lower.</div></div>`);
   if (t.why === 'under') out.push(`<div class="note">${I('shield')}<div>Your weight is below the healthy range for your height. Please talk to a doctor. This app will not set a loss target.</div></div>`);
   if (P.tooFast(S.days, P.today())) out.push(`<div class="note">${I('shield')}<div>You are losing weight faster than is comfortable, so your target went up a little. If you did not expect this, see a doctor.</div></div>`);
-  const g = goals(), l14 = Array.from({ length: 14 }, (_, i) => P.stepsOf(S.days[P.addDays(P.today(), -1 - i)]).v).filter(v => v > 0);
-  if (l14.length >= 8 && g.steps < 8000 && l14.reduce((a, b) => a + b, 0) / l14.length >= g.steps && !has('st' + g.steps)) out.push(`<section class="card"><div class="col"><b>Ready for ${n0(g.steps + 500)} steps?</b><div class="soft sm">You have averaged ${n0(l14.reduce((a, b) => a + b, 0) / l14.length)} lately.</div></div><div class="two"><button class="btn" data-a="stepup">Yes, raise it</button><button class="btn line" data-a="stepno">Stay here</button></div></section>`);
+  if (!short) out.push(stepUp());
   return out.join('');
 }
 const dark = () => document.body.classList.contains('dark');
@@ -238,10 +245,11 @@ const stage = (back, c, inner, cls = '') => `<header class="stage ${cls}" data-t
 function vToday() {
   const d = day(), t = targetFor(ui.date), st = P.stats(S.days, P.today(), goals(), mine().length), pr0 = isToday() ? P.proof(S.days, ui.date) : null, pr = pr0 && noK() ? (x => x.length ? x : null)(pr0.filter(x => x[0] !== 'Weight')) : pr0;
   const h = new Date().getHours() + new Date().getMinutes() / 60, short = phone.matches && isToday() && ls.get('today.full') !== '1';
-  return `<div class="stack">${stage(Sc.landscape(h, dark(), P.stepsOf(d).v / goals().steps, over('roadScene', () => ({}), d)), Sc.sky(h, dark()), `<span class="eye">${isToday() ? niceDate(ui.date, true) : 'Editing a past day'}</span><h1>${headline(d)}</h1>${isToday() ? `<div class="soft">${esc(over('checkin', () => P.checkin(S.days, ui.date, t), t))}</div>` : `<button class="btn" data-a="backtoday">Back to today</button>`}`, 'day')}${weekStrip()}
-  ${isToday() ? planNotes(t) + part('today', d) : ''}
+  if (ui.entered) day0.open.clear();   // also before the picture is drawn: the ghost belongs to the folded part
+  return `<div class="stack">${stage(Sc.landscape(h, dark(), P.stepsOf(d).v / goals().steps, { ...over('roadScene', () => ({}), d), ...over('lampScene', () => ({}), d), lit: Date.now() - (H.justLit || 0) < 1500 ? 1 : 0 }), Sc.sky(h, dark()), `<span class="eye">${isToday() ? niceDate(ui.date, true) : 'Editing a past day'}</span><h1>${headline(d)}</h1>${isToday() ? `<div class="soft">${esc(over('checkin', () => P.checkin(S.days, ui.date, t), t))}</div>` : `<button class="btn" data-a="backtoday">Back to today</button>`}`, 'day')}${weekStrip()}
+  ${isToday() ? planNotes(t, short) + part('today', d) : ''}
   ${short ? kcalCard(d, true) + shortToday(d, st, pr) + '</div>' : `<div class="g3 stack">${kcalCard(d)}<div class="stack only-pc" style="flex-direction:column">${eatenCard(d)}${pr ? proofCard(pr) : ''}</div><div class="stack only-pc" style="flex-direction:column">${halfCard(d)}${streakCard(st)}</div></div>
-  ${part('roadCard', d)}${part('newsCard', d)}${tiles(d)}<div class="stack only-ph">${streakCard(st)}${pr ? proofCard(pr) : ''}</div>${isToday() && phone.matches ? '<button class="txt" data-a="fulltoday" data-v="">Make this page short again</button>' : ''}${over('fidgetRow', () => '')}</div>`}`;
+  ${part('doorCard', d)}${part('roadCard', d)}${part('newsCard', d)}${tiles(d)}<div class="stack only-ph">${streakCard(st)}${pr ? proofCard(pr) : ''}</div>${isToday() && phone.matches ? '<button class="txt" data-a="fulltoday" data-v="">Make this page short again</button>' : ''}${over('fidgetRow', () => '')}</div>`}`;
 }
 const proofCard = pr => `<section class="card"><span class="eye">Proof it is working</span>${pr.slice(0, 2).map(([a, b]) => `<div class="col"><b>${a}</b><div class="soft">${b}</div></div>`).join('')}</section>`;
 
@@ -478,12 +486,14 @@ const A = {
 /** Notes that went into the last copied prompt. A packet note can also hold the day and meal it was eaten. */
 function askedNotes() { let a = []; try { a = JSON.parse(ls.get('asked') || '[]'); } catch (e) {} const n = S.main.notes || {}; return (a.length ? a.map(i => n[i]) : Object.values(n)).filter(Boolean); }
 const waits = bc => Object.values(S.main.notes || {}).find(n => n && n.bc === bc && n.d && SLOT[n.m]);
-const H = { soon, P, store, S, DEL, FOODS, byId, search, safeK, I, $, $$, esc, n0, n1, uid, qty, ls, buzz, feel, picUrl, ui, SLOT, niceDate, isToday, day, prof, goals, noK, waterByDoctor, target, targetFor, slot, nowSlot, save, look, toast, sheet, close, head, confetti, ring, tile, numIn, val, download, mine, allFoods, foodById, diet, entry, plateText, usuals, sumK, badgesHtml, proofCard, render, foodForm, readFood, stage, dark, part, guard, cloud: () => cloud, A };
-F = [safe, scale, labs, play, workouts, coach, progress, barcode, reminders, android, road, press, orders, machine, doctor, story].map(f => f(H)); F.forEach(f => Object.assign(A, f.actions));
+const H = { soon, P, store, S, DEL, FOODS, byId, search, safeK, I, $, $$, esc, n0, n1, uid, qty, ls, buzz, feel, picUrl, ui, SLOT, niceDate, isToday, day, prof, goals, noK, waterByDoctor, target, targetFor, slot, nowSlot, save, look, toast, sheet, close, head, confetti, ring, tile, numIn, val, download, mine, allFoods, foodById, diet, entry, plateText, usuals, sumK, badgesHtml, proofCard, render, foodForm, readFood, stage, dark, part, guard, cloud: () => cloud, A, rings: [], playing: () => !phone.matches || ls.get('today.full') === '1' || day0.open.has('play'),
+  /** The hours he is awake, [up, bed], from his sleep plan: bed can be 24.5 for half past midnight. */
+  awake: () => { const s = S.main.sleep || {}, h = x => +x.slice(0, 2) + +x.slice(3) / 60; return s.up && s.bed ? [h(s.up), h(s.bed) < 12 ? h(s.bed) + 24 : h(s.bed)] : [7, 23]; } };
+F = [safe, back, habit, scale, labs, play, workouts, coach, progress, barcode, reminders, android, road, press, orders, machine, doctor, story].map(f => f(H)); F.forEach(f => Object.assign(A, f.actions));
 const walkList = () => { const w = Object.entries(day().walks || {}).filter(e => e[1]); return w.length ? `<div>${w.map(([id, x]) => `<div class="item"><span class="grow">${x.min} min walk</span><button class="icb soft" data-a="walkrm" data-k="walks" data-id="${id}" aria-label="Remove">${I('trash', 18)}</button></div>`).join('')}</div>` : ''; };
 
 // what each button sounds like. null: the action decides, for example only after the number is right.
-const VOICE = { add: 'add', usual: 'add', more: 'more', less: 'less', water: 'water', win: 'win', close: 'close', theme: 'flip', mode: 'flip', wkLow: 'flip', bump: 'tick', setv: 'tick', weightok: null, stepsok: null, walkok: null, workok: null, feelsw: null, fidrock: null, fidsquish: null, fidflick: null, wipe: 'no', unusual: 'gone', foodrm: 'gone' };
+const VOICE = { add: 'add', usual: 'add', more: 'more', less: 'less', water: 'water', win: 'win', close: 'close', theme: 'flip', mode: 'flip', wkLow: 'flip', bump: 'tick', setv: 'tick', weightok: null, stepsok: null, walkok: null, workok: null, feelsw: null, fidrock: null, fidsquish: null, fidflick: null, hbdo: null, hbday: null, bkbig: null, wipe: 'no', unusual: 'gone', foodrm: 'gone' };
 function touch(b) { const a = b.dataset.a, k = a in VOICE ? VOICE[a] : a === 'tab' ? 'tab' : 'tap'; if (k) feel(k, a === 'tab' ? [...ORDER, 'gear'].indexOf(b.dataset.v) : a === 'more' ? +(b.parentNode.querySelector('.q') || {}).textContent || 0 : 0); again(b); }
 for (const n of ['pointerdown', 'click']) document.addEventListener(n, e => { if (e.target.closest && e.target.closest('#view')) day0.quiet = 1; }, true);
 document.addEventListener('click', async e => {

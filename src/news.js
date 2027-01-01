@@ -19,11 +19,17 @@ export function piece(id, m) {
   const k = e ? e.k : g, v = e ? e.l[i] : (LIST[g] || [])[i]; if (!v || !KINDS[k]) return null;
   return { k, name: { i: 'A small tip', w: 'Good for you to know', f: 'Did you know?', k: 'Shanti Kunj Colony', h: 'Have you heard?', b: 'Filmi khabar', j: 'One joke', r: 'A riddle' }[k], sub: k === 'k' ? `${KINDS.k}, part ${stock('k', m).indexOf(id) + 1}` : KINDS[k], x: Array.isArray(v) ? v[0] : v, a: Array.isArray(v) ? v[1] : '' };
 }
-const KEYS = ['a', 'b', 'c', 'd', 'e'];
+const KEYS = ['a', 'b', 'c', 'd', 'e', 'g'];
 /** Every envelope so far, oldest first: { d date, s slot, id, open }. */
 export const got = (days, upto = '9') => Object.keys(days).filter(d => d <= upto && days[d] && days[d].news).sort().flatMap(d => KEYS.filter(s => typeof days[d].news[s] === 'string').map(s => ({ d, s, id: days[d].news[s], open: !!days[d].news[s + 'o'] })));
 /** Pieces of a kind not given out yet. A story stays in its order, and a new kind of story can be switched off only before it starts. */
 export const left = (k, m, used) => stock(k, m).filter(id => !used.has(id));
+/** The gift after the habit (news.g): a story or gossip, and never something he has had before. Steps do not matter here. */
+export function gift(days, m) {
+  const all = got(days), used = new Set(all.map(x => x.id)), off = ((m || {}).news || {}).off || {}, n = all.filter(x => x.s === 'g').length, begun = tales(m).find(t => used.has(t.id + '.0') && t.c.some((_, i) => !used.has(`${t.id}.${i}`)));
+  for (const k of [['t', 'k'][n % 2], 't', 'k', 'h', 'b', 'f', 'r', 'j', 'i', 'w'].filter(k => !off[k])) { const l = left(k, m, used); if (l.length) return (k === 't' && begun && l.find(x => x.startsWith(begun.id + '.'))) || l[0]; }
+  return all.length ? all[n % all.length].id : 'f.0';
+}
 /** Envelopes earned by steps but not handed out yet, as { date: { 'news.a': id } }. Late steps of the last week still count. */
 export function hand(days, now, from, goal, m) {
   const out = {}, all = got(days), used = new Set(all.map(x => x.id)), off = ((m || {}).news || {}).off || {}, on = k => !off[k], num = { a: all.filter(x => x.s === 'a').length, b: all.filter(x => x.s === 'b').length, d: all.filter(x => x.s === 'd').length }; if (!from) return out;

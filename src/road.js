@@ -5,7 +5,7 @@ export default H => {
   const { P, S, I, esc, n0, n1, ls, ui, prof, goals, noK, target, isToday, niceDate, sheet, head, store } = H;
   const hour = () => new Date().getHours() + new Date().getMinutes() / 60, cm = () => prof().cm, walk = () => journey(S.days, P.today(), cm());
   const far = km => km < 1 ? `${Math.max(50, Math.round(km * 20) * 50)} m` : km < 10 ? `${n1(km).replace('.0', '')} km` : `${n0(km)} km`, photo = (id, w, h, c = '') => `<img class="pcard ${c}" src="${postcard(id)}" width="${w}" height="${h}" alt="" draggable="false" decoding="async">`;
-  const spirit = () => !isToday() || noK() ? null : ghost(S.days, P.today(), hour()), who = g => g.same ? 'last ' + P.toDate(g.d).toLocaleDateString('en-IN', { weekday: 'long' }) : 'your usual day';
+  const spirit = () => !isToday() || noK() ? null : ghost(S.days, P.today(), hour(), H.awake()), who = g => g.same ? 'last ' + P.toDate(g.d).toLocaleDateString('en-IN', { weekday: 'long' }) : 'your usual day';
   const unopened = () => { const id = ls.get('card.new'); return STOPS.find(s => s.id === id); };
   const eta = j => { const n = daysTo(j.left, pace(S.days, P.today(), goals().steps), cm()); return n === 1 ? 'Today or tomorrow' : `About ${n0(n)} days to go`; };
 
@@ -22,7 +22,7 @@ export default H => {
     ${fresh ? `<button class="btn tint" data-a="postcard" data-v="${fresh.id}">${pic('star', 24)}Open your postcard from ${esc(fresh.n.split(',')[0])}</button>` : ''}${ghostRow(d)}</section>`;
   }
   /** For the picture at the top of Today: the ghost on the path, and the next place on the horizon. */
-  function roadScene(d) { const g = spirit(), j = hasSteps(S.days) ? walk() : null, goal = goals().steps; return { ghost: g ? g.now / goal : null, place: j && isToday() ? (j.next || j.last).id : '', near: j ? j.part : 0 }; }
+  function roadScene(d) { const g = spirit(), j = hasSteps(S.days) ? walk() : null, goal = goals().steps; return { ghost: g && H.playing() ? g.now / goal : null, place: j && isToday() ? (j.next || j.last).id : '', near: j ? j.part : 0 }; }
 
   function roadSheet() {
     const j = walk(), days = j.first ? P.dayGap(j.first, P.today()) + 1 : 0;

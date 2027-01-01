@@ -91,7 +91,7 @@ export function runs(pts, gap) { const out = []; pts.forEach((p, i) => { if (!i 
 // ---------- reminders ----------
 export const REMIND = {
   dinner: { n: 'Dinner log', title: 'Log dinner in Halfstep', text: 'One tap if it was a usual meal. A guess is fine.', time: '21:00', days: [0, 1, 2, 3, 4, 5, 6] },
-  work: { n: 'Workout', title: 'Halfstep workout', text: 'Even 5 minutes counts. Skip it if you are unwell or in pain.', time: '07:00', days: [1, 3, 5] },
+  work: { n: 'Workout', title: 'Your evening door is open', text: 'Five easy minutes count. Skip it if you are unwell or in pain.', time: '20:00', days: [1, 3, 5] },
 };
 const DAY2 = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'], DAY3 = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], monFirst = ds => [1, 2, 3, 4, 5, 6, 0].filter(d => ds.includes(d));
 /** Saved settings with every field checked. */
@@ -128,6 +128,15 @@ export function ics(list, link = '', now = new Date()) {
   list.forEach(r => { const x = REMIND[r.id];
     L.push('BEGIN:VEVENT', `UID:halfstep-${r.id}-reminder@halfstep.app`, 'DTSTAMP:' + utc, 'LAST-MODIFIED:' + utc, 'SEQUENCE:' + Math.max(0, Math.floor((r.t || 0) / 1000)), 'DTSTART:' + stamp(firstRing(r, now)), 'DURATION:PT10M', 'RRULE:' + rrule(r.days), 'SUMMARY:' + icsText(x.title), 'DESCRIPTION:' + icsText(x.text + (link ? '\n' + link : '')), 'TRANSP:TRANSPARENT', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0S', 'DESCRIPTION:' + icsText(x.title), 'END:VALARM', 'END:VEVENT'); });
   return [...L, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+}
+/**
+ * The newer ideas (habit, bedtime, a knock after quiet days) share one ring a day: on each weekday only the most important one rings,
+ * and never within 20 minutes of a reminder he switched on himself. asked, offers: [{ id, time, days, title, text, pri }].
+ */
+export function oneRing(asked, offers) {
+  const m = t => +t.slice(0, 2) * 60 + +t.slice(3), out = {};
+  for (let w = 0; w < 7; w++) { const o = offers.filter(o => o.days.includes(w) && goodTime(o.time) && !asked.some(r => r.days.includes(w) && Math.abs(m(r.time) - m(o.time)) <= 20)).sort((a, b) => (b.pri || 0) - (a.pri || 0))[0]; if (o) (out[o.id] = out[o.id] || { id: o.id, time: o.time, days: [], title: o.title, text: o.text }).days.push(w); }
+  return Object.values(out);
 }
 export const logged = (id, day) => id === 'dinner' ? P.foodOf(day, 'd').length > 0 : P.didWorkout(day);
 /** True once the chosen time has passed on a chosen day and the thing is still not logged. */

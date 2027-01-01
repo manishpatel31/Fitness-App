@@ -146,6 +146,12 @@ Under **Body, Lab reports**. No fixed format: any blood or urine report in Engli
 ## Data layout
 `users/{uid}/app/main` holds profile, goals, dishes, usual meals, corrected restaurant dishes (`menu`), lab reports (`labs`) and the planned next blood test (`labNext`). `users/{uid}/days/{yyyy-mm-dd}` holds one day: food, water, weight, steps, walks, workouts, and `scale` (one body report). Steps are stored per source, so the Android app adds Health Connect data with `window.Halfstep.importHealth([{type:'steps', date, value, source:'healthconnect'}])`. Google Fit is not used.
 
+## One habit, two doors, the way back
+- `src/lamps.js` (pure) and `src/habit.js`: one sentence ("After dinner, I walk for 2 minutes"), one lamp on the path for every day it was done (`day.hab`), one gift after it (`news.g`, a story or gossip). Eating less can never be a habit.
+- The workout has an evening door (his hour, `reminders.work`) and a morning door; both count the same. Before the first workout of a day he guesses how a minute will feel, after a minute he says how it was (`day.guess`).
+- `src/slip.js` (pure) and `src/back.js`: two quiet days, a thin week or eight days without the scale bring one calm card for at most seven days. A pause (`main.holds`) keeps the streak and holds the weight target. Three silent days: one ring.
+- On a phone, stories, streak, level, ghost and games wait behind one line on Today.
+
 ## Nothing gets lost
 - A write the phone refuses (no room, storage closed) waits in `waiting` (`src/store.js`, with a copy in localStorage), is tried again every 15 seconds and goes to the cloud anyway. The top line says "Not saving" until it is stored.
 - A change Firestore refuses for good is set aside (`meta.aside`), stays on the phone, and the other changes go up.
@@ -156,4 +162,4 @@ Under **Body, Lab reports**. No fixed format: any blood or urine report in Engli
 ```bash
 npm install && npm run build && npm test
 ```
-Browser tests: `node test/look.browser.cjs`, `test/play.browser.cjs`, `test/coach.browser.cjs`, `test/progress.browser.cjs`, `test/workouts.browser.cjs`, `test/flow.browser.cjs`, `test/road.browser.cjs`, `test/news.browser.cjs`, `test/body.browser.cjs`, `test/five.browser.cjs`, `test/safe.browser.cjs`, `test/story.browser.cjs` (groups `1`, `2`, `3`) and `test/android.browser.cjs` need only Playwright. Most of them set `today.full` to test the full cards; the short Today is tested in `five`. `node test/browser.test.cjs` also needs the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).
+Browser tests: `node test/look.browser.cjs`, `test/play.browser.cjs`, `test/coach.browser.cjs`, `test/progress.browser.cjs`, `test/workouts.browser.cjs`, `test/flow.browser.cjs`, `test/road.browser.cjs`, `test/news.browser.cjs`, `test/body.browser.cjs`, `test/five.browser.cjs`, `test/safe.browser.cjs`, `test/habit.browser.cjs`, `test/story.browser.cjs` (groups `1`, `2`, `3`) and `test/android.browser.cjs` need only Playwright. Most of them set `today.full` to test the full cards; the short Today is tested in `five`. `node test/browser.test.cjs` also needs the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).

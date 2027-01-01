@@ -110,7 +110,7 @@ export const wipeLocal = (keepMeta = {}) => inLine(async () => {
 });
 
 // ---------- backup ----------
-export const MAPS = ['food', 'walks', 'workouts', 'steps', 'foods', 'usuals', 'notes', 'seen', 'oil', 'meas', 'reminders', 'chat', 'menu', 'labs', 'holds', 'hab'];
+export const MAPS = ['food', 'walks', 'workouts', 'steps', 'foods', 'usuals', 'notes', 'seen', 'oil', 'meas', 'reminders', 'chat', 'menu', 'labs', 'holds', 'hab', 'habits', 'guess', 'ways'];
 /** A whole document as patch fields: maps go entry by entry, so merging never drops something on the other side. */
 export function asFields(doc, have) {
   const out = {};

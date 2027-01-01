@@ -91,7 +91,7 @@ export const wonSmall = day => !!(day && day.win && day.win.done);
 const handSteps = day => !!(day.steps && day.steps.manual && day.steps.manual.v > 0) || vals(day.walks).some(Boolean);
 export function hasLog(day) {
   if (!day) return false;
-  return foodOf(day).length > 0 || !!(day.weight && day.weight.v) || handSteps(day) || (day.water || 0) > 0 || didWorkout(day) || vals(day.meas).some(m => m && m.v > 0) || wonSmall(day);
+  return foodOf(day).length > 0 || !!(day.weight && day.weight.v) || handSteps(day) || (day.water || 0) > 0 || didWorkout(day) || vals(day.meas).some(m => m && m.v > 0) || wonSmall(day) || vals(day.hab).some(Boolean) || day.big === 1;
 }
 
 // ---------- pause: days of fever, travel or a wedding. They never break a streak, and the target keeps the weight steady ----------

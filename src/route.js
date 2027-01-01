@@ -39,15 +39,15 @@ export function journey(days, now, cm) {
 export function pace(days, now, goal) { const l = Array.from({ length: 7 }, (_, i) => stepsOf(days[addDays(now, -1 - i)]).v).filter(v => v > 0); return l.length >= 3 ? l.reduce((a, b) => a + b, 0) / l.length : goal || 5000; }
 /** Days to the next place at that pace. */
 export const daysTo = (left, steps, cm) => Math.max(1, Math.ceil(left / Math.max(.2, steps * strideKm(cm))));
-/** How much of a usual day of walking is over at this hour. Awake from 6 to 22. */
-export const dayPart = h => Math.max(0, Math.min(1, (h - 6) / 16));
+/** How much of a usual day of walking is over at this hour. Awake from 6 to 22, or [up, bed] in hours (bed can be 24.5). */
+export const dayPart = (h, [a, b] = [6, 22]) => Math.max(0, Math.min(1, ((h < 3 ? h + 24 : h) - a) / (b - a)));
 /**
  * You, one week ago: total is that whole day, now is about where that day stood at this hour.
  * Without steps on that weekday it is the usual day of the last week. Without that, there is no ghost.
  */
-export function ghost(days, now, h) {
+export function ghost(days, now, h, awake) {
   const d = addDays(now, -7), v = stepsOf(days[d]).v, l = Array.from({ length: 7 }, (_, i) => stepsOf(days[addDays(now, -1 - i)]).v).filter(x => x > 0), total = v || (l.length ? Math.round(l.reduce((a, b) => a + b, 0) / l.length) : 0);
-  return total ? { total, now: Math.round(total * dayPart(h)), same: !!v, d } : null;
+  return total ? { total, now: Math.round(total * dayPart(h, awake)), same: !!v, d } : null;
 }
 /** What to say about the race. Never a scolding: a big gap or a late hour means rest. */
 export function race(me, g, h, who) {

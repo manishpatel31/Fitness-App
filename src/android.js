@@ -38,8 +38,9 @@ export default H => {
   let sent = '';
   /** Which reminders are on, and which are already done today, so the phone stays quiet when you have logged. */
   function plan() {
-    if (!app || !prof()) return; const d = P.today(), x = S.days[d], list = Object.keys(M.REMIND).map(id => M.reminder(S.main.reminders, id)).filter(r => r.on).map(r => ({ id: r.id, time: r.time, days: r.days, title: M.REMIND[r.id].title, text: M.REMIND[r.id].text }));
-    const j = JSON.stringify({ list, day: d, done: [P.foodOf(x, 'd').length ? 'dinner' : '', P.didWorkout(x) ? 'work' : ''].filter(Boolean) }); if (j !== sent) { sent = j; app.reminders(j); }
+    if (!app || !prof()) return; const d = P.today(), x = S.days[d], after = H.habit && H.habit.cur() && H.habit.cur().when === 'dinner' ? H.habit.cur() : null, paused = P.holdOn(d);
+    const list = paused ? [] : Object.keys(M.REMIND).map(id => M.reminder(S.main.reminders, id)).filter(r => r.on).map(r => ({ id: r.id, time: r.time, days: r.days, title: M.REMIND[r.id].title, text: r.id === 'dinner' && after ? `One tap if it was a usual meal. Then your lamp: ${H.habit.does(after)}.` : M.REMIND[r.id].text })), offers = H.rings.flatMap(f => f() || []);
+    const j = JSON.stringify({ list: [...list, ...M.oneRing(list, offers)], day: d, done: [P.foodOf(x, 'd').length ? 'dinner' : '', P.didWorkout(x) ? 'work' : '', ...offers.filter(o => o.done).map(o => o.id)].filter(Boolean) }); if (j !== sent) { sent = j; app.reminders(j); }
   }
 
   /** Android's back button: closes what is open, then goes to Today, then leaves the app. */
@@ -65,7 +66,7 @@ export default H => {
   const phone = {}; async function ask() { if (app && app.check) try { const n = await app.check(), was = phone.w + phone.bg; phone.w = n.widgets; phone.bg = n.bg; if (phone.w + phone.bg !== was) quietDraw(); } catch (e) {} }
   const widgetRow = () => !app || phone.w === undefined ? '' : `<hr class="hr">${phone.w ? `<div class="row"><span class="ic s">${I('home', 19)}</span><div class="col grow"><b>Home-screen widget is on</b><span class="soft sm">${phone.bg === 'on' ? 'Its steps update by themselves, about every half hour.' : phone.bg === 'ask' && st.state === 'on' ? 'Its steps change only when you open Halfstep.' : 'It shows calories left, water and steps.'}</span></div></div>${phone.bg === 'ask' && st.state === 'on' ? '<button class="btn line" data-a="anback">Let it count steps when closed</button>' : ''}` : `<div class="row"><span class="ic s">${I('home', 19)}</span><div class="col grow"><b>Home-screen widget</b><span class="soft sm">Calories left, steps, and a one-tap glass of water.</span></div></div><button class="btn line" data-a="anplace">Add the widget</button>`}`;
 
-  function open(id) { if (!prof() || ui.ob) return; close(); ui.date = P.today(); if (id === 'food') { ui.tab = 'food'; ui.slot = null; render(); } else if (id === 'today') { ui.tab = 'today'; ui.slot = null; render(); } else if (id === 'dinner') A.food({ dataset: { v: 'd' } }); else if (id === 'work') { ui.tab = 'work'; render(); } }
+  function open(id) { if (!prof() || ui.ob) return; close(); ui.date = P.today(); if (id === 'food') { ui.tab = 'food'; ui.slot = null; render(); } else if (id === 'today') { ui.tab = 'today'; ui.slot = null; render(); } else if (id === 'dinner') A.food({ dataset: { v: 'd' } }); else if (id === 'work') { ui.tab = H.door && H.door.which(S.days[P.today()] || {}) === 'e' ? 'today' : 'work'; ui.slot = null; render(); } else { ui.tab = 'today'; ui.slot = null; render(); scrollTo(0, 0); } }
 
   if (app) {
     H.store.onChange(why => { if (why === 'wipe') { sent = ''; app.reminders('{"list":[],"done":[]}'); shown = ''; if (app.widget) app.widget('{"clear":true}'); } setTimeout(() => { plan(); if (!drinking) snap(); if (!st.state) pull(); }, 300); });
