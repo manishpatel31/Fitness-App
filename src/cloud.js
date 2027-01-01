@@ -1,7 +1,7 @@
 // Google sign-in and Firestore sync. Bundled separately and only started once a Firebase config exists.
 import { initializeApp } from 'firebase/app';
 import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, signInWithCredential, signOut, onAuthStateChanged, connectAuthEmulator } from 'firebase/auth';
-import { initializeFirestore, connectFirestoreEmulator, memoryLocalCache, disableNetwork, enableNetwork, doc, collection, getDoc, getDocs, setDoc, onSnapshot, query, where, serverTimestamp, deleteField, writeBatch, runTransaction, Timestamp } from 'firebase/firestore';
+import { initializeFirestore, connectFirestoreEmulator, memoryLocalCache, disableNetwork, enableNetwork, doc, collection, getDoc, getDocs, setDoc, onSnapshot, query, where, serverTimestamp, deleteField, writeBatch, runTransaction, Timestamp, Bytes } from 'firebase/firestore';
 
 export function connect(config, store, onStatus) {
   const { emulator, ...cfg } = config;
@@ -39,19 +39,24 @@ export function connect(config, store, onStatus) {
     if (!user || !ready) return;
     if (flushing) { again = true; return; }
     flushing = true; clearTimeout(timer);
-    const me = user.uid;
+    const me = user.uid; let size = 200;
     const run = async () => {
       for (;;) {
         const seen = store.S.meta.wipeSeen || 0, all = await store.outbox(); if (!all.length || !user || user.uid !== me) break; // seen first: a wipe may arrive while this waits
         status('saving');
-        const part = all.slice(0, 200), byKey = new Map();
+        const part = all.slice(0, size), byKey = new Map();
         part.forEach(o => { if (!byKey.has(o.key)) byKey.set(o.key, {}); Object.assign(squash(byKey.get(o.key), o.fields), o.fields); });
         // the delete marker is checked in the same step: old changes from this device can never land after a "delete everything"
-        const gone = await runTransaction(fs, async b => {
+        let gone; try { gone = await runTransaction(fs, async b => {
           const at = await marker(b); if (at > seen) return at;
           byKey.forEach((fields, key) => { const o = { _u: serverTimestamp() }; for (const p in fields) nest(o, p, store.isDel(fields[p]) ? deleteField() : fields[p]); b.set(ref(key), o, { merge: true }); });
           return 0;
-        });
+        }); } catch (e) {
+          // a change the cloud can never take must not stop all the others: find it by sending smaller and smaller groups, and set it aside
+          if (!/invalid-argument|out-of-range/.test(String(e.code))) throw e;
+          if (part.length > 1) size = Math.ceil(part.length / 4); else await store.putAside(part[0]);
+          continue;
+        }
         if (gone) { await store.wipeLocal({ uid: me, wipeSeen: gone }); if (user && user.uid === me) listen(); break; }
         await store.outboxDrop(part.map(o => o.id));
       }
@@ -135,12 +140,16 @@ export function connect(config, store, onStatus) {
       catch (e) { status(user ? 'ok' : 'error', say(e)); }
     },
     async signOut() { await push(); stop(); await signOut(auth); if (window.HalfstepApp) window.HalfstepApp.signOut(); },
+    /** The daily copies: one small packed document for each place in the calendar, written over when its turn comes again. */
+    async safePut(slot, c) { if (!user || !ready) throw new Error('offline'); await setDoc(U('safe', slot), { day: c.day, at: c.at, n: c.n, days: c.days, z: Bytes.fromUint8Array(c.z) }); },
+    async safeAll() { if (!user) return []; const out = []; (await getDocs(collection(fs, 'users', user.uid, 'safe'))).forEach(d => { const x = d.data(); out.push({ slot: d.id, day: x.day, at: x.at, n: x.n, days: x.days, z: x.z.toUint8Array() }); }); return out; },
     pending: async () => (await store.outbox()).length,
     /** Mark first, so other devices stop uploading; remove every document; mark again, so they empty themselves for good. */
     async deleteAll() {
       stop(); await setDoc(U('app', 'wipe'), { at: serverTimestamp() }); const ds = await getDocs(collection(fs, 'users', user.uid, 'days'));
       for (let i = 0; i < ds.docs.length; i += 400) { const b = writeBatch(fs); ds.docs.slice(i, i + 400).forEach(d => b.delete(d.ref)); await b.commit(); }
-      const b = writeBatch(fs); b.delete(U('app', 'main')); b.set(U('app', 'wipe'), { at: serverTimestamp() }); await b.commit();
+      const copies = await getDocs(collection(fs, 'users', user.uid, 'safe'));
+      const b = writeBatch(fs); copies.forEach(d => b.delete(d.ref)); b.delete(U('app', 'main')); b.set(U('app', 'wipe'), { at: serverTimestamp() }); await b.commit();
       const w = await getDoc(U('app', 'wipe')); await store.wipeLocal({ uid: user.uid, wipeSeen: w.data().at.toMillis() }); listen();
     },
   };

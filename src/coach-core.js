@@ -60,7 +60,7 @@ LOG END`;
 export function review({ days, now, t, goals, noK }) {
   const week = k => Array.from({ length: 7 }, (_, i) => P.addDays(now, -(1 + i + 7 * k))), a = week(0), b = week(1), L = w => w.filter(d => P.hasLog(days[d]));
   const avg = (w, f) => { const v = L(w).map(d => f(days[d])).filter(x => x > 0); return v.length >= 3 ? v.reduce((x, y) => x + y, 0) / v.length : 0; };
-  const full = d => ['b', 'l', 'd'].filter(m => P.foodOf(d, m).length).length >= 2, kc = d => full(d) ? P.totals(d).k : 0;
+  const full = d => ['b', 'l', 'd'].every(m => P.foodOf(d, m).length), kc = d => full(d) ? P.totals(d).k : 0;
   const tr = P.trend(P.weights(days)), wa = tr.filter(x => P.dayGap(x.d, now) <= 6).pop(), wb = tr.filter(x => P.dayGap(x.d, now) >= 7 && P.dayGap(x.d, now) <= 14).pop();
   const r = { from: a[6], to: a[0], logged: L(a).length, kcal: Math.round(avg(a, kc) / 10) * 10, protein: Math.round(avg(a, d => full(d) ? P.totals(d).p : 0)), steps: Math.round(avg(a, d => P.stepsOf(d).v) / 10) * 10, steps0: avg(b, d => P.stepsOf(d).v), workouts: a.filter(d => P.didWorkout(days[d])).length, kg: wa && wb ? P.r1(wa.avg - wb.avg) : null };
   if (r.logged < 3) return { ...r, enough: false };
@@ -70,7 +70,8 @@ export function review({ days, now, t, goals, noK }) {
       : !noK && r.kg !== null && r.kg <= -0.1 && !quick ? 'Your average weight moved down slowly. That is the right speed.' : breakfast >= 5 ? `Breakfast was logged on ${breakfast} of 7 days. Regular meals make evenings easier.` : `You logged ${r.logged} of 7 days. That is what makes the rest possible.`;
   r.next = quick ? 'You are losing faster than planned. Eat at the top of your range this week, and see a doctor if you did not expect this.'
     : !noK && r.kcal && r.kcal < t.lo - 150 ? 'Meals were on the light side. Add a katori of dahi or dal so you do not run low.' : t.protein && r.protein && r.protein < t.protein * 0.8 ? `Protein was short by about ${Math.round((t.protein - r.protein) / 5) * 5} g a day. Add a katori of dal, dahi or chana at lunch.`
-      : !noK && r.kcal > t.hi + 100 ? 'Try a little less oil in one meal a day. Keep the meal itself.' : r.workouts === 0 ? 'Pick two days for a 10-minute workout. Morning, before the day gets busy.' : r.steps && r.steps < goals.steps ? 'Take a 10-minute walk after dinner on three days.' : r.logged < 6 ? 'Log just one meal on the busy days too.' : 'Keep everything the same. It is working.';
+      : !noK && r.kcal > t.hi + 100 ? 'Try a little less oil in one meal a day. Keep the meal itself.' : r.workouts === 0 ? 'Pick two days for a 10-minute workout. Morning, before the day gets busy.' : r.steps && r.steps < goals.steps ? 'Take a 10-minute walk after dinner on three days.' : r.logged < 6 ? 'Log just one meal on the busy days too.'
+        : noK || t.mode !== 'lose' ? 'Keep everything the same. You are doing what helps.' : r.kg === null ? 'Weigh yourself on two or three mornings, so you can see where it goes.' : r.kg <= -0.1 ? 'Keep everything the same. It is working.' : 'Your weight stood still this week. One week means little, so keep going and look again next Sunday.';
   const miss = a.filter(d => !P.hasLog(days[d])).length; r.rest = miss ? `${miss} ${miss === 1 ? 'day had' : 'days had'} no log. That is fine. Nothing to make up, and your ${noK ? 'plan' : 'target'} stays the same.` : '';
   return { ...r, enough: true };
 }

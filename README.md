@@ -146,8 +146,14 @@ Under **Body, Lab reports**. No fixed format: any blood or urine report in Engli
 ## Data layout
 `users/{uid}/app/main` holds profile, goals, dishes, usual meals, corrected restaurant dishes (`menu`), lab reports (`labs`) and the planned next blood test (`labNext`). `users/{uid}/days/{yyyy-mm-dd}` holds one day: food, water, weight, steps, walks, workouts, and `scale` (one body report). Steps are stored per source, so the Android app adds Health Connect data with `window.Halfstep.importHealth([{type:'steps', date, value, source:'healthconnect'}])`. Google Fit is not used.
 
+## Nothing gets lost
+- A write the phone refuses (no room, storage closed) waits in `waiting` (`src/store.js`, with a copy in localStorage), is tried again every 15 seconds and goes to the cloud anyway. The top line says "Not saving" until it is stored.
+- A change Firestore refuses for good is set aside (`meta.aside`), stays on the phone, and the other changes go up.
+- One copy of the whole diary a day (`src/copies.js`): seven daily, eight weekly and twelve monthly places, packed, in a separate IndexedDB `halfstep-copies` and in `users/{uid}/safe/{place}`. **Settings, Your data, Go back in time** brings back what is missing or everything (`src/safe.js`). Before going back, the present is kept as its own copy.
+- A new version that cannot start opens the last one that did (`?old=1`, kept by `sw.js`). A part that breaks is left out, the rest of the page works (`guard` in `src/app.js`).
+
 ## For development
 ```bash
 npm install && npm run build && npm test
 ```
-Browser tests: `node test/look.browser.cjs`, `test/play.browser.cjs`, `test/coach.browser.cjs`, `test/progress.browser.cjs`, `test/workouts.browser.cjs`, `test/flow.browser.cjs`, `test/road.browser.cjs`, `test/news.browser.cjs`, `test/body.browser.cjs`, `test/five.browser.cjs`, `test/story.browser.cjs` (groups `1`, `2`, `3`) and `test/android.browser.cjs` need only Playwright. Most of them set `today.full` to test the full cards; the short Today is tested in `five`. `node test/browser.test.cjs` also needs the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).
+Browser tests: `node test/look.browser.cjs`, `test/play.browser.cjs`, `test/coach.browser.cjs`, `test/progress.browser.cjs`, `test/workouts.browser.cjs`, `test/flow.browser.cjs`, `test/road.browser.cjs`, `test/news.browser.cjs`, `test/body.browser.cjs`, `test/five.browser.cjs`, `test/safe.browser.cjs`, `test/story.browser.cjs` (groups `1`, `2`, `3`) and `test/android.browser.cjs` need only Playwright. Most of them set `today.full` to test the full cards; the short Today is tested in `five`. `node test/browser.test.cjs` also needs the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).

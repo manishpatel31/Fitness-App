@@ -8,7 +8,7 @@ import workouts from './workouts.js'; import story from './story.js';
 import coach from './coach.js';
 import progress from './progress.js';
 import reminders from './reminders.js'; import road from './road.js'; import orders from './orders.js'; import machine from './machine.js'; import doctor from './doctor.js'; import { MORE, listed } from './menu.js'; import press from './press.js'; import barcode from './barcode.js'; import * as Sc from './scene.js'; import { pic, foodPic, picOf, ownDish, cleanPic, DISHES } from './pics.js'; import { hold, settle, fly, again, start as startMotion } from './motion.js'; import { feel, buzz } from './feel.js'; import { segs } from './liquid.js'; import { paint } from './morph.js'; import { look as lookWins, reached } from './cheer.js'; import play from './play.js'; import { picUrl } from './pics.js';
-import android from './android.js'; import scale from './scale.js'; import labs from './labs.js';
+import safe from './safe.js'; import android from './android.js'; import scale from './scale.js'; import labs from './labs.js';
 const { S, DEL } = store;
 
 // ---------- helpers ----------
@@ -29,7 +29,8 @@ const prof = () => S.main.profile || null;
 const goals = () => Object.assign({ water: 8, steps: 5000 }, S.main.goals);
 const noK = () => (prof() && (prof().cond || []).includes('eating')) || false;
 const waterByDoctor = () => prof() && P.WATER_DOCTOR.some(c => (prof().cond || []).includes(c));
-const target = () => { const p = prof(); if (!p) return null; return P.plan(p, P.currentKg(S.days, p.startKg), { tooFast: P.tooFast(S.days, P.today()) }); };
+const target = () => { const p = prof(); if (!p) return null; return P.plan(p, P.currentKg(S.days, p.startKg), { tooFast: P.tooFast(S.days, P.today()), hold: P.holdOn(P.today()) }); };
+P.useHolds(() => S.main.holds);
 /** A past day keeps the target it had. */
 const targetFor = d => { const t = target(), old = (S.days[d] || {}).tgt; return old && d !== P.today() && t ? { ...t, ...old } : t; };
 const nowSlot = () => { const h = new Date().getHours(); return h >= 3 && h < 11 ? 'b' : h < 16 && h >= 11 ? 'l' : h < 19 && h >= 16 ? 's' : 'd'; };
@@ -103,7 +104,11 @@ const sumK = its => its.reduce((a, i) => a + i.k * i.q, 0);
 // ---------- shell ----------
 // Each feature file gets the helper object H and returns any of: tab {id,label,view}, actions, today(day), settings(),
 // after(view), and named overrides (workoutTile, checkin, searchFoot). See src/features.md.
-let F = []; const part = (name, ...a) => F.filter(f => f[name]).map(f => f[name](...a)).join(''), over = (name, own, ...a) => { const f = F.find(f => f[name]); return f ? f[name](...a) : own(); };
+let F = [];
+/** One broken part must never take the whole page with it: it is left out, and the rest works. */
+const guard = (f, or = '') => { try { return f(); } catch (e) { console.error('Halfstep part', e); ls.set('oops', `${P.today()} ${String(e && e.message).slice(0, 160)}`); return typeof or === 'function' ? or() : or; } };
+const resting = () => `<section class="card" id="resting"><div class="row"><span class="ic">${I('shield', 22)}</span><div class="col grow"><h2>This part is resting</h2><span class="soft sm">Something in it did not work just now. The rest is fine, and your data is safe.</span></div></div><button class="btn line" data-a="reload">Try again</button></section>`;
+const part = (name, ...a) => F.filter(f => f[name]).map(f => guard(() => f[name](...a))).join(''), over = (name, own, ...a) => { const f = F.find(f => f[name]); return f ? guard(() => f[name](...a), own) : own(); };
 const ORDER = ['today', 'food', 'work', 'body', 'coach', 'prog'];
 const tabs = () => { const t = { today: 'Today', food: 'Food', prog: 'Progress' }; F.forEach(f => { if (f.tab && !(f.tab.off && f.tab.off())) t[f.tab.id] = f.tab.label; }); return ORDER.filter(k => t[k]).map(k => [k, t[k]]); };
 const SYNC = { none: ['off', 'On this device'], out: ['off', 'Not signed in'], ok: ['cloud', 'Saved'], saving: ['cloud', 'Saving'], offline: ['off', 'Offline'], error: ['off', 'Sync problem'] };
@@ -119,9 +124,9 @@ let drawn = '', inT = 0;
 function render(keep) {
   const y = scrollY, setup = !prof() || !!ui.ob; document.body.classList.toggle('setup', setup); document.body.classList.toggle('nok', noK());
   const a = document.activeElement, typing = a && a.id && a.closest('#view') && /INPUT|TEXTAREA/.test(a.tagName) ? { id: a.id, v: a.value, s: a.selectionStart } : null;
-  hold(); shell(); const was = drawn, page = setup ? 'setup' + (ui.ob ? ui.ob.step : 0) : ui.tab, ord = [...ORDER, 'gear']; ui.entered = page !== drawn; if (ui.entered) $('#view').style.setProperty('--dx', ord.includes(drawn) && ord.includes(page) ? Math.sign(ord.indexOf(page) - ord.indexOf(drawn)) : 0); if (ui.entered) { $('#view').classList.add('go-in'); clearTimeout(inT); inT = setTimeout(() => $('#view').classList.remove('go-in'), 900); } drawn = page; Sc.again(); paint($('#view'), setup ? vSetup() : (({ today: vToday, food: vFood, gear: vSet })[ui.tab] || (F.find(f => f.tab && f.tab.id === ui.tab) || { tab: { view: vToday } }).tab.view)(), keep && !setup && !ui.entered);
+  hold(); shell(); const was = drawn, page = setup ? 'setup' + (ui.ob ? ui.ob.step : 0) : ui.tab, ord = [...ORDER, 'gear']; ui.entered = page !== drawn; if (ui.entered) $('#view').style.setProperty('--dx', ord.includes(drawn) && ord.includes(page) ? Math.sign(ord.indexOf(page) - ord.indexOf(drawn)) : 0); if (ui.entered) { $('#view').classList.add('go-in'); clearTimeout(inT); inT = setTimeout(() => $('#view').classList.remove('go-in'), 900); } drawn = page; Sc.again(); paint($('#view'), setup ? vSetup() : guard(({ today: vToday, food: vFood, gear: vSet })[ui.tab] || (F.find(f => f.tab && f.tab.id === ui.tab) || { tab: { view: vToday } }).tab.view, () => `<div class="stack">${resting()}</div>`), keep && !setup && !ui.entered);
   if (typing) { const e = document.getElementById(typing.id); if (e) { e.value = typing.v; e.focus(); try { e.setSelectionRange(typing.s, typing.s); } catch (x) {} } }
-  if (ui.tab === 'food' && !setup) { if (ui.entered) soon(() => ui.tab === 'food' && paintFound()); else paintFound(); } F.forEach(f => f.after && !setup && f.after(ui.tab)); scrollTo(0, keep ? y : 0); settle(ui.tab + ui.date + (setup ? 's' : ''), page !== was);
+  if (ui.tab === 'food' && !setup) { if (ui.entered) soon(() => ui.tab === 'food' && paintFound()); else paintFound(); } F.forEach(f => f.after && !setup && guard(() => f.after(ui.tab))); scrollTo(0, keep ? y : 0); settle(ui.tab + ui.date + (setup ? 's' : ''), page !== was);
 }
 let queued = false;
 store.onChange(why => { if (why === 'queued') { cloud && cloud.push(); return; } if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; if (ui.ob && (why === 'wipe' || (!ui.ob.edit && prof()))) ui.ob = null; if (!ui.ob) { render(true); celebrate(); goalsMet(); } }); });
@@ -293,7 +298,7 @@ function vSet() {
   <section class="card"><h2>Look</h2><div class="two">${[['fresh', 'Fresh', ['#0B3B2A', '#0B7A53', '#C6F25E']], ['violet', 'Violet', ['#26125C', '#6236D9', '#FFD34E']]].map(([id, n, c]) => `<button class="opt" data-a="theme" data-v="${id}" aria-pressed="${L.theme === id}"><span style="display:flex">${c.map((x, i) => `<i style="width:16px;height:16px;border-radius:50%;background:${x};border:1px solid var(--rule);margin-left:${i ? -5 : 0}px"></i>`).join('')}</span><b>${n}</b></button>`).join('')}</div><div class="seg">${['light', 'dark', 'auto'].map(m => `<button data-a="mode" data-v="${m}" aria-pressed="${L.mode === m}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('')}</div></section>
   <section class="card"><h2>Your plan</h2><div class="col" style="gap:6px">${[...(noK() ? [] : [['Daily target', t.mode === 'lose' ? n0(t.lo) + ' to ' + n0(t.hi) + ' kcal' : 'About ' + n0(t.kcal) + ' kcal, to hold']]), ['Goal weight', n1(t.goal) + ' kg'], ['Protein', t.protein ? 'about ' + t.protein + ' g' : 'As your doctor says'], ['Water', waterByDoctor() ? 'As your doctor says' : g.water + ' glasses'], ['Steps', n0(g.steps)]].map(([a, b]) => `<div class="row sp"><span class="soft">${a}</span><b>${b}</b></div>`).join('')}</div><div class="two"><button class="btn line" data-a="editplan">Edit details</button><button class="btn line" data-a="editgoals">Water, steps</button></div></section>
   <section class="card"><h2>Sync</h2>${sync}</section>
-  ${part('settings')}<section class="card"><h2>Your data</h2><div class="two"><button class="btn line" style="padding:0 8px" data-a="backup">${I('down', 17)}Backup</button><button class="btn line" style="padding:0 8px" data-a="csv">${I('down', 17)}Excel (CSV)</button></div><button class="btn line" data-a="restore">${I('up', 17)}Restore a backup</button><button class="btn red" data-a="wipe">${I('trash', 17)}Delete everything</button></section>
+  ${part('settings')}<section class="card"><h2>Your data</h2><div class="two"><button class="btn line" style="padding:0 8px" data-a="backup">${I('down', 17)}Backup</button><button class="btn line" style="padding:0 8px" data-a="csv">${I('down', 17)}Excel (CSV)</button></div><button class="btn line" data-a="restore">${I('up', 17)}Restore a backup</button>${part('dataRow')}<button class="btn red" data-a="wipe">${I('trash', 17)}Delete everything</button></section>
   <section class="card"><h2>Good to know</h2><div class="soft sm">Dish calories are estimates for the portion shown, with 10% added so you never count too little. Your own plate can differ, so watch the weekly trend.</div><div class="soft sm">Halfstep is not medical advice. If you feel chest pain, faint, very dizzy, or have pain that stays, stop and see a doctor. In an emergency in India call 112.</div><div class="soft sm">Version ${esc(window.__V || 'dev')}</div></section></div></div>`;
 }
 
@@ -452,6 +457,7 @@ const A = {
   editplan() { const p = structuredClone(prof()); ui.ob = { step: 1, edit: true, p: { ...p, cond: p.cond || [], inj: p.inj || [], kg: P.r1(P.currentKg(S.days, p.startKg)) } }; render(); },
   editgoals() { const g = goals(); sheet(`${head('Water and steps')}${waterByDoctor() ? '<div class="soft">Water: follow the limit your doctor gave you.</div>' : `<label class="f">Glasses of water a day<input class="in" id="g-w" inputmode="numeric" value="${g.water}"></label>`}<label class="f">Steps a day<input class="in" id="g-s" inputmode="numeric" value="${g.steps}"></label><button class="btn big" data-a="goalsok">Save</button>`); },
   goalsok() { const w = $('#g-w') ? Math.round(+$('#g-w').value) : goals().water, s = Math.round(+$('#g-s').value.replace(/,/g, '')); if (!(w >= 1 && w <= 16) || !(s >= 500 && s <= 30000)) return toast('Water 1 to 16, steps 500 to 30,000.'); store.main({ 'goals.water': w, 'goals.steps': s }); close(); },
+  reload() { location.reload(); },
   backup() { download(`halfstep-backup-${P.today()}.json`, JSON.stringify(store.backup(), null, 1), 'application/json'); toast('Backup downloaded'); }, csv() { download(`halfstep-${P.today()}.csv`, csv(), 'text/csv'); toast('CSV downloaded'); },
   restore() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = async () => { try { const n = await store.restore(JSON.parse(await i.files[0].text())); ui.ob = null; render(); toast(`Restored ${n} days`); } catch (e) { toast(/JSON/.test(e.message) ? 'That file could not be read.' : e.message); } }; i.click(); },
   wipe() { sheet(`${head('Delete everything?')}<div class="soft">This removes every log, dish and setting${ui.sync.email ? ' from this device, your Firebase and your other devices' : ' from this device'}. It cannot be undone.</div>${ui.sync.email && ui.sync.state === 'offline' ? '<div class="err">You are offline. Go online first so the cloud copy is deleted too.</div>' : ''}<button class="btn line" data-a="backup">${I('down', 17)}Download a backup first</button><label class="f">Type DELETE to confirm<input class="in" id="dw" autocapitalize="characters" autocomplete="off"></label><div class="err" id="de" role="alert"></div><button class="btn red big" data-a="wipeok">Delete everything</button>`); },
@@ -472,8 +478,8 @@ const A = {
 /** Notes that went into the last copied prompt. A packet note can also hold the day and meal it was eaten. */
 function askedNotes() { let a = []; try { a = JSON.parse(ls.get('asked') || '[]'); } catch (e) {} const n = S.main.notes || {}; return (a.length ? a.map(i => n[i]) : Object.values(n)).filter(Boolean); }
 const waits = bc => Object.values(S.main.notes || {}).find(n => n && n.bc === bc && n.d && SLOT[n.m]);
-const H = { soon, P, store, S, DEL, FOODS, byId, search, safeK, I, $, $$, esc, n0, n1, uid, qty, ls, buzz, feel, picUrl, ui, SLOT, niceDate, isToday, day, prof, goals, noK, waterByDoctor, target, targetFor, slot, nowSlot, save, look, toast, sheet, close, head, confetti, ring, tile, numIn, val, download, mine, allFoods, foodById, diet, entry, plateText, usuals, sumK, badgesHtml, proofCard, render, foodForm, readFood, stage, dark, part, A };
-F = [scale, labs, play, workouts, coach, progress, barcode, reminders, android, road, press, orders, machine, doctor, story].map(f => f(H)); F.forEach(f => Object.assign(A, f.actions));
+const H = { soon, P, store, S, DEL, FOODS, byId, search, safeK, I, $, $$, esc, n0, n1, uid, qty, ls, buzz, feel, picUrl, ui, SLOT, niceDate, isToday, day, prof, goals, noK, waterByDoctor, target, targetFor, slot, nowSlot, save, look, toast, sheet, close, head, confetti, ring, tile, numIn, val, download, mine, allFoods, foodById, diet, entry, plateText, usuals, sumK, badgesHtml, proofCard, render, foodForm, readFood, stage, dark, part, guard, cloud: () => cloud, A };
+F = [safe, scale, labs, play, workouts, coach, progress, barcode, reminders, android, road, press, orders, machine, doctor, story].map(f => f(H)); F.forEach(f => Object.assign(A, f.actions));
 const walkList = () => { const w = Object.entries(day().walks || {}).filter(e => e[1]); return w.length ? `<div>${w.map(([id, x]) => `<div class="item"><span class="grow">${x.min} min walk</span><button class="icb soft" data-a="walkrm" data-k="walks" data-id="${id}" aria-label="Remove">${I('trash', 18)}</button></div>`).join('')}</div>` : ''; };
 
 // what each button sounds like. null: the action decides, for example only after the number is right.
@@ -498,9 +504,12 @@ addEventListener('online', shell); addEventListener('offline', shell);
 window.Halfstep = { importHealth: async r => { const p = P.healthPatches(r); for (const x of p) await store.day(x.date, x.fields); return p.length; }, back: () => F.some(f => f.back && f.back()), _test: { store, csv, get cloud() { return cloud; }, ui, render, H } };
 
 (async () => {
-  startMotion(tint, () => feel('boing', .2), ls, close); paintLook(); await store.start(); startCloud(); render(); goalsMet();
+  startMotion(tint, () => feel('boing', .2), ls, close); paintLook(); await store.start(); render(); window.__up = 1; goalsMet();
+  setTimeout(startCloud, 60);   // the diary is on screen first, sync joins right after
+  if (prof() && navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(y => y || navigator.storage.persist()).catch(() => {});
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').then(r => { const go = () => (r.active || navigator.serviceWorker.controller) && (navigator.serviceWorker.controller || r.active).postMessage('keep'); go(); setTimeout(go, 4000); }).catch(() => {});
-    navigator.serviceWorker.addEventListener('message', e => { if (e.data === 'new') toast('A new version is ready', 'Reload', () => location.reload()); });
+    setTimeout(() => { const V = window.__V, c = navigator.serviceWorker.controller; if (c && !/[?&]old=/.test(location.search) && ls.get('good') !== V) c.postMessage({ good: V }); }, 9000);   // this version works: keep a copy of it, for the day a newer one does not
+    navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.kept) ls.set('good', e.data.kept); if (e.data === 'new') toast('A new version is ready', 'Reload', () => location.reload()); });
   }
 })();

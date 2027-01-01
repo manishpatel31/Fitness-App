@@ -27,7 +27,7 @@ export function goalRange(cm) {
 /**
  * Daily target for a profile at the current (average) weight.
  * p: { age, sex:'m'|'f', cm, goalKg, activity, cond:[], doctorOk }
- * opts.tooFast: the trend is falling faster than 1% a week, so ease off.
+ * opts.tooFast: the trend is falling faster than 1% a week, so ease off. opts.hold: a pause, so the target keeps the weight steady.
  */
 export function plan(p, kg, opts = {}) {
   const cond = p.cond || [];
@@ -41,6 +41,7 @@ export function plan(p, kg, opts = {}) {
   else if (b < LIMITS.underBmi) { mode = 'keep'; why = 'under'; }
   else if (kg <= goal + 0.05) { mode = 'keep'; why = 'goal'; }
   else if (DOCTOR_FIRST.some(c => cond.includes(c)) && !p.doctorOk) { mode = 'keep'; why = 'doctor'; }
+  if (mode === 'lose' && opts.hold) { mode = 'keep'; why = 'hold'; }
   let deficit = 0;
   if (mode === 'lose') {
     deficit = Math.min(LIMITS.maxDeficit, burn * LIMITS.maxDeficitShare, kg * LIMITS.maxLossShare * 7700 / 7);
@@ -93,21 +94,31 @@ export function hasLog(day) {
   return foodOf(day).length > 0 || !!(day.weight && day.weight.v) || handSteps(day) || (day.water || 0) > 0 || didWorkout(day) || vals(day.meas).some(m => m && m.v > 0) || wonSmall(day);
 }
 
+// ---------- pause: days of fever, travel or a wedding. They never break a streak, and the target keeps the weight steady ----------
+let HOLDS = () => null;
+/** app.js says where the pauses are kept: { id: { from, to, why } }. */
+export const useHolds = f => { HOLDS = f; };
+export const holdOn = (d, holds = HOLDS()) => vals(holds).find(h => h && h.from <= d && d <= h.to) || null;
+
 // ---------- streak: logged days in a row, two rest days in any seven are free ----------
-export function streak(days, now) {
+/** Coming back counts: three logged days within seven after a break join the old streak again, when the break was 30 days or less. */
+export const REJOIN = { need: 3, within: 7, gap: 30 };
+export function streak(days, now, holds = HOLDS()) {
   const dates = Object.keys(days).filter(d => d <= now && hasLog(days[d])).sort();
   if (!dates.length) return { n: 0, best: 0, today: false };
-  const runs = []; let run = [], misses = [];
+  const runs = []; let run = [], misses = [], lost = null;
   for (let d = dates[0]; d <= now; d = addDays(d, 1)) {
-    if (hasLog(days[d])) { if (!run.length) misses = []; run.push(d); }
-    else if (d !== now) {
+    if (hasLog(days[d])) {
+      if (!run.length) misses = []; run.push(d);
+      if (lost && run.length === REJOIN.need) { if (dayGap(run[0], d) < REJOIN.within && dayGap(lost[lost.length - 1], run[0]) <= REJOIN.gap) { runs.splice(runs.indexOf(lost), 1); run = [...lost, ...run]; } lost = null; }
+    } else if (d !== now && !holdOn(d, holds)) {
       misses = misses.filter(m => dayGap(m, d) < 7); misses.push(d);
-      if (misses.length > 2) { if (run.length) runs.push(run); run = []; }
+      if (misses.length > 2) { if (run.length) { runs.push(run); if (!lost || run.length >= REJOIN.need) lost = run; } run = []; }
     }
   }
   if (run.length) runs.push(run);
-  const alive = run.length > 0;
-  return { n: alive ? run.length : 0, best: Math.max(...runs.map(r => r.length)), today: hasLog(days[now]) };
+  const alive = run.length > 0, near = lost && dayGap(lost[lost.length - 1], run[0] || now) <= REJOIN.gap && (!run.length || dayGap(run[0], now) < REJOIN.within);
+  return { n: alive ? run.length : 0, best: Math.max(...runs.map(r => r.length)), today: hasLog(days[now]), ...(near && lost.length > 2 ? { old: lost.length, back: run.length } : {}) };
 }
 
 // ---------- weight ----------
