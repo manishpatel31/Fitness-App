@@ -1,0 +1,6 @@
+node_modules
+test/out/
+*.log
+.firebase/
+.claude/
+/[0-9]/

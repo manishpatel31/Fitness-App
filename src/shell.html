@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Halfstep</title>
+<meta name="description" content="Slow, safe weight loss in half steps.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#EFF4EE">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Built from src/ by tools/build.mjs. Edit there, not here. -->
+<style>/*CSS*/</style>
+</head>
+<body class="theme-fresh">
+<div class="aura" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<header class="top" id="top"></header>
+<nav class="nav" id="nav" aria-label="Main"></nav>
+<div id="vale" aria-hidden="true" hidden><div id="v-sky"></div><div id="v-far"></div><div id="v-mid"></div><div id="v-walk"><div id="v-near"></div><div id="v-out"></div></div></div>
+<main id="view"></main>
+<dialog id="sheet"></dialog>
+<div id="said" class="sr" role="status" aria-live="polite"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>Halfstep needs JavaScript.</noscript>
+<script>
+// If a new version cannot start, the last one that worked opens by itself. Nothing in the diary is touched.
+(function () {
+  var bad = '', old = /[?&]old=/.test(location.search), sw = navigator.serviceWorker;
+  addEventListener('error', function (e) { if (!window.__up && e.message) bad = e.message; });
+  addEventListener('unhandledrejection', function (e) { if (!window.__up) bad = String(e.reason && e.reason.message || e.reason); });
+  function bar(text, label, to) { var d = document.createElement('div'), b = document.createElement('button'); d.setAttribute('style', 'position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:99;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;background:#0B3B2A;color:#fff;font:500 15px/1.35 system-ui,sans-serif'); d.textContent = text; b.textContent = label; b.setAttribute('style', 'flex:none;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#C6F25E;color:#12310A;font:700 15px system-ui,sans-serif'); b.onclick = function () { to ? location.replace(to) : location.reload(); }; d.appendChild(b); document.body.appendChild(d); }
+  function look() {
+    if (window.__up) { if (old) bar('The newest version had a problem, so the one before it is open.', 'Try the new one', './'); return; }
+    if (bad && !old && sw && sw.controller) return location.replace('./?old=1');
+    bar('Halfstep could not start. Your diary is safe on this device.', 'Try again', old ? './' : '');
+  }
+  addEventListener('load', function () { setTimeout(function () { window.__up || !bad ? setTimeout(look, old ? 800 : 11000) : look(); }, 700); });
+})();
+</script>
+<script type="text/plain" id="cloud-src">/*CLOUD*/</script>
+<script>/*APP*/</script>
+</body>
+</html>

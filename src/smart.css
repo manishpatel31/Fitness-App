@@ -1,0 +1,11 @@
+/* one sentence, plates that fit, katori, the learning target, strength ladders */
+.sayl{display:flex;flex-direction:column;gap:10px}.sayl .item{padding:10px 0}.sayl .item:first-child{border-top:0}.say-r .k{white-space:nowrap}.sayl .note{margin-top:2px}
+#sheet .plt{box-shadow:none;background:var(--tint,rgba(127,127,127,.09));gap:10px}.plt-s{display:flex;align-items:center;gap:10px;border-top:1px dashed var(--rule);padding-top:12px}.plt-s .btn{flex:none}
+.kt{gap:12px}.br-b{display:flex;flex-direction:column;gap:7px}.br-o{display:flex;flex-direction:column;gap:12px;border-top:1px dashed var(--rule);padding-top:14px}.br-f{border-top:1px dashed var(--rule);padding-top:14px;display:flex;flex-direction:column;gap:4px}
+.ld{gap:12px}.ld-f{flex:none;width:62px;height:55px;border-radius:16px;background:var(--go-soft);padding:3px;display:block}.ld-r{width:100%;text-align:left}.ld-d{display:flex;gap:5px;margin-top:5px}.ld-d i{width:22px;height:5px;border-radius:3px;background:var(--rule)}.ld-d .on{background:var(--go);opacity:.5}.ld-d .now{background:var(--go)}
+.ld-up{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;background:var(--go-soft);color:var(--go-text);border-radius:22px;padding:14px}.ld-up .soft{color:inherit;opacity:.85}.ld-up .two{width:100%}.ld-up .ld-f{background:none}
+.ld-s{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}.ld-s li{display:flex;align-items:center;gap:12px;border-radius:20px;padding:8px 12px 8px 8px;border:1.5px solid var(--rule);margin-left:calc(var(--i)*13px)}.ld-s .now{border-color:var(--go);background:var(--go-soft);color:var(--go-text)}.ld-s .now .soft{color:inherit}.ld-s .done{opacity:.75}.ld-s .btn{flex:none;padding:0 13px}
+.ld-g{width:100%;height:auto;max-height:190px}.ld-g text{font:500 10px var(--fb);fill:var(--soft)}.ld-c{gap:10px}.ld-n{display:grid;grid-template-columns:52px minmax(44px,1fr) 52px minmax(90px,1.4fr);gap:8px;align-items:center}.ld-n .num{font:700 30px/1 var(--fd);text-align:center}.ld-n .btn{padding:0}
+.fig .ld{fill:#4AA3E0;stroke:#1F6FA8;stroke-width:1.4}.fig .ld2{fill:none;stroke:#1F6FA8;stroke-width:1.6}
+/* The line under the title never runs into the figure. */
+.stage.move .stage-in>.soft{max-width:190px}@media (min-width:900px){.stage.move .stage-in>.soft{max-width:380px}}

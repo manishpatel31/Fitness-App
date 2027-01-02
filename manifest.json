@@ -1,0 +1,2 @@
+{ "name": "Halfstep", "short_name": "Halfstep", "description": "Slow, safe weight loss in half steps.", "id": "./?app=halfstep", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#EFF4EE", "theme_color": "#EFF4EE",
+  "icons": [ { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" }, { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }, { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" } ] }

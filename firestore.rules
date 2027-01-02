@@ -1,0 +1,14 @@
+rules_version = '2';
+// Halfstep: only ONE Google account can read or write, and only its own data.
+// Before you press Publish, replace YOUR_EMAIL@gmail.com with the Gmail you sign in with.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'YOUR_EMAIL@gmail.com';
+    }
+    // Anything else is refused.
+  }
+}
