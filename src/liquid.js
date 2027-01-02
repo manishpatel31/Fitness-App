@@ -56,7 +56,7 @@ function follow() {
 /** Pull a sheet down by its top to close it. A quick flick is enough. */
 function pull(close) {
   const d = document.querySelector('#sheet'); let y0 = 0, g = null, y = 0, v = 0, t = 0;
-  d.addEventListener('pointerdown', e => { const h = e.target.closest('.grab,.sheet>.row:first-of-type'); if (!h || e.target.closest('button,input') || innerWidth >= 900) return; g = h; y0 = e.clientY; y = v = 0; t = e.timeStamp; h.setPointerCapture(e.pointerId); d.style.transition = 'none'; });
+  d.addEventListener('pointerdown', e => { const h = e.target.closest('.grab,.sheet>.row:first-of-type'); if (!h || d.classList.contains('page') || e.target.closest('button,input') || innerWidth >= 900) return; g = h; y0 = e.clientY; y = v = 0; t = e.timeStamp; h.setPointerCapture(e.pointerId); d.style.transition = 'none'; });
   d.addEventListener('pointermove', e => { if (!g) return; const n = e.clientY - y0, dt = Math.max(1, e.timeStamp - t); v = v * .4 + (n - y) / dt * 600; y = n; t = e.timeStamp; d.style.transform = `translateY(${n > 0 ? n : n * .12}px)`; });
   const end = e => { if (!g) return; g = null; const stop = e.timeStamp - t > 90; if (stop) v = 0; const was = d.style.transform; d.getBoundingClientRect(); d.style.transition = ''; if (e.type === 'pointerup' && y > 24 && (y > 130 || v > 550)) { close(); d.style.transform = ''; } else { d.style.transform = ''; if (was) spring(d, { transform: [was, 'translateY(0px)'] }, { bounce: .3 }); } };
   d.addEventListener('pointerup', end); d.addEventListener('pointercancel', end);

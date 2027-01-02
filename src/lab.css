@@ -1,5 +1,5 @@
 /* lab reports: the second part of the Body tab */
-.stage.bodyst.labst .stage-in{max-width:56%}.lb-tubes{position:absolute;right:18px;bottom:44px;height:184px;width:175px;overflow:visible}.lb-sw{margin-top:0}
+.stage.bodyst.labst .stage-in{max-width:56%}.lb-tubes{position:absolute;right:18px;bottom:44px;height:184px;width:175px;overflow:visible}
 .go-in .lb-fill{animation:lb-fill .8s calc(var(--i)*.09s + .15s) var(--ease) backwards}@keyframes lb-fill{from{transform:translateY(120px)}}.lb-bub{opacity:0;animation:lb-bub 4.2s calc(var(--i)*.7s + var(--t)) linear infinite}@keyframes lb-bub{0%{transform:translateY(0);opacity:0}15%{opacity:.8}80%{opacity:.7}100%{transform:translateY(-44px);opacity:0}}
 .lb-now{border:2.5px solid var(--red)}.lb-now h2{color:var(--red)}.lb-now .ic{background:var(--red);color:var(--card)}.lb-now p{margin:0;line-height:1.5}.lb-now .num{font-size:26px;white-space:nowrap}
 .lb-first{gap:4px}.lb-s{border-top:1px solid var(--rule);padding:14px 0 12px;display:flex;flex-direction:column;gap:7px}h2+.lb-s{border-top:0}.lb-s p{margin:0;line-height:1.47;font-size:15px}.lb-s b.grow{font-size:16.5px;line-height:1.3;flex:1 1 190px}
@@ -14,5 +14,5 @@
 .lb-aib{display:flex;flex-direction:column;gap:8px;background:var(--deep);border-radius:22px;padding:16px}.lb-aib pre{margin:0 0 10px;font:500 13px/1.5 var(--fb);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}.lb-aib .bd-d{border:0}.lb-ai{background:var(--go-soft);color:var(--go-text)}
 .lb-load{display:flex;gap:10px;justify-content:center;padding:26px 0 6px}.lb-load i{width:16px;height:44px;border-radius:0 0 9px 9px;background:var(--go);transform-origin:50% 100%;animation:lb-load 1s calc(var(--n,0)*.16s) ease-in-out infinite alternate}.lb-load i:nth-child(2){--n:1;background:var(--gold)}.lb-load i:nth-child(3){--n:2;background:var(--water-m)}@keyframes lb-load{from{transform:scaleY(.3)}}
 #sheet textarea.in{padding:12px 14px;line-height:1.45;height:auto;min-height:120px}
-@media (max-width:359px){.lb-tubes{right:6px;height:150px;width:142px}.lb-r{grid-template-columns:minmax(0,1fr) 92px 44px;gap:2px 5px}}@media (min-width:900px){.lb-tubes{right:90px;height:220px;width:209px}.lb-sw{margin:0 24px}}
+@media (max-width:359px){.lb-tubes{right:6px;height:150px;width:142px}.lb-r{grid-template-columns:minmax(0,1fr) 92px 44px;gap:2px 5px}}@media (min-width:900px){.lb-tubes{right:90px;height:220px;width:209px}}
 @media (prefers-reduced-motion:reduce){.go-in .lb-fill,.lb-bub,.lb-load i{animation:none}.lb-k{transition:none}}

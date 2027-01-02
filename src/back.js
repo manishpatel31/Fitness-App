@@ -6,23 +6,24 @@ export default H => {
   H.asks = () => isToday() && !!way() && way().back < 3;
   const WHY = { quiet: ['A few quiet days', 'Nothing is lost, and nothing has to be made up for.'], fewer: ['A thin week', 'You logged less than usual. That is all it is.'], scale: ['The scale had a holiday', 'One number tomorrow morning, and it goes on.'] };
 
-  function pauseRow() {
-    const h = pause(); if (!h) return ''; const w = PAUSE.why[h.why] || 'A break';
-    return `<section class="card hold" id="hold"><div class="row">${I('pause', 22)}<div class="col grow"><b>Pause until ${niceDate(h.to)}</b><span class="soft sm">${w}. Your streak is safe and your weight target stands still.</span></div><button class="btn line" data-a="bkend">End it</button></div></section>`;
+  /** Everything about a bad week has one seat on Today. Its card opens as a sheet, so that Today stays where it is. */
+  function seat() {
+    if (!isToday() || !H.prof()) return null; const h = pause(); if (h) return { id: 'hold', at: 5, k: 'a pause', pic: 'pause', t: `Pause until ${niceDate(h.to)}`, s: 'Your streak is safe and your weight target stands still', b: ['bkend', 'End it'] };
+    const w = way(); if (!w || w.back >= 3) return null; const [t, s] = WHY[w.why] || WHY.quiet; return { id: 'way', at: w.pick ? 60 : 4, k: 'the way back', pic: 'rise', t: w.pick ? `${w.back} of 3 days` : t, s: w.pick ? 'Three days with any log, and you are back' : s, b: ['bkway', 'Open'] };
   }
-  function today() {
-    if (!isToday() || !H.prof()) return ''; if (pause()) return pauseRow(); const w = way(); if (!w || w.back >= 3) return '';
+  function waySheet() {
+    const w = way(); if (!w || w.back >= 3) return close();
     const st = P.streak(S.days, now()), [t, s] = WHY[w.why] || WHY.quiet, l = lines(), line = l.length ? l[new Date(now() + 'T12:00:00').getDate() % l.length] : '', dots = `<div class="bk-dots" role="img" aria-label="${w.back} of 3 days">${[0, 1, 2].map(i => `<i${i < w.back ? ' class="on"' : ''}>${i < w.back ? I('check', 15, 3) : i + 1}</i>`).join('')}<span class="soft sm grow">${w.back ? `${w.back} of 3 days` : 'Three days with any log'}${st.old ? ` bring your ${st.old}-day streak back` : ' and you are back'}</span></div>`;
-    return `<section class="card bk" id="way"><div class="row" style="align-items:flex-start"><div class="col grow"><h2>${t}</h2><div class="soft sm">${s}</div></div><button class="icb" data-a="bkshut" aria-label="Close this card">${I('x', 20)}</button></div>
+    sheet(`${head(t, s)}<div class="bk col" id="way">
     ${line ? `<blockquote class="bk-line">${esc(line)}<cite>You, to yourself</cite></blockquote>` : ''}${dots}${w.pick ? told(w) : `<b>What was it?</b><div class="bk-3">${noK() ? '' : '<button class="btn line" data-a="bkpick" data-v="ate">I ate a lot</button>'}<button class="btn line" data-a="bkpick" data-v="tired">No energy</button><button class="btn line" data-a="bkpick" data-v="away">I was away</button></div>`}
-    ${w.often ? `<div class="note">${I('shield')}<div>This comes back often. That is not about will. Poor sleep, a low mood, thyroid or sugar can all do it. It is worth one talk with a doctor.</div></div>` : ''}</section>`;
+    ${w.often ? `<div class="note">${I('shield')}<div>This comes back often. That is not about will. Poor sleep, a low mood, thyroid or sugar can all do it. It is worth one talk with a doctor.</div></div>` : ''}<button class="txt" data-a="bkshut">Do not show this again</button></div>`);
   }
   /** After his answer: one thing to do now, never more. Nothing is ever taken away from his plate. */
   function told(w) {
     const d = S.days[now()] || {}, h = H.habit && H.habit.cur(), did = h && H.habit.doneOn(d, h.id);
     if (w.pick === 'ate') return d.big ? '<div><b>Noted, and closed.</b> <span class="soft">Your next meal is a normal one, full size. Your target stays the same.</span></div>' : '<div class="soft">Most of a big day on the scale is water, and it leaves within a few days. You do not have to count it.</div><button class="btn" data-a="bkbig">Note it: a big meal, not counted</button>';
     if (w.pick === 'tired') return `<div class="soft">Then only the smallest thing today.</div>${h && !did ? `<button class="btn" data-a="hbdo" data-v="small">I did it: ${esc(H.habit.small(h))}</button>` : '<button class="btn" data-a="water">One glass of water</button>'}<div class="soft sm">And an early night, if you can.</div>`;
-    return `<div><b>Welcome home.</b> <span class="soft">Old envelopes are in the drawer, nothing waits for you. Log your next meal, that is all.</span></div><div class="hb-go"><button class="btn" data-a="food">Log a meal</button><button class="btn line" data-a="bkpause">I go away again</button></div>`;
+    return `<div><b>Welcome home.</b> <span class="soft">Old letters are in the drawer, nothing waits for you. Log your next meal, that is all.</span></div><div class="hb-go"><button class="btn" data-a="food">Log a meal</button><button class="btn line" data-a="bkpause">I go away again</button></div>`;
   }
   const keep = (w, f) => store.main({ [`ways.${w.id || uid('w')}`]: { from: w.from, why: w.why, ...(w.pick ? { pick: w.pick } : {}), ...f } });
 
@@ -35,16 +36,10 @@ export default H => {
   }
   function noteSheet() {
     const l = (S.main.note || {}).l || [];
-    sheet(`${head('Two lines to yourself', 'You write them on a good day. You read them in a bad week.')}<label class="f">Why I do this<input class="in" id="bk-a" maxlength="120" value="${esc(l[0] || '')}" placeholder="Like: I want to climb stairs without stopping"></label><label class="f">What I tell a friend after a bad week<input class="in" id="bk-b" maxlength="120" value="${esc(l[1] || '')}" placeholder="Like: one good day is enough to start"></label><div class="err" role="alert" id="bk-e"></div><button class="btn big" data-a="bknote">Save</button><div class="soft sm">Only you see them. On the lock screen there is never more than “A note from you is waiting”.</div>`);
+    sheet(`${head('A note to myself', 'You write two lines on a good day. You read them in a bad week.')}<label class="f">Why I do this<input class="in" id="bk-a" maxlength="120" value="${esc(l[0] || '')}" placeholder="Like: I want to climb stairs without stopping"></label><label class="f">What I tell a friend after a bad week<input class="in" id="bk-b" maxlength="120" value="${esc(l[1] || '')}" placeholder="Like: one good day is enough to start"></label><div class="err" role="alert" id="bk-e"></div><button class="btn big" data-a="bknote">Save</button><div class="soft sm">Only you see them. On the lock screen there is never more than “A note from you is waiting”.</div>`);
   }
   const knock = () => (S.main.note || {}).off !== 1 && (lines().length > 0 || !!(H.habit && H.habit.started()));
-  function settings() {
-    const h = pause(), c = H.habit && H.habit.cur();
-    return `<section class="card" id="bk-card"><h2>Habit, pause and a bad week</h2><div><button class="ln-b bk-row" data-a="hbopen">${H.habit.LAMP(true, 34)}<span class="col grow"><b>My one habit</b><span class="soft sm">${c ? esc(H.habit.sentence(c)) : 'Not chosen yet'}</span></span>${I('next', 18)}</button>
-    <button class="ln-b bk-row" data-a="${h ? 'bkend' : 'bkpause'}"><span class="ic s">${I('pause', 19)}</span><span class="col grow"><b>${h ? 'End the pause' : 'Take a pause'}</b><span class="soft sm">${h ? 'Until ' + niceDate(h.to) : 'Trip, wedding, ill. The streak is safe'}</span></span>${I('next', 18)}</button>
-    <button class="ln-b bk-row" data-a="bkwrite"><span class="ic s">${I('edit', 19)}</span><span class="col grow"><b>Two lines to yourself</b><span class="soft sm">${lines().length ? esc(lines()[0]) : 'For a bad week, in your own words'}</span></span>${I('next', 18)}</button></div>
-    ${app ? `<div class="row"><div class="col grow"><b>Knock once after three quiet days</b><span class="soft sm">At 7 in the evening. It never asks why.</span></div><button class="rm-sw" role="switch" aria-checked="${knock()}" aria-label="Knock after three quiet days" data-a="bkknock"><i></i></button></div>` : ''}</section>`;
-  }
+  const noteLine = () => lines().length ? esc(lines()[0]) : 'Two lines for a bad week', knockRow = () => app ? `<section class="card"><div class="row"><div class="col grow"><b>Remind me after 3 quiet days</b><span class="soft sm">Once, at 7 in the evening. It never asks why.</span></div><button class="rm-sw" role="switch" aria-checked="${knock()}" aria-label="Remind me after three quiet days" data-a="bkknock"><i></i></button></div></section>` : '';
   // The ring sits on the weekday of today plus three, and moves with every opening: it only rings after three silent days.
   if (H.rings) H.rings.push(() => knock() && !pause() ? [{ id: 'knock', pri: 9, time: '19:00', days: [knockDay(now())], title: 'Halfstep', text: lines().length ? 'A note from you is waiting.' : 'Your place on the road is where you left it.' }] : []);
 
@@ -53,11 +48,11 @@ export default H => {
   function tell() { const w = way(); if (w && w.fresh && w.back < 3 && isToday()) keep(w, {}); }   // the seven days of the card start when it is first seen
 
   return {
-    first: today, settings, wins, tell,
+    now: seat, noteLine, remindCards: knockRow, wins, tell,
     actions: {
-      bkpick(b) { const w = way(); if (!w) return; const v = b.dataset.v; keep(w, { pick: v }); if (v === 'away') store.main({ 'news.clear': now() }); },
-      async bkshut() { const w = way(); if (!w) return; await keep(w, { shut: 1 }); toast('Closed. You find a pause and your lines in Settings'); },
-      async bkbig() { const d = now(); await store.day(d, { big: 1 }); feel('add'); toast('Noted. Nothing to make up for', 'Undo', () => store.day(d, { big: DEL })); },
+      bkway: waySheet, async bkpick(b) { const w = way(); if (!w) return; const v = b.dataset.v; if (v === 'away') store.main({ 'news.clear': now() }); await keep(w, { pick: v }); waySheet(); },
+      async bkshut() { const w = way(); if (!w) return; await keep(w, { shut: 1 }); close(); toast('Closed. A pause and your note are under Keep going'); },
+      async bkbig() { const d = now(); await store.day(d, { big: 1 }); feel('add'); if ($('#way')) waySheet(); toast('Noted. Nothing to make up for', 'Undo', () => store.day(d, { big: DEL })); },
       bkpause: pauseSheet, bkwrite: noteSheet,
       bkset(b) { const k = b.dataset.k; if (k === 'd') pd = +b.dataset.v; else pw = b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); },
       async bkgo() { await store.main({ [`holds.${uid('p')}`]: { from: now(), to: P.addDays(now(), pd - 1), why: pw } }); close(); toast('Pause is on. See you soon'); },

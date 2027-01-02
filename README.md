@@ -18,7 +18,7 @@ The app works from here, saving on that device only. Do part 2 to sync phone and
 4. **Firestore Database > Create database** > location `asia-south1 (Mumbai)` > **production mode**.
 5. Firestore **Rules** tab: replace everything with [`firestore.rules`](firestore.rules), put your own Gmail in place of `YOUR_EMAIL@gmail.com`, **Publish**. Change it only there. Do not save your Gmail in this repository.
 6. **Project settings > General > Your apps > Web (`</>`)** > register `halfstep` (no hosting) > copy the `firebaseConfig` block.
-7. In the app: **Settings > Connect Firebase**, paste, then **Sign in with Google**. Repeat this step on your other device.
+7. In the app: **Settings > Account and backup > Connect Firebase**, paste, then **Sign in with Google**. Repeat this step on your other device.
 
 The config is not a password. It only names the project; the rules keep the data yours. This copy already has its config in `src/config.js`, so step 7 is only **Sign in with Google**.
 
@@ -78,11 +78,11 @@ The colours are at the top of `src/style.css`: two colourways, **Fresh** and **V
 
 ### One valley, the menu and the graph
 - **One valley** (`src/vale.js`, `valley()` in `src/scene.js`): all pages stand on the same land. Changing the page walks the camera along it: far hills move little, near ones more. Only ready-made layers are shifted, nothing is drawn while it moves. The sky follows the clock, a tree is added for every five logged days, and the next place of the long walk stands on the far hills. With "reduce motion" the page simply changes.
-- **The menu** has four places on a phone: Today, Food, Move and **Me** (progress, scale reports, lab reports). The coach is the face at the top of every screen. A PC shows all pages in the side bar.
+- **Everything has one place** (`src/map.js`): one name, one page, and the words a person would search for. The menu has four pages, Today, Food, Move and **Me** (weight, scale reports, lab reports, goal date), and the plus. Coach and Settings are at the top of these pages. A row with an arrow opens a page, the arrow at the top or the phone's own back leads one step back. The search in Settings finds every feature, also with small mistakes ("shadi" finds the pause).
 - **The plus** (`src/plus.js`) adds everything: one typed line ("2 roti, 1 dal, 3 glass pani"), a dish by name, or one tap for the usual meal, water, walk, weight, a packet, a menu, a workout or a report.
-- **One graph to slide** (`src/timeline.js`): weight above, calories, steps, water or workout minutes below, each with its own scale. The line stays in place and the days move past it. Purple dots are scale reports, yellow ones lab reports. The dashed end is only a guess and is not shown while weight falls too fast. On a phone the other cards of Me are one line each and open in place.
-- **Today** starts with the calories. Only what cannot wait stands above them: the card of the morning, the way back after a gap, a missing entry.
-- **What is new** (`src/fresh.js`): told once after a big update, later in Settings. Change `V` there when the list is new.
+- **One graph to slide** (`src/timeline.js`): weight above, calories, steps, water or workout minutes below, each with its own scale. The line stays in place and the days move past it. Purple dots are scale reports, yellow ones lab reports. The dashed end is only a guess and is not shown while weight falls too fast. It lives in Me, "My weeks".
+- **Today never moves** (`src/rooms.js`): the plate, one card "Now", five rows (water, steps, workout, weight, habit) that fill with colour, and three doors: "My book and stories", "Keep going", "Sleep and alarm". The card "Now" holds the one thing that fits this hour. Everything else that would like to ask waits behind it, and "Not now" counts for today. Questions of the day, offers and news all take this one seat, so nothing pushes the rows down.
+- **What is new** (`src/fresh.js`): told once after a big update, later in Settings. It lists the old names with their new places (`MOVED` in `src/map.js`).
 
 ### Pictures and movement
 - `src/pics.js` draws the Indian dishes as small SVGs and finds the right picture for a dish from its id, name or group. `src/pics-data.js` holds fruit, snacks and medals from [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (© Microsoft Corporation, MIT licence). `tools/pics.mjs` makes that file again.
@@ -112,7 +112,7 @@ Three small MIT libraries are bundled in: Motion (the 5 KB build, for springs), 
 - **The shelf** (`src/shelf.js`): everyday things as heavy as the weight lost, by the 7-day average. Nothing is ever taken off it. With an eating disorder history there is no ghost and no shelf, and when weight falls too fast the next thing is not shown.
 
 ### My journey and the tour of my body (3D)
-- **My journey** (Progress, the walk card and every postcard: "Fly there in 3D"): scrolling flies a camera along the road from Patna to Nainital, with your own moments beside it. `src/moments.js` picks the moments from saved days (the first log, the best day, a comeback, the lowest average weight …) and never tells a gain or a gap as a failure. Nothing extra is saved.
+- **My journey** (Today, "Keep going", the walk page and every postcard: "Fly there in 3D"): scrolling flies a camera along the road from Patna to Nainital, with your own moments beside it. `src/moments.js` picks the moments from saved days (the first log, the best day, a comeback, the lowest average weight …) and never tells a gain or a gap as a failure. Nothing extra is saved.
 - **Tour of my body** (Body, for scale and lab reports): the same way of flying, through a drawn glass body. `src/tour-data.js` puts the newest saved values at the part they are about. It is a drawing, not a picture of your body. When a value cannot wait, the lab page shows the doctor card instead of the tour.
 - **How it is built**: `src/film/` with three.js is built into one extra file, `more/film-<hash>.js`, that is loaded only when a film is opened and then works offline. `engine.js` scrolls, smooths and lowers the quality when a phone is too slow; `world.js`, `sky.js` and `kit.js` draw the road; `body.js` and `sdf.js` draw the body; `air.js` makes the sound (off until you ask). `src/story.js` opens the screen and writes every word.
 - **The still version**: with "reduce motion", on a phone without WebGL 2, or the first time without internet, the same story is a page of pictures and words.
@@ -125,7 +125,7 @@ Three small MIT libraries are bundled in: Motion (the 5 KB build, for springs), 
 - **The Sunday paper** is worked out from the seven days before it. It can be saved as a picture, which is drawn on the device. Weight and the race are left out with an eating disorder history.
 - **The texts** are in `src/news-data.js`. Add new ones only at the end of a list. When stories or colony gossip run low and an AI key is saved, the coach writes more, at most once a day, and no personal data is sent for it. Facts and health pieces are never written by AI.
 
-### The Body tab
+### The page Body report
 - **A report from a smart scale** comes as a shared picture, a picture chosen in the app, or typed numbers. `android/.../WebActivity.kt` turns the picture into words with their places. `src/body.js` finds the 29 values, repairs a lost decimal point when the sums prove it, fills gaps, and marks what does not fit. Nothing is saved before **Save**. The picture is never uploaded or kept.
 - **Each value** has a graph, what it is, what it means for you, how to change it, and tips (`src/body-data.js`). Ranges are shown only where independent sources agree. The screen is `src/scale.js`, the charts are in `src/charts.js`.
 - **Insights** tell fat from muscle and water, and ignore changes smaller than the scale's own noise (`same` in `VALUES`). The calorie target never comes from the scale.
@@ -151,11 +151,8 @@ Under **Body, Lab reports**. No fixed format: any blood or urine report in Engli
 
 ### The detective, the time machine and the check-up
 - **The case** (`src/case.js`) is part of the Sunday paper: the biggest step on the scale in the last week, suspects from the log (salt, late dinner, water, a big meal, steps, workout and more), and the guess of the reader first (`seen.case_<sunday>`). A good guess, not a proof. Left out with an eating disorder history.
-- **The time machine** (`src/future.js`, `src/machine.js`) is a card on Progress. With 8 weigh-ins over three weeks it uses the real pace (`pace` in `src/measure.js`), before that the plan. It always shows a range, and never goes faster than the safety rules below.
+- **The time machine** (`src/future.js`, `src/machine.js`) is on the page "Goal date" in Me. With 8 weigh-ins over three weeks it uses the real pace (`pace` in `src/measure.js`), before that the plan. It always shows a range, and never goes faster than the safety rules below.
 - **The monthly check-up** (`src/checkup.js`, `src/doctor.js`) compares a month with the one before. The PDF and the picture are made on the device, without name or email.
-
-### Today, short on a phone
-- Open is what fits the hour (`FIRST` in `src/app.js`): the meal that is not logged yet and two cards. The rest is one line each in `#rest`, done things at the end, and a tap opens the full card there. The order is set when the page opens and stays while it is touched. **Open everything** brings the long page back (kept on the device as `today.full`). On a PC and for earlier days nothing is folded.
 
 ## Safety rules in the code (`src/plan.js`)
 - At most 500 kcal, 20% of what you burn, or 0.75% of body weight a week, whichever is gentlest. Never under 1,500 kcal (men) or 1,200 (women).
@@ -173,7 +170,7 @@ Under **Body, Lab reports**. No fixed format: any blood or urine report in Engli
 - `src/lamps.js` (pure) and `src/habit.js`: one sentence ("After dinner, I walk for 2 minutes"), one lamp on the path for every day it was done (`day.hab`), one gift after it (`news.g`, a story or gossip). Eating less can never be a habit.
 - The workout has an evening door (his hour, `reminders.work`) and a morning door; both count the same. Before the first workout of a day he guesses how a minute will feel, after a minute he says how it was (`day.guess`).
 - `src/slip.js` (pure) and `src/back.js`: two quiet days, a thin week or eight days without the scale bring one calm card for at most seven days. A pause (`main.holds`) keeps the streak and holds the weight target. Three silent days: one ring.
-- On a phone, stories, streak, level, ghost and games wait behind one line on Today.
+- Streak, level, habit, the 3D road, the pause and the small games are on one page: Today, "Keep going".
 
 ## Evening and morning
 - `src/sleep.js` (pure) and `src/nights.js`: bed and alarm move 15 minutes earlier together, only after four good mornings, never under seven and a half hours in bed. The plan is worked out from the days (`day.slp`: `in`, `up`) and `main.sleep`, so nothing else has to be stored. A pause freezes it.
@@ -195,4 +192,4 @@ Under **Body, Lab reports**. No fixed format: any blood or urine report in Engli
 ```bash
 npm install && npm run build && npm test
 ```
-Browser tests: `node test/look.browser.cjs`, `test/play.browser.cjs`, `test/coach.browser.cjs`, `test/progress.browser.cjs`, `test/workouts.browser.cjs`, `test/flow.browser.cjs`, `test/road.browser.cjs`, `test/news.browser.cjs`, `test/body.browser.cjs`, `test/five.browser.cjs`, `test/safe.browser.cjs`, `test/habit.browser.cjs`, `test/sleep.browser.cjs`, `test/smart.browser.cjs`, `test/story.browser.cjs` (groups `1`, `2`, `3`), `test/valley.browser.cjs`, `test/phone.browser.cjs` (groups `1`, `2`, `3`) and `test/android.browser.cjs` need only Playwright. Most of them set `today.full` to test the full cards; the short Today is tested in `five`. `node test/browser.test.cjs` also needs the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).
+Browser tests: `node test/look.browser.cjs`, `test/play.browser.cjs`, `test/coach.browser.cjs`, `test/progress.browser.cjs`, `test/workouts.browser.cjs`, `test/flow.browser.cjs`, `test/road.browser.cjs`, `test/news.browser.cjs`, `test/body.browser.cjs`, `test/five.browser.cjs`, `test/safe.browser.cjs`, `test/habit.browser.cjs`, `test/sleep.browser.cjs`, `test/smart.browser.cjs`, `test/story.browser.cjs` (groups `1`, `2`, `3`), `test/valley.browser.cjs`, `test/phone.browser.cjs` (groups `1`, `2`, `3`) and `test/android.browser.cjs` need only Playwright. `test/home.browser.cjs` (groups `1` to `5`) holds the promises of the layout: nothing on Today moves, every feature opens from its one place, the search knows the words. `test/nav.cjs` finds the way to a page the way a person does, from `src/map.js`. `node test/browser.test.cjs` also needs the Firebase emulators (auth 9099, firestore 8085, project `demo-halfstep`, rules with `me@example.com`).

@@ -6,20 +6,23 @@ export default H => {
   const LAMP = (on, s = 40) => `<svg class="lampic${on ? ' on' : ''}" viewBox="0 0 40 40" width="${s}" height="${s}" aria-hidden="true"><circle class="gl" cx="20" cy="15" r="14"/><path d="M6 23c0 8 6 11 14 11s14-3 14-11c-4 2-9 3-14 3S10 25 6 23z" fill="#B5562B"/><path d="M6 23c4 2 9 3 14 3s10-1 14-3c-2-2-8-3-14-3S8 21 6 23z" fill="#8A3D1C"/><path class="fl" d="M20 22c-4-3-4-8 0-15 4 7 4 12 0 15z" fill="#FFC933"/><path class="fl" d="M20 21c-2-2-2-4 0-8 2 4 2 6 0 8z" fill="#FFF3B8"/></svg>`;
   H.habit = { cur, sentence, small, does, doneOn: (d, id) => doneOn(d, id), lamps: () => lamps(S.days), LAMP, started: () => habits(S.main).length > 0 };
 
-  // ---------- the card ----------
-  /** big: nothing else on Today asks for something now. */
-  function today(d) {
-    if (!isToday() || !H.prof()) return ''; const h = cur(), asks = H.asks && H.asks();
-    if (!h) return asks || paused() || ls.get('habit.skip') > now() || Object.keys(S.days).filter(x => P.hasLog(S.days[x])).length < 3 ? '' : first();
-    const how = doneOn(d, h.id), all = lamps(S.days), g = d.news && d.news.g && !d.news.go, st = health(S.days, now(), h), top = s => `<button class="hb-top" data-a="hbopen" aria-label="${esc(sentence(h))}. ${n1(all, 'lamp is', 'lamps are')} lit. Open">${LAMP(!!how, 46)}<span class="col grow">${s}</span>${I('next', 18)}</button>`;
-    if (how) return `<section class="card hb done" id="habit">${top(`<b>Lamp ${all} is lit</b><span class="soft sm">${esc(sentence(h))}. Done today.</span>`)}${g ? `<button class="btn hb-gift" data-a="newsopen" data-v="${now()}.g">${GIFT}<span>Open your gift</span></button>` : ''}</section>`;
-    if (!asks && st.ripe) return `<section class="card hb" id="habit">${top(`<b>${esc(sentence(h))}</b><span class="soft sm">You did it ${st.n} times.</span>`)}<div>Do you do it without thinking now?</div><div class="two"><button class="btn" data-a="hbripe" data-v="1">Yes, mostly</button><button class="btn line" data-a="hbripe">Not yet</button></div></section>`;
-    const go = ready(h, d) && !asks && !paused(), line = paused() ? 'You have a pause. Only if you like.' : all ? `${n1(all, 'lamp', 'lamps')} on your path. None goes out.` : 'Each time, one lamp lights up on your path.';
-    if (!go && hour() < (h.when === 'dinner' ? 17 : h.when === 'lunch' ? 12 : 0) && !st.hard) return `<section class="card hb wait" id="habit">${top(`<b>${esc(sentence(h))}</b><span class="soft sm">${line}</span>`)}</section>`;   // its moment is hours away: one quiet line
-    return `<section class="card hb${go ? '' : ' wait'}" id="habit">${top(`<b>${esc(sentence(h))}</b><span class="soft sm">${line}</span>`)}<div class="hb-go"><button class="btn${go ? '' : ' line'}" data-a="hbdo" data-v="full">${I('check', 18)}Did it</button><button class="btn line" data-a="hbdo" data-v="small">Tiny size</button></div>${st.hard && !asks && !paused() ? '<button class="txt" data-a="hbedit">It did not fit last week. Move it?</button>' : go ? `<div class="soft sm">Tired? Tiny size: ${esc(small(h))}. It counts the same.</div>` : ''}</section>`;
+  // ---------- its seat on Today, and its card on the page "Keep going" ----------
+  const skip = d => ls.set('habit.skip', P.addDays(now(), d));
+  function seat(d) {
+    if (!isToday() || !H.prof()) return null; const h = cur(), asks = H.asks && H.asks(), min = (S.main.fit || {}).min || 10, out = [], say = h && esc(sentence(h)), how = h && doneOn(d, h.id), st = h && health(S.days, now(), h), x = (id, at, k, pic, t, s, b, alt) => out.push({ id, at, k, pic, t, s, b, alt });
+    if (!h) { if (!asks && !paused() && !(ls.get('habit.skip') > now()) && Object.keys(S.days).filter(x => P.hasLog(S.days[x])).length >= 3) x('habit0', 64, 'one small habit', LAMP(true, 44), 'Choose one small habit', 'Each time you do it, a lamp lights up and a small gift opens', ['hbedit', 'Choose']); }
+    else if (how) { if (d.news && d.news.g && !d.news.go) x('gift', 24, 'my habit', GIFT, 'Your lamp is lit', 'A small gift is waiting', ['newsopen', 'Open it', ` data-v="${now()}.g"`]); }
+    else if (!asks && st.ripe) x('ripe', 62, 'my habit', LAMP(true, 44), say, `Done ${st.n} times. Is it easy now, without thinking?`, ['hbripe', 'Yes, mostly', ' data-v="1"'], [['hbripe', 'Not yet']]);
+    else if (ready(h, d) && !asks && !paused()) x('habit', 26, 'my habit', LAMP(false, 44), say, `Tired? ${esc(small(h)).replace(/^./, c => c.toUpperCase())} counts the same.`, ['hbdo', 'Did it', ' data-v="full"'], [['hbdo', 'Only the tiny size', ' data-v="small"'], st.hard && ['hbedit', 'Move it?']]);
+    if (!paused() && which(d) === 'e' && !late() && !asks) { const p = proofOf(S.days), r = reminder(S.main.reminders, 'work'), set = r.on && r.time >= '12:00'; x('door', 34, 'your evening', DOOR_, '5 easy minutes', p ? p.text : 'That is all of it. Mornings count too.', ['wkGo', 'Start', ' data-v="5"'], [['wkGo', `All ${min} minutes`, ` data-v="${min}"`], !set && ['rmedit', 'Choose my hour', ' data-v="work"']]); }
+    return out;
+  }
+  /** Seven days as lamps, and the one tap of today. */
+  function card() {
+    const h = cur(), d = S.days[now()] || {}; if (!h) return `<section class="card hb" id="habit"><div class="row">${LAMP(true, 54)}<div class="col grow"><h2>One small habit</h2><div class="soft sm">Like: after dinner, I walk for 2 minutes. Each time, a lamp lights up on your path.</div></div></div><button class="btn" data-a="hbedit">Choose mine</button></section>`;
+    const how = doneOn(d, h.id), all = lamps(S.days), g = d.news && d.news.g && !d.news.go; return `<section class="card hb" id="habit"><button class="dr" data-a="hbopen"><span class="col grow"><b class="mid-t">${esc(sentence(h))}</b><span class="soft sm">${n1(all, 'lamp', 'lamps')} on your path. None goes out.</span></span><span class="dr-v">${I('next', 18)}</span></button><div class="hb-7" aria-hidden="true">${Array.from({ length: 7 }, (_, i) => LAMP(!!doneOn(S.days[P.addDays(now(), i - 6)], h.id), 34)).join('')}</div>${how ? g ? `<button class="btn hb-gift" data-a="newsopen" data-v="${now()}.g">${GIFT}<span>Open your gift</span></button>` : '<div class="soft sm">Done today.</div>' : `<div class="hb-go"><button class="btn tint" data-a="hbdo" data-v="full">${I('check', 18)}Did it</button><button class="btn line" data-a="hbdo" data-v="small">Tiny size</button></div>`}</section>`;
   }
   const GIFT = '<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M4 14h24v14H4z" fill="#FFD34E"/><path d="M2 9h28v6H2z" fill="#FFE48A"/><path d="M13.500 9h5v19h-5z" fill="#EF4D6A"/><path d="M16 9C9 9 8 2 12 2c3 0 4 4 4 7 0-3 1-7 4-7 4 0 3 7-4 7z" fill="#EF4D6A"/></svg>';
-  const first = () => `<section class="card hb" id="habit"><div class="row">${LAMP(true, 54)}<div class="col grow"><h2>One small habit</h2><div class="soft sm">Like: after dinner, I walk for 2 minutes. Each time, a lamp lights up on your path, and a small gift opens.</div></div></div><div class="two"><button class="btn" data-a="hbedit">Choose mine</button><button class="btn line" data-a="hbskip">Later</button></div></section>`;
 
   // ---------- choosing ----------
   let pick = null;
@@ -28,7 +31,7 @@ export default H => {
   }
   function paintEdit(h) {
     const chips = (k, list) => `<div class="chips" role="group">${Object.entries(list).map(([v, t]) => `<button class="chip" data-a="hbpick" data-k="${k}" data-v="${v}" aria-pressed="${pick[k] === v}">${Array.isArray(t) ? t[0] : t}</button>`).join('')}<button class="chip" data-a="hbpick" data-k="${k}" data-v="own" aria-pressed="${pick[k] === 'own'}">My own</button></div>`, own = (k, v, ph) => `<input class="in" id="hb-${k}" maxlength="60" placeholder="${ph}" value="${esc(v)}" aria-label="My own words"${pick[k] === 'own' ? '' : ' hidden'}>`;
-    sheet(`${head('My one habit', 'Tie it to something you do every day anyway.')}<h3>When</h3>${chips('when', WHEN)}${own('when', WHEN[h.when] ? '' : h.when, 'Like: After I lock the door')}<h3>What I do</h3>${chips('act', ACTS)}${own('act', ACTS[h.act] ? '' : h.act, 'Like: do 5 wall push-ups')}
+    sheet(`${head('Choose my habit', 'Tie it to something you do every day anyway.')}<h3>When</h3>${chips('when', WHEN)}${own('when', WHEN[h.when] ? '' : h.when, 'Like: After I lock the door')}<h3>What I do</h3>${chips('act', ACTS)}${own('act', ACTS[h.act] ? '' : h.act, 'Like: do 5 wall push-ups')}
     <div class="hb-say" aria-live="polite" id="hb-say"></div><div class="err" role="alert" id="hb-e"></div><button class="btn big" data-a="hbsave">This is my habit</button><div class="soft sm">Keep it so small that you can do it on your worst day. Bigger comes later, by itself.</div>`);
     const s = $('#sheet'); s.querySelectorAll('input.in').forEach(i => { i.oninput = tellNow; }); tellNow();
   }
@@ -42,7 +45,7 @@ export default H => {
     const n = h ? timesOf(S.days, h.id) : 0, f = {};
     if (h && (h.act === w.act || n < 3)) Object.assign(f, { [`habits.${h.id}`]: { ...strip(h), ...w } });
     else { if (h) f[`habits.${h.id}`] = { ...strip(h), end: now(), why: 'changed' }; f[`habits.${uid('h')}`] = { ...w, t: Date.now(), from: now() }; }
-    await store.main(f); ls.set('habit.skip', null); close(); ui.tab === 'today' || (ui.tab = 'today', H.render()); toast('Your first lamp is waiting');
+    await store.main(f); ls.set('habit.skip', null); close(); toast('Your first lamp is waiting');
   }
   const strip = ({ id, ...h }) => h;
 
@@ -50,7 +53,7 @@ export default H => {
   function open() {
     const h = cur(), all = lamps(S.days), old = habits(S.main).filter(x => x.end), days = Array.from({ length: 14 }, (_, i) => P.addDays(now(), i - 13)).filter(d => !h || !h.from || d >= P.addDays(h.from, -1)); if (!h) return edit();
     const r = ring(h), st = health(S.days, now(), h);
-    sheet(`${head('My one habit', esc(sentence(h)))}<div class="row">${LAMP(all > 0, 62)}<div class="col grow"><b style="font:700 26px/1.15 var(--fd)">${n1(all, 'lamp', 'lamps')}</b><span class="soft sm">${st.n === all ? 'Each one is a day you did it. None ever goes out.' : `${st.n} with this habit. None ever goes out.`}</span></div></div>
+    sheet(`${head('My habit', esc(sentence(h)))}<div class="row">${LAMP(all > 0, 62)}<div class="col grow"><b style="font:700 26px/1.15 var(--fd)">${n1(all, 'lamp', 'lamps')}</b><span class="soft sm">${st.n === all ? 'Each one is a day you did it. None ever goes out.' : `${st.n} with this habit. None ever goes out.`}</span></div></div>
     <h3>Forgot to tap? Tap the day</h3><div class="hb-days">${days.map(d => `<button data-a="hbday" data-v="${d}" aria-pressed="${!!doneOn(S.days[d], h.id)}" aria-label="${niceDate(d, true)}">${LAMP(!!doneOn(S.days[d], h.id), 34)}<span>${P.toDate(d).getDate()}</span></button>`).join('')}</div>
     <div class="soft sm">A new habit needs about two months on average, and a missed day does no harm.</div>
     ${app ? `<div class="row"><div class="col grow"><b>Ring me once a day</b><span class="soft sm">${r ? `At ${clock(r)}. Quiet when the lamp is lit.` : h.when === 'dinner' && reminder(S.main.reminders, 'dinner').on ? 'Not needed: your dinner ring says it too.' : 'Off'}</span></div><button class="rm-sw" role="switch" aria-checked="${!!r}" aria-label="Ring for the habit" data-a="hbring"><i></i></button></div>${r ? `<label class="f">Time<input class="in" type="time" id="hb-t" value="${r}" min="03:00" max="23:00"></label>` : ''}` : ''}
@@ -61,11 +64,6 @@ export default H => {
 
   // ---------- the evening door ----------
   const work = () => { const r = reminder(S.main.reminders, 'work'); return r.time < '12:00' ? { ...r, time: DOOR.time, was: r.time } : r; }, which = d => door(hour(), d, work(), P.toDate(now()).getDay());
-  /** Shown from an hour before his time. Five easy minutes is the big button: starting is the hard part. */
-  function doorCard(d) {
-    if (!isToday() || paused() || which(d) !== 'e' || late() || (H.asks && H.asks())) return ''; const p = proofOf(S.days), r = reminder(S.main.reminders, 'work'), set = r.on && r.time >= '12:00', min = (S.main.fit || {}).min || 10;
-    return `<section class="card door" id="door"><div class="row">${DOOR_}<div class="col grow"><span class="eye">Evening door</span><b class="dr-t">5 easy minutes</b><span class="soft sm">${p ? p.text : 'That is all of it. Mornings count too.'}</span></div></div><div class="hb-go"><button class="btn" data-a="wkGo" data-v="5">${I('play', 18)}Start</button><button class="btn line" data-a="wkGo" data-v="${min}">All ${min} minutes</button></div>${set ? '' : '<button class="txt" data-a="rmedit" data-v="work">Choose my evening hour</button>'}</section>`;
-  }
   /** The last hour before bed belongs to sleep, not to a workout. */
   const late = () => { const n = H.night && H.night.next(), h = hour(); return !!n && h * 60 - 720 > n.bed - 60; };
   const DOOR_ = '<svg class="doorpic" viewBox="0 0 54 64" width="50" height="60" aria-hidden="true"><path d="M5 62V22C5 10 15 3 27 3s22 7 22 19v40z" fill="#5B2E8C"/><path d="M11 62V24c0-9 7-15 16-15s16 6 16 15v38z" fill="#FFE9A8"/><path d="M11 62V24c0-9 7-15 16-15v53z" fill="#FFC94D"/><path d="M11 62V24c0-7 4-12 10-14v46z" fill="#8A4B2A"/><circle cx="17.500" cy="36" r="1.800" fill="#FFD34E"/></svg>';
@@ -80,9 +78,9 @@ export default H => {
 
   return {
     csv: (x, one) => Object.entries(x.hab || {}).forEach(([id, v]) => { const h = (S.main.habits || {})[id]; if (v && h) one('Habit', 1, v === 'small' ? 'tiny size' : '', sentence(h)); }),
-    today, doorCard, lampScene: () => ({ lamps: lamps(S.days) }),
+    now: seat, habitCard: card, nowNo(id) { if (id === 'habit0') skip(4); }, lampScene: () => ({ lamps: lamps(S.days) }),
     actions: {
-      hbedit: edit, hbopen: open, hbsave: saveIt, hbskip() { ls.set('habit.skip', P.addDays(now(), 4)); H.render(true); toast('You find it in Settings, whenever you like'); },
+      hbedit: edit, hbopen: open, hbsave: saveIt,
       hbpick(b) { const h = cur() || DEF; pick[b.dataset.k] = b.dataset.v; b.parentNode.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c === b))); const i = $('#hb-' + b.dataset.k); i.hidden = b.dataset.v !== 'own'; if (!i.hidden) i.focus(); tellNow(); },
       async hbdo(b) {
         const h = cur(), d = now(); if (!h || doneOn(S.days[d], h.id)) return; const g = !(S.days[d] || {}).news || !S.days[d].news.g ? gift(S.days, S.main) : ''; H.justLit = Date.now();

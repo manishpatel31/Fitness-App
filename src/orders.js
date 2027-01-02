@@ -56,14 +56,14 @@ export default H => {
   const hits = t => { const l = t.trim() ? search(t, [...allFoods(), ...MORE], diet()).slice(0, 6) : []; $('#mn-hits').innerHTML = l.map(f => { const o = asOut(f); return `<button class="mn-hit" data-a="mnpick" data-id="${esc(f.id)}">${foodPic(f, 38)}<span class="grow"><b>${esc(f.n)}</b><span class="soft sm">${esc(f.u)}<span class="kc">, ${n0(o.k)} kcal</span></span></span></button>`; }).join('') || (t.trim() ? '<div class="soft sm">Nothing with that name. Set the calories below instead.</div>' : ''); };
   const keep = (key, v) => store.main({ ['menu.' + key]: v });
 
-  const typeIt = () => sheet(`${head('What fits today?', canRead() ? 'Or type the dishes yourself' : 'Type or paste the names of the dishes')}${canRead() ? `<button class="btn big" data-a="mnpic">${I('image', 20)}Choose a picture</button><div class="soft sm">A screenshot of a menu or an order, or a photo of a printed menu. English words work best. From another app: press Share, then Halfstep.</div>` : `<div class="soft sm">In the Android app you can share a picture of a menu or an order with Halfstep, and it reads the names itself. Here, one dish in each line does the same.</div>`}<textarea class="in" id="mn-t" maxlength="3000" placeholder="Paneer butter masala&#10;2 x Butter naan&#10;Sweet lassi" aria-label="Dishes, one in each line"></textarea><div class="err" id="mn-e" role="alert"></div><button class="btn${canRead() ? ' tint' : ' big'}" data-a="mnread">See what fits</button>`);
+  const typeIt = () => sheet(`${head('Photo of a menu or order', canRead() ? 'Or type the dishes yourself' : 'Type or paste the names of the dishes')}${canRead() ? `<button class="btn big" data-a="mnpic">${I('image', 20)}Choose a picture</button><div class="soft sm">A screenshot of a menu or an order, or a photo of a printed menu. English words work best. From another app: press Share, then Halfstep.</div>` : `<div class="soft sm">In the Android app you can share a picture of a menu or an order with Halfstep, and it reads the names itself. Here, one dish in each line does the same.</div>`}<textarea class="in" id="mn-t" maxlength="3000" placeholder="Paneer butter masala&#10;2 x Butter naan&#10;Sweet lassi" aria-label="Dishes, one in each line"></textarea><div class="err" id="mn-e" role="alert"></div><button class="btn${canRead() ? ' tint' : ' big'}" data-a="mnread">See what fits</button>`);
   /** Typed lines take the same way as a picture: every line is a line of words. */
   const lines = t => ({ typed: 1, w: 1000, h: 1000, words: t.split('\n').map((l, i) => [l.trim().replace(/^[a-z]/, c => c.toUpperCase()).replace(/^(\d+\s*[xX×*]?\s*)([a-z])/, (_, a, c) => (/[xX×*]/.test(a) ? a : a.trim() + ' x ') + c.toUpperCase()), 10, i * 40, 600, 20, i]).filter(w => w[0]) });
 
   H.menuText = t => start(lines(t));
   return {
     /** On the Food tab, next to the search. */
-    foodTop: () => `<button class="btn line full mn-btn" data-a="mnopen">${I('image', 18)}Menu or order: what fits today?</button>`,
+
     actions: {
       mnopen: typeIt, mnpic() { close(); app.pickReport(); },
       mnread() { const t = $('#mn-t').value; if (!t.trim()) { $('#mn-e').textContent = 'Please type at least one dish.'; return; } if (!start(lines(t))) $('#mn-e').textContent = 'No dish was found in these words. Try simple names, like “veg biryani”.'; },

@@ -24,14 +24,15 @@ export default H => {
     : `<div class="row"><span class="ic s">${I('steps', 19)}</span><div class="col grow"><b>Count steps by itself</b><span class="soft sm">${WAIT[st.state] || 'Checking your phone…'}</span></div></div>${st.state === 'ask' ? '<button class="btn" data-a="anconnect">Connect my steps</button>' : st.state === 'update' ? '<button class="btn" data-a="anstore">Get Health Connect</button>' : ''}`;
 
   const has = () => app && app.version(), stale = () => app && has() && newer(APK.v, has());
-  function settings() {
+  const phoneLine = () => !app ? 'Get the Android app' : stale() ? `Update ${APK.v} is ready` : st.state === 'on' ? 'Steps come by themselves' : st.state === 'ask' ? 'Connect my steps' : 'Widget, steps, version';
+  function phoneCards() {
     return app ? `<section class="card" id="an-card"><h2>Android app</h2>${stepCard()}${widgetRow()}<hr class="hr"><div class="row sp"><span class="soft">App version</span><b>${esc(has() || '…')}</b></div>${stale() ? `<button class="btn" data-a="anupdate">Update to ${APK.v}</button>` : '<div class="soft sm">New Halfstep features arrive by themselves. You rarely need a new app.</div>'}</section>`
       : `<section class="card" id="an-card"><h2>Android app</h2><div class="soft sm">All of Halfstep as a phone app. It counts steps by itself and rings your reminders even when it is closed.</div><button class="btn line" data-a="anget">${I('down', 18)}Get the app</button></section>`;
   }
-  function today() {
-    if (!app || ui.date !== P.today()) return '';
-    if (stale() && ls.get('apkskip') !== APK.v) return `<div class="rm-soft row"><span class="grow">Halfstep ${APK.v} for Android is ready.</span><button class="txt" data-a="anupdate">Update</button><button class="txt" data-a="anskip">Later</button></div>`;
-    return st.state === 'ask' && ls.get('stepskip') !== '1' ? `<div class="rm-soft row"><span class="grow">Your phone can fill in your steps.</span><button class="txt" data-a="anconnect">Connect</button><button class="txt" data-a="anno">Not now</button></div>` : '';
+  function seat() {
+    if (!app || ui.date !== P.today()) return null;
+    if (stale() && ls.get('apkskip') !== APK.v) return { id: 'apk', at: 76, k: 'the phone app', pic: 'down', t: `Halfstep ${APK.v} is ready`, s: 'A new version of the Android app', b: ['anupdate', 'Update'], alt: [['anskip', 'Skip this one']] };
+    return st.state === 'ask' && ls.get('stepskip') !== '1' ? { id: 'link', at: 65, k: 'your steps', pic: 'steps', hue: 't-steps', t: 'Count my steps by itself?', s: 'Your phone can fill them in', b: ['anconnect', 'Connect'], alt: [['anno', 'No, I type them']] } : null;
   }
 
   // ---------- reminders ring from the phone itself ----------
@@ -48,9 +49,9 @@ export default H => {
 
   /** Android's back button: closes what is open, then goes to Today, then leaves the app. */
   function back() {
-    const d = [...document.querySelectorAll('dialog[open]')].pop(); if (d) { if (d.dispatchEvent(new Event('cancel', { cancelable: true }))) d.close(); return true; }
+    const d = [...document.querySelectorAll('dialog[open]')].pop(); if (d && d.id === 'sheet' && d.classList.contains('page')) { A.shback(); return true; } if (d) { if (d.dispatchEvent(new Event('cancel', { cancelable: true }))) d.close(); return true; }
     if (ui.ob) { if (ui.ob.edit && !ui.ob.step) { ui.ob = null; render(); return true; } if (ui.ob.step) { A.obback && A.obback(); return true; } return false; }
-    if (ui.tab !== 'today') { ui.tab = 'today'; render(); return true; } return false;
+    if (ui.back()) { render(); return true; } if (ui.tab !== 'today') { ui.tab = 'today'; render(); return true; } return false;
   }
   // ---------- the home-screen widget ----------
   let shown = '', drinking = false;
@@ -69,7 +70,7 @@ export default H => {
   const phone = {}; async function ask() { if (app && app.check) try { const n = await app.check(), was = phone.w + phone.bg; phone.w = n.widgets; phone.bg = n.bg; if (phone.w + phone.bg !== was) quietDraw(); } catch (e) {} }
   const widgetRow = () => !app || phone.w === undefined ? '' : `<hr class="hr">${phone.w ? `<div class="row"><span class="ic s">${I('home', 19)}</span><div class="col grow"><b>Home-screen widget is on</b><span class="soft sm">${phone.bg === 'on' ? 'Its steps update by themselves, about every half hour.' : phone.bg === 'ask' && st.state === 'on' ? 'Its steps change only when you open Halfstep.' : 'It shows calories left, water and steps.'}</span></div></div>${phone.bg === 'ask' && st.state === 'on' ? '<button class="btn line" data-a="anback">Let it count steps when closed</button>' : ''}` : `<div class="row"><span class="ic s">${I('home', 19)}</span><div class="col grow"><b>Home-screen widget</b><span class="soft sm">Calories left, steps, and a one-tap glass of water.</span></div></div><button class="btn line" data-a="anplace">Add the widget</button>`}`;
 
-  function open(id) { if (!prof() || ui.ob) return; close(); ui.date = P.today(); if (id === 'food') { ui.tab = 'food'; ui.slot = null; render(); } else if (id === 'today') { ui.tab = 'today'; ui.slot = null; render(); } else if (id === 'post') { ui.tab = 'today'; ui.slot = null; render(); if (H.postOpen) H.postOpen(); } else if (id === 'dinner') A.food({ dataset: { v: 'd' } }); else if (id === 'work') { ui.tab = H.door && H.door.which(S.days[P.today()] || {}) === 'e' ? 'today' : 'work'; ui.slot = null; render(); } else { ui.tab = 'today'; ui.slot = null; render(); scrollTo(0, 0); } }
+  function open(id) { if (!prof() || ui.ob) return; close(); ui.date = P.today(); if (id === 'food') { ui.tab = 'food'; ui.slot = null; render(); } else if (id === 'today') { ui.tab = 'today'; ui.slot = null; render(); } else if (id === 'post') { ui.tab = 'today'; ui.open('today', 'book'); ui.slot = null; render(); if (H.postOpen) H.postOpen(); } else if (id === 'dinner') A.food({ dataset: { v: 'd' } }); else if (id === 'work') { ui.tab = H.door && H.door.which(S.days[P.today()] || {}) === 'e' ? 'today' : 'work'; ui.slot = null; render(); } else { ui.tab = 'today'; ui.slot = null; render(); scrollTo(0, 0); } }
 
   if (app) {
     H.store.onChange(why => { if (why === 'wipe') { sent = ''; app.reminders('{"list":[],"done":[]}'); shown = ''; if (app.widget) app.widget('{"clear":true}'); } setTimeout(() => { plan(); if (!drinking) snap(); if (!st.state) pull(); }, 300); });
@@ -78,7 +79,7 @@ export default H => {
   }
 
   return {
-    settings, today, back,
+    phoneCards, phoneLine, now: seat, back,
     actions: {
       async anconnect() { const r = await app.connect(); st.state = r.state || st.state; if (st.state === 'on') { toast('Steps are connected'); await pull(); } else if (r.blocked) sheet(`${head('Allow steps in Health Connect')}<div class="soft">Android will not ask again by itself. Open Health Connect, choose <b>Halfstep</b>, and turn on <b>Steps</b>.</div><button class="btn big" data-a="anhealth">Open Health Connect</button>`); render(true); },
       anhealth() { close(); app.health(); }, anstore() { app.store(); }, anno() { ls.set('stepskip', '1'); render(true); toast('You can connect later in Settings'); },

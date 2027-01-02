@@ -91,7 +91,7 @@ export default H => {
 
   // ---------- the cards on Progress, Body and Lab ----------
   const card = (a, img, t, s) => `<button class="card fm-card" data-a="${a}"><img src="${img}" width="800" height="450" alt="" draggable="false" decoding="async"><span class="fm-c"><b>${t}</b><span>${s}</span></span><i>${I('play', 22)}</i></button>`;
-  const journeyCard = () => { const t = tale(S.days, S.main, now(), opt()), m = t.stops.filter(x => x.type === 'moment').length; return card('journey', ROAD, 'My journey', t.steps ? `${days(Math.max(1, t.n))}, ${farText(t.km)}${m ? `, ${m} ${m === 1 ? 'moment' : 'moments'}` : ''}. Fly along your road in 3D.` : 'Fly along the road from Patna to Nainital, in 3D.'); };
+  const journeyCard = () => { const t = tale(S.days, S.main, now(), opt()), m = t.stops.filter(x => x.type === 'moment').length; return card('journey', ROAD, 'My road in 3D', t.steps ? `${days(Math.max(1, t.n))}, ${farText(t.km)}${m ? `, ${m} ${m === 1 ? 'moment' : 'moments'}` : ''}. Fly along your road in 3D.` : 'Fly along the road from Patna to Nainital, in 3D.'); };
   const bodyTourCard = () => { const t = body(); return t ? card('bodytour', BODY, 'Tour of my body', 'Fly inside, with your own values at every stop.') : ''; };
   H.story = { open, openBody, data, body, film: () => film };
   return { journeyCard, bodyTourCard,

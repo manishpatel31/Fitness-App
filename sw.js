@@ -1,7 +1,7 @@
 // Halfstep service worker: opens the app with no internet, and picks up new versions by itself.
 // पाठShala lives on the same address and clears other apps' saved files when it updates, so this one
 // re-saves its files each time the app opens, and looks in every saved copy before giving up.
-const V = '1.0-cf1698c', CACHE = 'halfstep-files', FILES = ['./', './manifest.json', './icon-192.png', './icon-512.png'];
+const V = '1.0-e34f414', CACHE = 'halfstep-files', FILES = ['./', './manifest.json', './icon-192.png', './icon-512.png'];
 const fill = async () => { const c = await caches.open(CACHE); await Promise.all(FILES.map(async u => { if (!(await c.match(u))) try { const r = await fetch(u, { cache: 'no-cache' }); if (r.ok) await c.put(u, r); } catch (e) {} })); };
 self.addEventListener('install', e => { e.waitUntil(fill()); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));

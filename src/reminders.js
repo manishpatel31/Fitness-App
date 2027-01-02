@@ -24,8 +24,9 @@ export default H => {
   const when = r => `${M.clock(r.time)}, ${M.dayText(r.days)}`;
   const DAYS = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']];
 
-  function settings() {
-    return `<section class="card" id="rm-card"><h2>Reminders</h2>${IDS.map(id => { const r = get(id), n = M.REMIND[id].n; return `<div class="row"><button class="rm-name" data-a="rmedit" data-v="${id}"><span class="ic s">${I(id === 'work' ? 'work' : 'bell', 19)}</span><span class="col"><b>${n}</b><span class="soft sm">${r.on ? when(r) : 'Off'}</span>${app && r.on ? `<span class="soft sm">${say(r)}</span>` : ''}</span></button><button class="rm-sw" role="switch" aria-checked="${r.on}" aria-label="${n} reminder" data-a="rmflip" data-v="${id}"><i></i></button></div>`; }).join('')}
+  const remindLine = () => IDS.map(id => { const r = get(id); return `${M.REMIND[id].n} ${r.on ? M.clock(r.time) : 'off'}`; }).join(', ').replace(/, (\w)/g, (x, c) => ', ' + c.toLowerCase());
+  function remindCards() {
+    return `<section class="card" id="rm-card"><h2>Ring me for</h2>${IDS.map(id => { const r = get(id), n = M.REMIND[id].n; return `<div class="row"><button class="rm-name" data-a="rmedit" data-v="${id}"><span class="ic s">${I(id === 'work' ? 'work' : 'bell', 19)}</span><span class="col"><b>${n}</b><span class="soft sm">${r.on ? when(r) : 'Off'}</span>${app && r.on ? `<span class="soft sm">${say(r)}</span>` : ''}</span></button><button class="rm-sw" role="switch" aria-checked="${r.on}" aria-label="${n} reminder" data-a="rmflip" data-v="${id}"><i></i></button></div>`; }).join('')}
     <div class="soft sm">Both are optional. ${app ? 'Your phone rings them, even when Halfstep is closed, and stays quiet if you have already logged.' : 'Your calendar app does the ringing, so it works when Halfstep is closed.'}</div>
     ${!app && IDS.some(id => get(id).on) ? `<hr class="hr"><div class="row"><div class="col grow"><b>Also tell me while Halfstep is open</b><span class="soft sm">${!canAsk() ? 'You will see a small message inside the app.' : Notification.permission === 'denied' ? 'Alerts are blocked for this site on this device. You will still see a small message inside the app. To allow alerts, open the site settings in your browser.' : 'An alert on this device, if the app is open in the background.'}</span></div>${canAsk() && Notification.permission !== 'denied' ? `<button class="rm-sw" role="switch" aria-checked="${allowed()}" aria-label="Alerts on this device" data-a="rmalert"><i></i></button>` : ''}</div>` : ''}${phoneCard()}</section>`;
   }
@@ -62,8 +63,7 @@ export default H => {
   setInterval(tick, 20000); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(tick, 800); }); setTimeout(tick, 2500);
 
   return {
-    settings,
-    today(d) { return isToday() && M.due(get('dinner'), d) ? `<div class="rm-soft row"><span class="grow">Dinner is not logged yet. A guess is fine.</span><button class="txt" data-a="food" data-v="d">Log dinner</button></div>` : ''; },
+    remindCards, remindLine,
     actions: {
       rmedit(b) { editSheet(b.dataset.v); },
       rmflip(b) { const r = get(b.dataset.v); if (!r.on) return editSheet(r.id); keep({ ...r, on: false, cal: 0, t: Date.now() }); if (app && !r.cal) toast('Reminder is off'); else offSheet(r); },

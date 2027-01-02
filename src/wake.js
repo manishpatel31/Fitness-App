@@ -25,7 +25,7 @@ export default H => {
   }
   H.wake = {
     on, night, at: () => st.at > Date.now() ? st.at : 0, say: at, can,
-    row: () => !app ? '' : `<button class="ln-b bk-row" data-a="wkopen"><span class="ic s t-kilo">${I('bell', 19)}</span><span class="col grow"><b>Kitchen alarm</b><span class="soft sm">${!can ? 'Needs the new Android app' : on() ? `On. Stops at ${esc(w().what)}` : 'Stops only when you stand in the kitchen'}</span></span>${I('next', 18)}</button>`,
+    line: () => !can ? 'Needs the new Android app' : on() ? `On. Stops at ${esc(w().what)}` : 'Stops only when you stand in the kitchen',
   };
   const own = code => { const f = mine().find(f => f.bc === code); return f ? 'the ' + f.n.toLowerCase().slice(0, 30) + ' packet' : ''; };
   async function open() {

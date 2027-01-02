@@ -12,7 +12,7 @@ export default H => {
     ${c.lab.length ? `<table class="ck ck-l"><thead><tr><th scope="col">Lab values</th><th scope="col">Newest</th><th scope="col">Before</th></tr></thead><tbody>${c.lab.map(r => `<tr><th scope="row">${esc(r.n)}<span>${esc(nd(r.d))}${r.r ? `, range ${esc(r.r)}` : ''}</span></th><td><b>${esc(r.a)}</b><span>${r.c}</span></td><td>${esc(r.b || '–')}</td></tr>`).join('')}</tbody></table>` : ''}${c.hasLab ? `<label class="bd-tick"><input type="checkbox" data-ck="lab"${withLab() ? ' checked' : ''}><span>Lab values on this page</span></label>` : ''}
     <div class="two"><button class="btn" data-a="ckpdf">Save as PDF</button><button class="btn tint" data-a="ckpic">Save as picture</button></div><div class="ck-i" id="ck-i" role="status"></div><div class="soft sm">The saved page also has ${noK() ? 'the step chart' : 'charts of weight and steps'} and an empty line for a name. No name, email or account is on it. It stays on this device until you share it.</div>` : '<div class="soft">Nothing was logged in this month.</div>'}`;
   }
-  const show = first => { const el = !first && $('#ck'); if (el) el.innerHTML = page(); else sheet(`${head('Monthly check-up', 'One clean page, for you or your doctor')}<div id="ck" class="ck-w">${page()}</div>`).scrollTop = 0; };
+  const show = first => { const el = !first && $('#ck'); if (el) el.innerHTML = page(); else sheet(`${head('PDF for the doctor', 'One clean page for each month')}<div id="ck" class="ck-w">${page()}</div>`).scrollTop = 0; };
 
   /** One A4 page, 1240 wide: always black on white, so it prints well. */
   function draw() {
@@ -46,9 +46,9 @@ export default H => {
   }
   const blob = (cv, t, q) => new Promise(r => cv.toBlob(r, t, q)), file = e => `halfstep-checkup-${ym}.${e}`, tell = t => { const e = $('#ck-i'); if (e) e.textContent = t; };
   const busy = async (b, f) => { b.disabled = true; try { await (document.fonts ? document.fonts.ready : 0); await f(); tell(window.HalfstepApp ? 'The page is ready.' : 'Saved. Look in your downloads.'); } catch (e) { tell('The page could not be made. Please try again.'); } b.disabled = false; };
-  const card = () => list().length ? `<section class="card" style="gap:10px"><div class="row"><span class="ic s">${I('book', 20)}</span><div class="col grow"><b>Monthly check-up</b><span class="soft sm">One clean page for you or your doctor, as PDF or picture</span></div></div><button class="btn tint" data-a="ckopen">Open ${monthName(list()[0]).split(' ')[0]}</button></section>` : '';
+  const line = () => list().length ? `One clean page, ${monthName(list()[0]).split(' ')[0]}` : '';
   document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.ck === 'lab') { ls.set('cklab', e.target.checked ? 'on' : 'off'); show(); } });
-  return { checkupCard: card, actions: { ckopen() { ym = list()[0]; show(true); }, ckmonth(b) { if (b.dataset.v) { ym = b.dataset.v; show(); } },
+  return { pdfLine: line, actions: { ckopen() { ym = list()[0]; show(true); }, ckmonth(b) { if (b.dataset.v) { ym = b.dataset.v; show(); } },
     ckpic(b) { return busy(b, async () => H.download(file('png'), await blob(draw(), 'image/png'), 'image/png')); },
     ckpdf(b) { return busy(b, async () => { const cv = draw(), j = await blob(cv, 'image/jpeg', .92), pdf = pdfOf(new Uint8Array(await j.arrayBuffer()), cv.width, cv.height, 'Check-up ' + monthName(ym)); H.download(file('pdf'), new Blob([pdf], { type: 'application/pdf' }), 'application/pdf'); }); } } };
 };

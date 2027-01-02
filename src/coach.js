@@ -14,7 +14,7 @@ export default H => {
   store.onChange(why => { if (why === 'wipe') { ls.set('ai', null); st.busy = st.err = ''; } });
   const sum = c => summary({ days: S.days, p: prof(), t: target(), goals: goals(), now: P.today(), share: c.share, noK: noK(), lab: c.share.lab === true && H.labs ? H.labs.coach() : '' });
   const msgs = () => Object.entries(S.main.chat || {}).filter(e => e[1] && typeof e[1].x === 'string').sort((a, b) => a[1].t - b[1].t);
-  const redraw = () => { if (ui.tab === 'coach' && !ui.ob && prof()) render(true); };
+  const redraw = () => { if ((ui.tab === 'coach' || ui.room === 'weeks') && !ui.ob && prof()) render(true); };
   const run = async (c, q) => { if (!online()) throw new Error('You are offline. Your logs still save. The coach will be here when the internet is back.'); return ask(c, q, { save: x => { const n = cfg(); keep({ ...x, keys: n.keys, share: n.share, morning: n.morning }); } }); };
 
   // for the lab reports: unclear rows, and a question about the newest values
@@ -44,10 +44,10 @@ export default H => {
   const bubble = m => m.r === 'u' ? `<div class="co-m me">${esc(m.x)}</div>` : `<div class="co-m${m.s ? ' alert' : ''}">${m.s ? `<b class="row" style="gap:8px">${I('shield', 19)}Please read this first</b>` : ''}${format(m.x, esc)}${m.s ? `<div class="chips">${calls(m.s).map(n => `<a class="btn" href="tel:${n}">Call ${n}</a>`).join('')}</div>` : ''}${m.n ? `<div class="note">${I('shield', 19)}<div>${esc(m.n)}</div></div>` : ''}</div>`;
   function weekCard() {
     const r = review({ days: S.days, now: P.today(), t: target(), goals: goals(), noK: noK() }), sh = d => P.toDate(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-    if (!r.enough) return `<section class="card"><h2>Your week</h2><div class="soft">Log on any three days and your weekly review shows up here. ${r.logged ? `You have ${r.logged} so far.` : ''}</div></section>`;
+    if (!r.enough) return `<section class="card"><h2>My last week</h2><div class="soft">Log on any three days and your weekly review shows up here. ${r.logged ? `You have ${r.logged} so far.` : ''}</div></section>`;
     const w = S.main.week, ai = w && w.x && P.dayGap(w.d, P.today()) < 7 && !w.noK === !noK() ? w : null, c = cfg(), has = ready(c).length, f = S.main.focus, next = ai ? ai.next : r.next, kept = f && f.x === next && P.dayGap(f.d, P.today()) < 7;
     const nums = [...(noK() || r.kg === null ? [] : [[(r.kg > 0 ? '+' : r.kg < 0 ? '−' : '') + n1(Math.abs(r.kg)) + ' kg', '7-day average']]), ...(noK() || !r.kcal ? [] : [[n0(r.kcal), 'kcal a day']]), [r.workouts, r.workouts === 1 ? 'workout' : 'workouts'], ...(r.steps ? [[n0(r.steps), 'steps a day']] : []), [r.logged + ' of 7', 'days logged']].slice(0, 3);
-    return `<section class="card"><div class="row sp wrap" style="gap:4px 12px"><h2>Your week</h2><span class="soft sm">${sh(r.from)} to ${sh(r.to)}</span></div><div class="co-n">${nums.map(([a, b]) => `<div class="col" style="gap:5px"><span class="num">${a}</span><span class="soft sm">${b}</span></div>`).join('')}</div><hr class="hr">
+    return `<section class="card"><div class="row sp wrap" style="gap:4px 12px"><h2>My last week</h2><span class="soft sm">${sh(r.from)} to ${sh(r.to)}</span></div><div class="co-n">${nums.map(([a, b]) => `<div class="col" style="gap:5px"><span class="num">${a}</span><span class="soft sm">${b}</span></div>`).join('')}</div><hr class="hr">
     <div class="col"><b>What worked</b><div class="soft">${esc(ai ? ai.x : r.worked)}</div></div><div class="col"><b>One thing for this week</b><div class="soft">${esc(next)}</div></div>${r.rest ? `<div class="soft sm">${esc(r.rest)}</div>` : ''}${ai ? '<div class="soft sm">Worded by AI from your own numbers.</div>' : ''}
     <div class="row wrap" style="gap:10px"><button class="btn tint grow" data-a="coKeep"${kept ? ' disabled' : ''}>${kept ? I('check', 18) + 'On Today now' : 'Show on Today'}</button>${has && !(ai && ai.d === P.today()) ? `<button class="btn line" data-a="coWeek"${st.busy ? ' disabled' : ''}>${st.busy === 'week' ? 'Writing…' : ai ? 'Write again' : 'Write it with AI'}</button>` : ''}</div></section>`;
   }
@@ -58,7 +58,7 @@ export default H => {
     ${all.length ? '' : `<div class="chips">${ASK.map(q => `<button class="chip" data-a="coAsk" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`}
     <div class="row sp wrap sm soft" style="gap:2px 12px"><span class="grow">${has.length ? `Goes to ${esc(PROVIDERS[has[0]].name)} with a summary of your logs. AI can be wrong.` : 'Not a doctor. In an emergency call 112.'}</span>${all.length ? '<button class="txt" data-a="coClear">Clear chat</button>' : ''}</div>
     <div class="co-foot"><textarea class="in" id="co-in" rows="1" maxlength="1000" placeholder="Ask about food or your week" aria-label="Message the coach"></textarea><button class="btn" data-a="coSend" aria-label="Send"${st.busy ? ' disabled' : ''}><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 3.5L3.5 10.5l6.5 3 3 6.5z"/></svg></button></div>`;
-    return `<div class="stack">${H.stage(`<div class="talk" style="${beat()}">${coachFace(148, st.busy ? 'think' : '')}</div>`, `<h1>Coach</h1><div class="soft">${st.busy ? 'Thinking…' : 'Ask me anything about food, workouts or your week.'}</div>`, 'chat')}${has.length || all.length ? '' : `<div class="note">${I('coach')}<div class="grow">The weekly review below works by itself. To chat, add a free AI key once.<br><button class="txt" style="color:inherit;text-decoration:underline" data-a="coSet">Set it up</button></div></div>`}<div class="g2 stack co-g"><div class="stack co-w">${weekCard()}</div><section class="stack co-c">${chat}</section></div></div>`;
+    return `<div class="stack">${H.stage(`<div class="talk" style="${beat()}">${coachFace(148, st.busy ? 'think' : '')}</div>`, `<h1>${st.busy ? 'Thinking…' : 'Ask me anything'}</h1><div class="soft">Food, workouts, your week. Hindi or English.</div>`, 'chat')}${has.length || all.length ? '' : `<div class="note">${I('coach')}<div class="grow">To chat, add a free AI key once. Everything else works without it.<br><button class="txt" style="color:inherit;text-decoration:underline" data-a="coSet">Set it up</button></div></div>`}<section class="stack co-c">${chat}</section>${H.list([H.to('weeks', 'prog', 'The review of my last week', '')])}</div>`;
   }
   function after(tab) {
     if (tab === 'coach' && st.jump) { st.jump = false; requestAnimationFrame(() => { const e = [...document.querySelectorAll('.co-chat > *')].pop(), f = $('.co-foot'); if (!e) return; const bottom = innerHeight - f.offsetHeight - (matchMedia('(min-width:900px)').matches ? 90 : 100), r = e.getBoundingClientRect(); scrollBy({ top: Math.min(r.top - 80, r.bottom - bottom) }); }); }
@@ -82,7 +82,8 @@ export default H => {
   // ---------- settings ----------
   const other = () => { try { return localStorage.getItem('pathshalaAI'); } catch (e) { return null; } };
   const sw = (k, on, a, b) => `<button class="opt" data-a="coSw" data-k="${k}" role="switch" aria-checked="${on}" aria-pressed="${on}"><span class="col"><b>${a}</b><span class="soft sm">${b}</span></span><span class="tick">${I('check', 20, 2.4)}</span></button>`;
-  function settings() {
+  const keysLine = () => { const n = Object.keys(cfg().keys).length; return n ? `${n} ${n === 1 ? 'key' : 'keys'} saved on this device` : 'No key yet. They are free'; };
+  function keysCard() {
     const c = cfg(), any = Object.keys(c.keys).length;
     return `<section class="card" id="co-set"><h2>AI coach</h2><div class="soft sm">Free keys, kept only on this device. If one runs out, the next takes over. Everything else works without a key.</div>${IDS.map(p => `<div class="item wrap"><div class="col" style="flex:1 1 105px"><b>${PROVIDERS[p].name}</b><span class="soft sm${c.bad[p] ? ' err' : ''}">${c.bad[p] ? 'Key not accepted' : c.keys[p] ? 'Key saved' : PROVIDERS[p].note}</span></div>${c.keys[p] ? `<span class="row" style="gap:8px"><button class="btn tint" data-a="coTest" data-p="${p}">Test</button><button class="btn red" data-a="coDel" data-p="${p}">Remove</button></span>` : `<button class="btn line" data-a="coKey" data-p="${p}">Add key</button>`}</div>`).join('')}
     ${!any && other() ? '<button class="btn line" data-a="coOther">Use my key from पाठShala</button>' : ''}<div class="soft sm">When you chat, that company receives your message and a summary of your last 14 days. On free plans it may also use this to improve its models. Your name and email are never sent.</div>
@@ -97,8 +98,8 @@ export default H => {
     // slow ones return at once, so the rest of the app stays usable while the AI thinks
     coSend() { const t = $('#co-in').value; send(t); }, coAsk(b) { send(b.dataset.q); }, coRetry() { reply(); },
     coClear() { const old = S.main.chat || {}, f = {}; Object.keys(old).forEach(i => { f['chat.' + i] = DEL; }); st.err = ''; store.main(f); toast('Chat cleared', 'Undo', () => store.main(Object.fromEntries(Object.entries(old).map(([i, m]) => ['chat.' + i, m])))); },
-    coSet() { ui.tab = 'gear'; render(); requestAnimationFrame(() => { const e = $('#co-set'); if (e) e.scrollIntoView({ block: 'center' }); }); },
-    coKeep() { const w = S.main.week, r = review({ days: S.days, now: P.today(), t: target(), goals: goals(), noK: noK() }), x = w && w.x && P.dayGap(w.d, P.today()) < 7 && !w.noK === !noK() ? w.next : r.next; store.main({ focus: { x, d: P.today() } }); toast('It is on your Today page now'); },
+    coSet() { close(); ui.open('gear', 'keys'); render(); },
+    coKeep() { const w = S.main.week, r = review({ days: S.days, now: P.today(), t: target(), goals: goals(), noK: noK() }), x = w && w.x && P.dayGap(w.d, P.today()) < 7 && !w.noK === !noK() ? w.next : r.next; store.main({ focus: { x, d: P.today() } }); toast('It waits on Today now'); },
     coKept() { const old = S.main.focus; store.main({ focus: DEL }); toast('Nice. Done with that one.', 'Undo', () => store.main({ focus: old })); },
     coWeek() {
       if (st.busy) return; const c = cfg(), o = ctx(), r = review({ days: S.days, now: P.today(), t: target(), goals: goals(), noK: noK() }), q = reviewPrompt(r, sum(c), { ...o, weight: c.share.weight !== false }); st.busy = 'week'; redraw();
@@ -125,6 +126,6 @@ export default H => {
     coOther() { let o; try { o = JSON.parse(other()); } catch (e) {} const c = cfg(); let n = 0; IDS.forEach(p => { const k = cleanKey(o && o.keys && o.keys[p]); if (k) { c.keys[p] = k; n++; } }); if (!n) return toast('No key found there.'); keep(c); render(true); toast(n === 1 ? 'Key copied. Tap Test to check it.' : n + ' keys copied. Tap Test to check them.'); },
     coSw(b) { const c = cfg(), k = b.dataset.k; if (k === 'morning') c.morning = !c.morning; else if (k === 'lab') c.share.lab = c.share.lab !== true; else c.share[k] = c.share[k] === false; keep(c); render(true); },
   };
-  const today = () => { const f = S.main.focus; return f && f.x && ui.date === P.today() && P.dayGap(f.d, P.today()) < 7 ? `<section class="card"><div class="row"><span class="ic gold">${I('coach', 21)}</span><div class="col grow"><b>This week’s one thing</b><div class="soft sm">${esc(f.x)}</div></div><button class="btn line" data-a="coKept">Done</button></div></section>` : ''; };
-  return { tab: { id: 'coach', label: 'Coach', view }, actions, after, checkin, settings, today, searchFoot: () => `<button class="btn line" data-a="coEst">${I('spark', 17)}Estimate with AI</button>` };
+  const seat = () => { const f = S.main.focus; return f && f.x && ui.date === P.today() && P.dayGap(f.d, P.today()) < 7 ? { id: 'focus', at: 74, k: 'this week', pic: 'coach', t: esc(f.x), s: 'Your one thing for this week', b: ['coKept', 'Done'] } : null; };
+  return { tab: { id: 'coach', label: 'Coach', view }, actions, after, checkin, keysCard, keysLine, now: seat, weekReview: weekCard, searchFoot: () => `<button class="btn line" data-a="coEst">${I('spark', 17)}Estimate with AI</button>` };
 };
